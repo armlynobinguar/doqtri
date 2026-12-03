@@ -1,6 +1,6 @@
 # doqtri x qdit integration contract
 
-Status: v1.2.0, WP-2.0 (history in section 13, Changelog). This file is
+Status: v1.5.0, WP-2.0 (history in section 13, Changelog). This file is
 byte-identical in both repos (`qdit/docs/integration/CONTRACT.md`,
 `doqtri/docs/integration/CONTRACT.md`).
 Change it in both repos in the same phase, through the masterplan's decision
@@ -12,8 +12,9 @@ Keywords MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 ## 1. Shape of the integration
 
 - The two apps keep separate databases and logins (D-01). They talk only over
-  HTTPS (qdit `/api/v1`, one webhook) and through the two public Soroban
-  contracts. Neither side ever reads the other's database.
+  HTTPS (qdit `/api/v1`, one webhook, and doqtri's public mindmap link status
+  endpoint, section 8) and through the two public Soroban contracts. Neither
+  side ever reads the other's database.
 - qdit is the OAuth 2.1 provider; doqtri is a confidential client (D-02). Each
   doqtri user connects their own qdit account, and qdit's own project roles
   apply to that user (D-20).
@@ -26,6 +27,7 @@ Keywords MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 | qdit API | `https://qdit.app/api/v1` |
 | qdit OAuth server | qdit's Supabase Auth URL, `https://<qdit-project-ref>.supabase.co/auth/v1` |
 | doqtri webhook | `https://www.doqtri.xyz/api/integrations/qdit/webhook` |
+| doqtri mindmap link status (v1.5.0) | `https://www.doqtri.xyz/api/mindmap-links/status` |
 | doqtri origin (doc URLs) | `https://www.doqtri.xyz` |
 | qdit origin (public pages) | `https://qdit.app` |
 | `DoqtriRegistry` (doqtri's chain, D-84) | testnet `CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ`; mainnet: not deployed yet, set by the operator |
@@ -41,7 +43,7 @@ sides of one pair MUST agree on them:
 | doqtri's OAuth client id | `QDIT_OAUTH_CLIENT_ID` | `DOQTRI_OAUTH_CLIENT_ID` | the client qdit registered for doqtri in this environment (D-61) |
 | doqtri's client secret | `QDIT_CLIENT_SECRET` | (held by qdit's OAuth server) | sent with `client_secret_basic` (D-67) |
 | Webhook secret | `QDIT_WEBHOOK_SECRET` | per row in `integration_webhooks` | section 9 |
-| doqtri origin | `NEXT_PUBLIC_SITE_URL` (else the Vercel production URL) | `DOQTRI_ORIGIN`, and `integration_settings.doqtri_origin` in its database (D-77) | the origin every `doc_url` starts with (D-45, D-72) |
+| doqtri origin | `NEXT_PUBLIC_SITE_URL` (else the Vercel production URL) | `DOQTRI_ORIGIN`, and `integration_settings.doqtri_origin` in its database (D-77) | the origin every `doc_url` starts with (D-45, D-72), and every hackathon `mindmap_url` (section 8); qdit calls the mindmap link status endpoint on it (section 8) |
 | `DoqtriRegistry` (D-84) | `NEXT_PUBLIC_CONTRACT_ID`, `NEXT_PUBLIC_NETWORK_PASSPHRASE` | `DOQTRI_REGISTRY_CONTRACT_ID`, `DOQTRI_REGISTRY_NETWORK` (WP-3.2) | the registry address on that network (table above); the registry qdit checks plan versions against (section 12) |
 
 - `DOQTRI_OAUTH_CLIENT_ID` (D-61). qdit counts a write as doqtri's (for
@@ -126,6 +128,8 @@ sides of one pair MUST agree on them:
 | OAuth grant | qdit (user can revoke in qdit settings; section 5, D-59) | doqtri: access and refresh tokens, encrypted, server-only, in `integration_connections` |
 | Webhook secret | qdit, encrypted in `integration_webhooks` | doqtri: same value in `QDIT_WEBHOOK_SECRET` |
 | Notes and global mindmap sent in a hackathon snapshot (D-117) | doqtri | qdit: an insert-only copy in `hackathon_doqtri_snapshots`, for review of that project's hackathon entry, readable by the project's members and the hackathon's staff only, deleted 90 days after the hackathon closes; never sent back or synced |
+| Public mindmap links (`/m/<token>`): whether one is live, and when it expires (v1.5.0) | doqtri | qdit: the link itself (section 8), and each answer of the status endpoint in memory for at most 60 seconds; nothing stored |
+| When a hackathon's grades were released (`released_at`, D-116) | qdit | doqtri: the expiry it derives for that hackathon's mindmap links, from the `hackathon.released` event (section 9) |
 
 Rules that follow from the decisions:
 
@@ -143,8 +147,13 @@ Rules that follow from the decisions:
   it always stays in the project its doc is linked to. An unlinked milestone
   is not locked and may move as qdit allows.
 - An OAuth token may read projects and milestones, including the milestones'
-  `milestone_anchors` records (D-32: they mirror public chain data), create
-  milestones, rename linked milestones and write link rows. Nothing else
+  `milestone_anchors` records (D-32: they mirror public chain data), and the
+  five public fields of listed hackathons through
+  `list_open_hackathons_for_client()`, served as `GET /hackathons` (D-122,
+  section 8: a `SECURITY DEFINER` function serves them, and the
+  `hackathons` table's OAuth `SELECT` guard stays closed, so no OAuth app
+  reads `hackathons` through PostgREST), create milestones, rename linked
+  milestones and write link rows. Nothing else
   (D-03): no status changes, approvals, rejections, deletes of projects or
   milestones, members or proofs, and no writes to anchors. qdit enforces this
   with RESTRICTIVE RLS on the `client_id` claim, so it holds even if the token
@@ -204,7 +213,10 @@ Rules that follow from the decisions:
 - Timestamps are RFC 3339 / ISO 8601 strings. Servers send UTC with a `Z` or
   `+00:00` offset; clients MUST accept any offset and fractional seconds.
   Dates without time (`due_date`) are `YYYY-MM-DD`.
-- Optional fields are present with `null`, never omitted.
+- Optional fields are present with `null`, never omitted. One request field
+  is the exception: `mindmap_url` of `POST /projects/{id}/hackathon-snapshots`
+  (v1.4.0) may also be left out, because clients older than it never send
+  it (section 8).
 - Every success body is `{"data": ...}`. Lists add `"next_cursor"`.
 - Every response carries `X-Request-Id`; quote it when reporting a problem.
 
@@ -221,7 +233,10 @@ Rules that follow from the decisions:
   list adds "Send a snapshot of its documents to a hackathon entry for
   projects you administer" (D-117). Other apps' consent screens do not show
   that line, since no other client may send one. Grants given before v1.2.0
-  saw the older wording; qdit does not ask them to consent again.
+  saw the older wording; qdit does not ask them to consent again. From
+  v1.3.0, every app's "can" list adds "See which hackathons are open or
+  coming up in qdit" (`GET /hackathons`, D-122). Grants given before v1.3.0
+  saw the older wording; qdit does not ask them to consent again either.
 - qdit MUST accept a token only when all of these hold:
   - the signature verifies against `<issuer>/.well-known/jwks.json`;
   - `iss` equals the issuer above and `exp` is in the future;
@@ -476,10 +491,12 @@ they can see and `404 not_found` on one they cannot.
 | `PATCH /links/{id}` | member | 200 |
 | `DELETE /links/{id}` | member | 204 |
 | `POST /projects/{id}/hackathon-snapshots` | admin, doqtri's client only (D-117) | 201 created, 200 already received |
+| `GET /hackathons` | any authenticated user (names no project, D-122) | 200 |
 
 These are the only method and path pairs in v1. Any other method on one of
 these paths, `HEAD` and `OPTIONS` included, is `404 not_found` (D-27,
-section 6).
+section 6). The one endpoint doqtri serves for qdit,
+`POST /api/mindmap-links/status` (v1.5.0), is at the end of this section.
 
 Doc links are app-only (D-60). `link_project_doc()` and
 `unlink_project_doc()`, the database functions the two `/projects/{id}/docs`
@@ -706,7 +723,8 @@ role) and by the hackathon's staff (admin and judge), and by nobody else
       { "id": "concept:escrow contract", "label": "Escrow contract", "kind": "concept", "depth": 1, "doc_ids": ["c2d1e0f9-8a7b-4c6d-9e5f-4a3b2c1d0e9f"] }
     ],
     "links": [ { "source": "doc:c2d1e0f9-8a7b-4c6d-9e5f-4a3b2c1d0e9f", "target": "concept:escrow contract" } ]
-  }
+  },
+  "mindmap_url": "https://www.doqtri.xyz/m/q3Zt8LwX1bVf0nYc5HkR2a"
 }
 ```
 
@@ -746,11 +764,41 @@ length is the length in UTF-8.
     notes that reach the node, each a `doc_id` in `notes`.
   - `links`: at most 20,000 of `{source, target}`, each naming an `id` in
     `nodes`.
+  - Hidden nodes (v1.5.0, DOQ-54). doqtri leaves out of `nodes` every node
+    the sending user has hidden in their doqtri mindmap style, and leaves out
+    of `links` every link whose `source` or `target` is such a node, so
+    qdit's label list, its counts and its grader never see them. doqtri
+    builds the page behind `mindmap_url` from the same graph. `notes` is not
+    affected: it holds the notes the sender chose. qdit does not and cannot
+    check this; a snapshot sent before doqtri shipped it keeps its hidden
+    nodes, and qdit keeps every snapshot as stored.
+- `mindmap_url` (v1.4.0, optional): the address of doqtri's public page for
+  this global mindmap, or `null`, or left out; `null` and left out both mean
+  no link. A string MUST be exactly the doqtri origin (section 1, qdit's
+  `DOQTRI_ORIGIN`; `https://www.doqtri.xyz` in production), then `/m/`, then
+  a token of 22 to 64 characters, each one of `A-Z`, `a-z`, `0-9`, `_` and
+  `-`, and nothing after the token. The comparison is byte for byte, so each
+  of these is refused:
+  - `http://www.doqtri.xyz/m/<token>` (not `https`);
+  - `https://www.doqtri.xyz.example.com/m/<token>`, `https://doqtri.xyz/m/<token>`
+    (another host), `https://WWW.DOQTRI.XYZ/m/<token>` (not written as the
+    origin is), `https://www.doqtri.xyz:443/m/<token>` (a port the origin
+    does not have);
+  - `https://www.doqtri.xyz/d/<token>` (another path);
+  - a token under 22 or over 64 characters, or with any other character;
+  - anything after the token: `/`, `?…` or `#…`;
+  - the empty string, and any value that is not a string or `null`.
 
-Every field is present (optional ones as `null`, section 4), and any other
-field is `400 invalid_request`, as on every endpoint, except inside
-`mindmap` (above). `details.fields` names a nested field by its path, for
-example `notes[3].markdown` or `global_mindmap.links[12].target`.
+  The token is doqtri's and opaque to qdit: qdit never opens the page or
+  reads what it shows; what the page shows and who may open it are
+  doqtri's to decide (DOQ-53).
+
+Every field is present (optional ones as `null`, section 4), except that
+`mindmap_url` may be left out (above), and any other field is
+`400 invalid_request`, as on every endpoint, except inside `mindmap`
+(above). `details.fields` names a nested field by its path, for example
+`notes[3].markdown` or `global_mindmap.links[12].target`, and a refused link
+as `mindmap_url`.
 
 Body size (D-118). The whole body is at most 2,097,152 bytes (2 MiB,
 section 4), and the per-field limits can add up to more than that. doqtri
@@ -784,8 +832,8 @@ Idempotency. The key is `(project, snapshot_id)`. qdit stores each snapshot
 once and gives it its own `id`, and keeps the SHA-256 of the raw body bytes
 with it. A second request with the same key and the same body bytes is a
 replay: `200` with the `id`, `note_count` and `received_at` of the first
-answer, and no new snapshot. The same key with any other body is
-`409 snapshot_conflict`. The same `snapshot_id` in another project is a
+answer, and no new snapshot. The same key with any other body, one that differs only in
+`mindmap_url` or in whether it is sent included, is `409 snapshot_conflict`. The same `snapshot_id` in another project is a
 different key: it is unrelated, stored on its own, and neither request
 learns anything about the other. When requests with the same key arrive at
 the same time, exactly one stores the snapshot; each other one is then a
@@ -805,7 +853,8 @@ Window. A hackathon is open from its `opens_at` to its `closes_at`. Before
 granted in qdit by a hackathon admin, one per project, with an `until` time:
 while the current time is at or before `until`, `closes_at` does not apply to
 that project. A project may push before it has an entry in the hackathon
-(`submission_state` is then `none`).
+(`submission_state` is then `none`). Once the hackathon's grades are
+released, every new snapshot is `409 hackathon_closed`, late pass or not.
 
 Response `201` (`200` on a replay):
 
@@ -831,6 +880,54 @@ the new submission version the project's newest snapshot for that hackathon,
 newest meaning the latest `received_at`. A later push changes no existing
 submission until the team resubmits.
 
+Mindmap link (v1.4.0). qdit stores `mindmap_url` with the snapshot. When the
+team opens qdit's submit dialog, its Mindmap link field is filled from the
+newest snapshot's `mindmap_url` (the same "newest" as above) when that
+snapshot has one; the team may replace it with another link that meets the
+rule above, or clear it, since the field is optional. The
+submission version keeps the link the team submitted, so the link outlives
+the snapshot's retention (below). qdit shows it to the team and to the
+hackathon's staff as a link that opens in a new tab, and lists it in the
+staff export; it adds nothing to eligibility or grading. A snapshot without a link is
+stored and frozen as before.
+
+Link status (v1.5.0). A link stops working when its sender revokes it in
+doqtri, and 24 hours after the hackathon's grades are released (section 9,
+`hackathon.released`). Before qdit prefills, shows or exports a stored link
+it asks doqtri's status endpoint (end of this section), with one request for
+all the links on a page or in an export:
+
+- the submit dialog's Mindmap link field starts from the newest snapshot's
+  link unless that link is dead; then from the current submission version's
+  link unless that one is dead; otherwise it starts empty;
+- a link the team types or pastes is checked when they submit or run the
+  check: a dead one is a field error ("This link was revoked or has
+  expired") and nothing is submitted;
+- the team's entry and the staff's submission page show **Open mindmap**
+  unless the link is dead, and otherwise say "Mindmap link revoked or
+  expired", with no link;
+- the staff export adds a Mindmap link status column after Mindmap link:
+  `Live`, `Revoked or expired` or `Unknown` (empty when there is no link).
+
+Dead means `live: false`. A link whose status qdit could not learn is
+unknown and is treated as live, so a doqtri that is down, slow or older than
+v1.5.0 leaves qdit as it was in v1.4.0. qdit stores no status, and the status
+changes nothing in eligibility or grading.
+
+`push_doqtri_hackathon_snapshot()` repeats the link rule in the database
+against `integration_settings.doqtri_origin` (section 1, D-95) when that is
+set, so a link off that origin is refused even if `DOQTRI_ORIGIN` has
+drifted; through `/api/v1` that is the same `400 invalid_request` on
+`mindmap_url`. While `doqtri_origin` is unset the database checks only the
+shape (`https`, a host, `/m/`, the token), and the API's check still applies.
+
+A qdit older than v1.4.0 refuses any body that has `mindmap_url`, `null`
+included, with `400 invalid_request` and `"mindmap_url": "unknown field"` in
+`details.fields` (the unknown-field rule above). qdit therefore ships
+v1.4.0 before doqtri sends the field. A doqtri that gets exactly that answer
+MAY send the same snapshot again without `mindmap_url`: a `400` stores
+nothing, so the same `snapshot_id` is free to use.
+
 Chain check. After answering, qdit computes for each note the SHA-256 of
 `markdown` as section 12 defines `content_hash` (lowercase hex of the
 markdown's UTF-8 bytes exactly as saved), and compares it with
@@ -851,7 +948,8 @@ days are the bound.
 Errors (section 6), by the check order above:
 
 - `400 invalid_request`: any size, shape or limit problem above, with
-  `details.fields` (`body` for a body over 2 MiB, D-118).
+  `details.fields` (`body` for a body over 2 MiB, D-118; `mindmap_url` for
+  a link that breaks its rule).
 - `403 forbidden`: the token is not doqtri's client (D-61), or the caller is
   below admin on a project they can see.
 - `404 not_found`: an unknown project or one the caller cannot see
@@ -865,9 +963,144 @@ Errors (section 6), by the check order above:
   request limit (section 6); doqtri's size check above means it does not
   meet one.
 
+### GET /api/v1/hackathons
+
+The hackathons a signed-in qdit user is offered, so a client can let the user
+pick one instead of pasting its link (WP-4.7, D-122). Any authorised client
+may call it, with the same token as every other route (section 5); it names
+no project, so no project role is needed (section 8).
+
+It lists the hackathons matching these rules, and no others:
+
+- `hidden` is false;
+- the slug does not start with `test-` (a rehearsal hackathon);
+- `closes_at` is still in the future, so open and upcoming ones are listed.
+
+A hidden hackathon is never listed, not even to its own staff. A closed one
+is never listed, even to a project that holds a late pass:
+`POST /projects/{id}/hackathon-snapshots` still accepts that hackathon's
+slug as before, so a client offers a late pass's hackathon by link or slug,
+not from this list.
+
+How qdit serves it. The `hackathons` table keeps its restrictive OAuth
+`SELECT` guard closed: no OAuth app can read `hackathons` through PostgREST,
+with this endpoint or without it. qdit answers this endpoint, still with the
+caller's token (section 5), through a `SECURITY DEFINER` function that
+applies the three rules above itself and returns only the five fields
+below, the way `push_doqtri_hackathon_snapshot()` performs the write for
+`POST /projects/{id}/hackathon-snapshots`. Nothing else about a hackathon
+(staff, entries, grades, late passes, `hidden` itself) reaches a client.
+
+Order is `opens_at asc, slug asc`. At most 50 hackathons, and the endpoint
+takes no query parameters. It does not page yet: `next_cursor` is always
+`null` (section 4), so paging can be added later as an additive change.
+
+```json
+{ "data": [
+    { "slug": "stellar-build-2026", "name": "Stellar Build 2026", "opens_at": "2026-11-14T01:00:00.000Z", "closes_at": "2026-11-21T09:00:00.000Z", "state": "upcoming" }
+  ],
+  "next_cursor": null }
+```
+
+- `slug`: the hackathon's slug, as `hackathon_slug` takes it
+  (`POST /projects/{id}/hackathon-snapshots`).
+- `name`: plain text, 1 to 200 characters; clients show it as text, never as
+  markup.
+- `opens_at`, `closes_at`: the hackathon's window (section 4 timestamps).
+- `state`: from qdit's clock when it answers. `open` while
+  `opens_at <= now < closes_at`, `upcoming` before `opens_at`. Without a late
+  pass, a new snapshot is accepted only while a hackathon is `open` (the
+  window in `POST /projects/{id}/hackathon-snapshots`).
+
+Clients MUST ignore unknown fields and unknown `state` values, and MUST NOT
+offer to send a snapshot to a hackathon whose `state` they do not know.
+
+Errors (section 6): `401 unauthorized`, `429 rate_limited`,
+`500 internal_error` and `503 unavailable`, as on every endpoint. A qdit
+older than v1.3.0 answers `404 not_found` for this path (section 6, an
+unknown path); a client that must work with one falls back to asking for the
+hackathon's link.
+
+### doqtri: POST /api/mindmap-links/status (v1.5.0)
+
+Served by doqtri on the doqtri origin (section 1), not by qdit and not under
+`/api/v1`: `POST https://www.doqtri.xyz/api/mindmap-links/status` in
+production. It tells qdit which public mindmap links (`mindmap_url`,
+`<doqtri origin>/m/<token>`, above) still open (WP-4.7, DOQ-54, QDIT-67). It
+is public: no token, no cookie and no signature. Only qdit's server calls
+it, never a browser, so doqtri sends no CORS headers for it.
+
+```
+POST /api/mindmap-links/status
+Content-Type: application/json; charset=utf-8
+```
+
+```json
+{ "tokens": ["q3Zt8LwX1bVf0nYc5HkR2a", "Zx9_kL2mN4pQ6rS8tU0vW1"] }
+```
+
+- `tokens`: 1 to 500 strings, each a token as the `mindmap_url` rule above
+  defines it (22 to 64 characters of `A-Z a-z 0-9 _ -`): the part of the
+  link after `/m/`. A token may appear more than once; it is answered once.
+- The body is at most 65,536 bytes (64 KiB, section 4).
+
+doqtri answers `400` with section 6's error body (`invalid_request`) when
+the body is not JSON, is not an object with `tokens`, or `tokens` is not an
+array of 1 to 500 such tokens. It MAY also answer `400` for any other
+top-level field; qdit sends none. A `400` answers no token.
+
+Response `200`:
+
+```json
+{ "links": {
+    "q3Zt8LwX1bVf0nYc5HkR2a": { "live": true, "expires_at": "2026-11-23T09:30:00.000Z" },
+    "Zx9_kL2mN4pQ6rS8tU0vW1": { "live": false, "expires_at": null }
+  } }
+```
+
+- `links` holds one key for each distinct token of the request, and no
+  other. It is not wrapped in `{"data": ...}`: section 4's envelope is
+  qdit's.
+- `live`: `true` exactly when `/m/<token>` would show its page at that
+  moment: doqtri issued the token, it is not revoked, and its expiry, if it
+  has one, is still ahead. A token doqtri never issued, a revoked one and an
+  expired one are all `live: false`, and the answer never tells them apart.
+- `expires_at`: for a live link, when it stops working (`released_at` plus
+  24 hours, section 9), or `null` while it has no expiry. Always `null` when
+  `live` is `false`.
+- Nothing else about a link is in the answer: no graph data, title,
+  workspace, hackathon or sender. qdit ignores unknown fields (section 3).
+
+Caching. doqtri sends `Cache-Control: private, max-age=<n>` with `n` from 0
+to 60, or `no-store`. qdit keeps each answer (`live` true or false) for at
+most 60 seconds, for less when `max-age` is smaller, and not at all on
+`no-store`, `no-cache` or `max-age=0`. A revoke or an expiry therefore
+reaches qdit's pages within 60 seconds. qdit never caches an unknown
+status.
+
+Rate limits. doqtri limits the endpoint as it sees fit and answers `429`,
+with `Retry-After`, over its limit. One request carries up to 500 tokens, so
+a limit counts requests, not tokens. qdit sends one request per page view or
+export for the tokens it holds no fresh answer for (more than one only past
+500 tokens, then in parallel).
+
+How qdit calls it:
+
+- From its server only, and the whole check gives up after 2 seconds. It
+  sends only tokens of links that pass the `mindmap_url` rule against
+  `DOQTRI_ORIGIN`, and never logs a token: a token opens the page.
+- Anything other than a `200` with the shape above (a timeout, a network
+  error, `400`, `404`, `429`, a `5xx`) leaves every token of that request
+  unknown, and so does a token missing from `links` or an entry whose `live`
+  is not a boolean. qdit does not retry within the same page view.
+- Unknown is treated as live (Link status, above). A doqtri older than
+  v1.5.0 answers `404` for this path, so qdit then shows links as in v1.4.0.
+
 ## 9. Webhook
 
-qdit sends one event type in v1, to the URL in `integration_webhooks`:
+qdit sends two event types in v1, `milestone.status_changed` and (v1.5.0)
+`hackathon.released`, to the URL in `integration_webhooks`, with the same
+headers, signing, retries and idempotency:
 
 ```
 POST /api/integrations/qdit/webhook
@@ -879,6 +1112,8 @@ X-Qdit-Signature: sha256=2af3710d7ffbe0732e23e5d7e81b6e3350569bb189fd133681af78a
 ```json
 {"id":"7d0f8a52-3c1e-4b6a-9f21-5e8c0d4b2a10","event":"milestone.status_changed","project_id":"3f6c2a1e-8b4d-4c7e-9a10-2d5b7e9f1c34","milestone_id":"b81e4f07-6a2c-4d93-8e5f-0c7a9b3d2e61","status":"approved","occurred_at":"2026-10-24T11:59:58.412Z"}
 ```
+
+### milestone.status_changed
 
 Body fields: `id` (event uuid, the idempotency key), `event`, `project_id`,
 `milestone_id`, `status` (`milestone_status`), `occurred_at`. Ids only: no
@@ -898,6 +1133,41 @@ When one transaction both records an anchor and changes the status, qdit MAY
 emit two events; doqtri handles each the same way (re-read the chain), so a
 second one costs one extra read.
 
+### hackathon.released (v1.5.0)
+
+```json
+{"id":"5c1e9a7b-2d4f-4e8a-b6c3-9f0d1a2b3c4e","event":"hackathon.released","hackathon_slug":"stellar-build-2026","released_at":"2026-11-22T09:30:00.000Z","occurred_at":"2026-11-22T09:30:00.000Z"}
+```
+
+Body fields: `id` (event uuid, the idempotency key), `event`,
+`hackathon_slug` (the slug doqtri sent as `hackathon_slug` in its
+snapshots, section 8), `released_at` (when the hackathon's grades were
+released, D-116), `occurred_at`. Nothing else: no name, entries, scores or
+finalists.
+
+When qdit emits: once per hackathon, when Release grades sets its
+`released_at` (`release_hackathon_grades()`, D-116). Release happens once and
+cannot be undone, so a second release attempt emits nothing, and
+`released_at` never changes afterwards. A hackathon whose grades were
+released before qdit shipped v1.5.0 gets its one event when qdit ships it,
+with its original `released_at`. qdit sends it for every hackathon, hidden
+and `test-` ones included, whether or not doqtri sent it a snapshot. A
+hackathon's slug cannot change once a snapshot was sent to it.
+
+Both timestamps are UTC with milliseconds (section 4), the same bytes on
+every retry. `occurred_at` is when qdit wrote the event: just after
+`released_at`, or, for a hackathon released before v1.5.0, when qdit shipped
+it. qdit refuses every new snapshot for a hackathon once its grades
+are released (section 8, the window), so no link is sent for it after the
+event.
+
+What doqtri does with it (DOQ-54): every mindmap link sent with a snapshot
+for that `hackathon_slug` stops working at `released_at` plus 24 hours. A
+replay or another event for the same hackathon never moves an expiry
+later. A `hackathon_slug` with no links is answered `2xx` and ignored.
+
+### Signing, handling and delivery (both events)
+
 Signing:
 
 1. `timestamp` = Unix time in whole seconds, as a decimal string, sent in
@@ -910,7 +1180,7 @@ Signing:
    one is valid.
 
 Worked example (secret `whsec_example_do_not_use`, timestamp `1792843200` =
-2026-10-24T12:00:00Z, the 247-byte body above):
+2026-10-24T12:00:00Z, the 247-byte `milestone.status_changed` body above):
 
 `signed_payload` is `1792843200.` followed by the body bytes, unchanged, and
 the signature is
@@ -919,6 +1189,15 @@ Reproduce with:
 
 ```sh
 printf '%s' '1792843200.{"id":"7d0f8a52-3c1e-4b6a-9f21-5e8c0d4b2a10","event":"milestone.status_changed","project_id":"3f6c2a1e-8b4d-4c7e-9a10-2d5b7e9f1c34","milestone_id":"b81e4f07-6a2c-4d93-8e5f-0c7a9b3d2e61","status":"approved","occurred_at":"2026-10-24T11:59:58.412Z"}' \
+  | openssl dgst -sha256 -hmac 'whsec_example_do_not_use'
+```
+
+The same for the 194-byte `hackathon.released` body above, timestamp
+`1795339805` = 2026-11-22T09:30:05Z: the signature is
+`e9a1a9f192815ca44ae84f20bc7a66576142473510eb372846b6aa64222bfbfb`.
+
+```sh
+printf '%s' '1795339805.{"id":"5c1e9a7b-2d4f-4e8a-b6c3-9f0d1a2b3c4e","event":"hackathon.released","hackathon_slug":"stellar-build-2026","released_at":"2026-11-22T09:30:00.000Z","occurred_at":"2026-11-22T09:30:00.000Z"}' \
   | openssl dgst -sha256 -hmac 'whsec_example_do_not_use'
 ```
 
@@ -931,10 +1210,14 @@ doqtri MUST, in this order:
    no match.
 4. Parse; refuse with `400` if the body is not valid JSON.
 5. If `id` was already processed, answer `200` and do nothing.
-6. Answer `2xx` and ignore an unknown `event` or an unlinked milestone.
-7. Otherwise record `id`, then re-read `milestone_proof.get_milestone_status`
-   for the milestone and update its suggestion. Never sign or change chain
-   state from the webhook alone (D-04, D-05).
+6. Answer `2xx` and ignore an unknown `event`, an unlinked milestone, or a
+   `hackathon_slug` it sent no mindmap link for.
+7. For `milestone.status_changed`: record `id`, then re-read
+   `milestone_proof.get_milestone_status` for the milestone and update its
+   suggestion. Never sign or change chain state from the webhook alone
+   (D-04, D-05).
+8. For `hackathon.released`: record `id`, then set the expiry of that
+   hackathon's mindmap links (above).
 
 doqtri SHOULD answer within 10 seconds and keep processed ids for at least
 7 days.
@@ -953,7 +1236,11 @@ Delivery and retries (qdit):
   then outbox insertion order) is still undelivered: the later event waits
   until the earlier one is delivered or dead. Its own 8 attempts and backoff
   start when it is released, so waiting never uses them up. Events for
-  different milestones do not wait on each other.
+  different milestones do not wait on each other. A `hackathon.released`
+  event waits for no other event, and none waits for it.
+- A `hackathon.released` event that goes dead is not sent again by itself;
+  the links of that hackathon then keep no expiry until an operator re-queues
+  it (qdit's hackathon runbook).
 - Because a dead event releases the next one, and because a delivered event
   can still be processed late on doqtri's side, consumers can see gaps and
   stale `status` values. Consumers MUST NOT rely on order or on `status` in
@@ -1354,6 +1641,84 @@ Every change here is additive within v1 (section 3), except that v1.0.2
 narrows what `doc_url` accepts (D-45). Section 3 allows that because
 doqtri only ever sent its own URLs.
 
+- v1.5.0 (2026-11-12): minor version for one new doqtri endpoint and one new
+  webhook event type (WP-4.7, QDIT-67, DOQ-54). Every existing request,
+  response and event stays as it was.
+  - Section 1: the integration also uses doqtri's public
+    `POST /api/mindmap-links/status`, on the doqtri origin.
+  - Section 2: doqtri owns whether a mindmap link is live and when it
+    expires; qdit keeps answers in memory for at most 60 seconds. qdit owns
+    `released_at`; doqtri derives link expiry from it.
+  - Section 8: the snapshot's `global_mindmap` leaves out nodes hidden in
+    the sender's doqtri style and every link touching one; snapshots sent
+    before keep theirs. New "Link status": before it prefills, shows or
+    exports a mindmap link, qdit asks doqtri whether it is live, with one
+    request per page or export; a dead link is not prefilled, is refused
+    with a field error when typed, is shown as "Mindmap link revoked or
+    expired", and is `Revoked or expired` in the export's new Mindmap link
+    status column; unknown (no answer within 2 seconds, or any error)
+    counts as live. New doqtri endpoint `POST /api/mindmap-links/status`:
+    public, `{"tokens": [...]}` of 1 to 500 tokens, answer
+    `{"links": {"<token>": {"live": bool, "expires_at": string|null}}}`,
+    `live: false` alike for unknown, revoked and expired tokens,
+    `Cache-Control` of at most 60 seconds, `400` for a malformed body,
+    `429` over doqtri's rate limit.
+  - Section 9: new event `hackathon.released`
+    (`{id, event, hackathon_slug, released_at, occurred_at}`), sent once per
+    hackathon when its grades are released (and once, at upgrade, for a
+    hackathon released before), with the same signing, retries and
+    idempotency as `milestone.status_changed` and outside its per-milestone
+    order. doqtri expires that hackathon's mindmap links 24 hours after
+    `released_at`, never later on a replay. A doqtri older than DOQ-54
+    ignores the event (section 3), and a qdit older than v1.5.0 never calls
+    the status endpoint, so either side may ship first without breaking the
+    other. doqtri ships first all the same: an event it ignored is not sent
+    again, so that hackathon's links would not expire.
+
+- v1.4.0 (2026-11-12): minor version for one new optional request field
+  (WP-4.7, QDIT-66, DOQ-53). Every existing request and response stays as it
+  was: a body without the field is handled exactly as in v1.3.0.
+  - Section 1: the doqtri origin row also bounds `mindmap_url`.
+  - Section 4: `mindmap_url` is the one request field that may be left out
+    as well as sent as `null`.
+  - Section 8: `POST /projects/{id}/hackathon-snapshots` takes an optional
+    top-level `mindmap_url`, doqtri's public page for the global mindmap:
+    exactly the doqtri origin, `/m/` and a token of 22 to 64 characters of
+    `A-Z a-z 0-9 _ -`, nothing after it, compared byte for byte; anything
+    else is `400 invalid_request` with `mindmap_url` in `details.fields`.
+    The database repeats the rule against
+    `integration_settings.doqtri_origin` when that is set (D-95).
+    Idempotency is unchanged: the hash is still over the raw body bytes, so
+    the same `snapshot_id` with another link, or with the link added or
+    dropped, is `409 snapshot_conflict`. qdit prefills the submit dialog's
+    Mindmap link from the newest snapshot, keeps the submitted link on the
+    submission version, and shows it to the team, the hackathon's staff and
+    in the staff export; eligibility and grading are unchanged. A qdit
+    older than v1.4.0 answers a body with the field
+    `400 invalid_request` (`"mindmap_url": "unknown field"`), so qdit ships
+    first; doqtri MAY then resend without the field under the same
+    `snapshot_id`.
+
+- v1.3.0 (2026-11-11): minor version for one new endpoint (WP-4.7, D-122).
+  Every existing request and response stays as it was.
+  - Section 2: an OAuth token may also read the five public fields of listed
+    hackathons, through `list_open_hackathons_for_client()`, served as
+    `GET /hackathons`. The `hackathons` table's
+    OAuth `SELECT` guard stays closed, so no OAuth app reads it through
+    PostgREST.
+  - Section 5: every app's consent screen adds "See which hackathons are
+    open or coming up in qdit" to the "can" list; earlier grants are not
+    asked to consent again.
+  - Section 8: new `GET /hackathons` (any authenticated user, no project
+    role): the hackathons that are not hidden, have no `test-` slug and have
+    not closed, in `opens_at asc, slug asc` order, at most 50, each with
+    `slug`, `name`, `opens_at`, `closes_at` and `state` (`open` or
+    `upcoming`, from qdit's clock). It does not page yet: `next_cursor` is
+    always `null`. qdit serves it through a `SECURITY DEFINER` function that
+    applies those rules and returns only those fields. Hidden and closed
+    hackathons are never listed; a late pass still sends by slug. Clients
+    ignore unknown fields and `state` values, and a qdit without it answers
+    `404 not_found`.
 - v1.2.0 (2026-11-09): minor version for one new endpoint (WP-4.7). Every
   existing request and response stays as it was.
   - Section 2: exception to D-03 (D-117). doqtri's client, and no other, may

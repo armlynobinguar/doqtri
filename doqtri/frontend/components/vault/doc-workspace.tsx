@@ -24,12 +24,9 @@ import { createNoteSaver } from "@/lib/note-saver";
 import { useDocLock } from "@/hooks/use-doc-lock";
 import { EditLockBanner } from "@/components/vault/edit-lock-banner";
 import { EDITING_ELSEWHERE, editingMessage } from "@/lib/doc-lock";
-import { useNoteTitle, useOverlaidNotes } from "@/components/vault/note-overlay";
+import { useNoteTitle, useOverlaidNotes, useRenameNote } from "@/components/vault/note-overlay";
 import { useMindmapRebuild } from "@/components/vault/use-mindmap-rebuild";
 import type { Doc } from "@/lib/types";
-import type { RenamedNote } from "@/lib/rename-note";
-import { adoptRename } from "@/lib/rename-adopt";
-import { useRegisterOpenNote } from "@/components/vault/open-note";
 import type { EditorStats } from "@/lib/text-stats";
 
 const SETTLE_MS = 700;
@@ -63,7 +60,9 @@ const MOBILE_VIEWS: { id: MobileView; label: string }[] = [
  *
  * Titles (this note's, and every other note's for the graph, backlinks and
  * [[wikilinks]]) are read through the vault's pending renames and deletes,
- * so a rename shows here in the same frame as in the explorer.
+ * so a rename shows here in the same frame as in the explorer. The title is
+ * not in the text (D-121): the title bar above the editor renames the note
+ * through the explorer's own rename, and nothing here writes the text for it.
  */
 export function DocWorkspace({
   docs: serverDocs,
@@ -74,7 +73,10 @@ export function DocWorkspace({
 }) {
   const router = useRouter();
   const docs = useOverlaidNotes(serverDocs);
+  // Through the vault's pending renames (DOQ-32), so a rename from the
+  // explorer or the title bar shows here in the same frame.
   const title = useNoteTitle(active.id, active.title);
+  const renameNote = useRenameNote();
   // One concept map for the note, shown by the right panel and the live
   // mindmap beside the editor alike: a rebuild from either shows in both.
   const concept = useMindmapRebuild({
@@ -166,6 +168,7 @@ export function DocWorkspace({
   /** The editor's onChange: the first edit takes the lock. */
   const handleChange = useCallback(
     (next: string) => {
+      markdownRef.current = next;
       setMarkdown(next);
       void controller.noteEdit().then((held) => {
         // Lost the race for a free lock: drop the keystroke for their text.
@@ -264,62 +267,11 @@ export function DocWorkspace({
     return text;
   }, [saves, setSaveState]);
 
-  /**
-   * Renames this note, for the shell's rename dialog (DOQ-35). The rename may
-   * rewrite the note's title heading on the server, so edits not yet saved
-   * are saved first (the server rewrites the text shown here, and nothing
-   * typed is lost), and the request runs in the save queue, so no autosave
-   * races it. The text it wrote then becomes the saved copy at its version,
-   * as for Regenerate, and the next save goes on from there. Anything typed
-   * while it ran is kept, with the same heading change made to it
-   * (lib/rename-adopt.ts), and an autosave queued meanwhile saves that text,
-   * not the pre-rename one it was queued with (SaveQueue.run).
-   *
-   * The request names this editor's edit session, so the server lets the
-   * heading change only when this tab holds the lock, or nobody does
-   * (rename_document()).
-   */
+  /** The title bar's rename: the explorer's, for this note (D-121). */
   const renameHere = useCallback(
-    async (request: (session: string) => Promise<RenamedNote>) => {
-      if (!readOnly) {
-        try {
-          await saveNow();
-        } catch (e) {
-          const reason = e instanceof Error ? ` ${e.message}` : "";
-          throw new Error(`Your edits could not be saved, so the note was not renamed.${reason}`);
-        }
-      }
-      return saves.run(async () => {
-        const renamed = await request(controller.session);
-        const adopted = adoptRename({
-          renamed,
-          editorVersion: saver.version,
-          saved: saves.saved,
-          current: markdownRef.current,
-        });
-        if (!adopted) {
-          // A rewrite this copy was already behind: load what the note is
-          // now, unless it holds unsaved text or a conflict the user must see.
-          if (renamed.markdown !== undefined && !conflictRef.current && markdownRef.current === saves.saved) {
-            void reloadLatest();
-          }
-          return renamed;
-        }
-        saver.setVersion(adopted.version);
-        saves.markSaved(adopted.saved);
-        markdownRef.current = adopted.text;
-        setMarkdown(adopted.text);
-        setSaveState(adopted.text === adopted.saved ? "saved" : "saving");
-        return renamed;
-        // An autosave queued while this ran writes the editor's text as it is
-        // now, rebased, rather than the pre-rename text it was queued with.
-      }, () => markdownRef.current);
-    },
-    [controller, readOnly, reloadLatest, saveNow, saver, saves, setSaveState],
+    (next: string) => renameNote?.({ id: active.id, title }, next),
+    [renameNote, active.id, title],
   );
-  // Registered with the shell, so its rename dialog renames this note here.
-  const openHere = useMemo(() => ({ docId: active.id, rename: renameHere }), [active.id, renameHere]);
-  useRegisterOpenNote(openHere);
 
   /**
    * The graph reads the settled text so the simulation is not restarted on
@@ -403,6 +355,7 @@ export function DocWorkspace({
         : NaN;
     if (Number.isSafeInteger(nextVersion)) saver.setVersion(nextVersion);
     saves.markSaved(next);
+    markdownRef.current = next;
     setMarkdown(next);
     setSaveState("saved");
     toast.success("Note regenerated");
@@ -463,6 +416,7 @@ export function DocWorkspace({
           <EditorPane
             compact
             title={title}
+            onRename={renameNote ? renameHere : undefined}
             concept={concept}
             markdown={markdown}
             onChange={handleChange}
@@ -505,6 +459,7 @@ export function DocWorkspace({
         <ResizablePanel id="editor" minSize={320} className="flex min-h-0 flex-col">
           <EditorPane
             title={title}
+            onRename={renameNote ? renameHere : undefined}
             concept={concept}
             markdown={markdown}
             onChange={handleChange}

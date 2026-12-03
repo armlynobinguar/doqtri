@@ -10,6 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { LiveMindmapPane } from "@/components/vault/live-mindmap-pane";
 import type { MindmapRebuild } from "@/components/vault/use-mindmap-rebuild";
+import { NoteTitleBar } from "@/components/vault/note-title-bar";
 import { cn } from "@/lib/utils";
 import type { EditorStats } from "@/lib/text-stats";
 
@@ -65,6 +66,7 @@ function subscribeMindmapShown(listener: () => void) {
 
 export function EditorPane({
   title,
+  onRename,
   markdown,
   onChange,
   onRegenerate,
@@ -77,7 +79,13 @@ export function EditorPane({
   onStats,
   banner,
 }: {
+  /** The note's title: the title bar's, the tab's and the live mindmap root's. */
   title: string;
+  /**
+   * Renames the note from its title bar (D-121); throws when the title is
+   * taken. None, and the title bar only shows the title.
+   */
+  onRename?: (title: string) => void;
   markdown: string;
   /** Titles offered when a `[[link` is being typed. */
   linkTitles: string[];
@@ -89,13 +97,14 @@ export function EditorPane({
    */
   concept: MindmapRebuild;
   /**
-   * The phone layout: the title and Regenerate live in the surrounding chrome,
-   * and there is no room for the mindmap beside the text — it is the Map view.
+   * The phone layout: there is no tab strip (Regenerate lives in the
+   * surrounding chrome), and no room for the mindmap beside the text — it is
+   * the Map view. The title bar shows all the same.
    */
   compact?: boolean;
   /**
    * Someone else holds the edit lock, or the caller may only read (D-17):
-   * the text cannot be changed and Regenerate is off.
+   * the text and the title cannot be changed and Regenerate is off.
    */
   readOnly?: boolean;
   /** Read-only only while the edit lock's status loads; see MarkdownEditor. */
@@ -121,6 +130,14 @@ export function EditorPane({
       compact={compact}
       onOpenNote={onOpenNote}
       onStats={onStats}
+      header={(focusText) => (
+        <NoteTitleBar
+          title={title}
+          readOnly={readOnly || !onRename}
+          onRename={(next) => onRename?.(next)}
+          onDone={focusText}
+        />
+      )}
     />
   );
 
