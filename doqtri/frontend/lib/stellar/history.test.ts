@@ -258,6 +258,13 @@ describe("passkey-wallet history (from the write index)", () => {
     expect(history.nodeEvents[0].docVersion).toBe(1);
   });
 
+  it("reads each version's ledger from its paging token (a TOID: ledger << 32)", () => {
+    // Real: update_document 25bf1b34… of staging note 7f290b08… closed in ledger 6050639.
+    const toid = (BigInt(6050639) << BigInt(32)) + BigInt(4097);
+    const history = buildHistory([token(register(DOC, 1, { tx: "t1" }), toid.toString()), update(DOC, 2, { tx: "t2" })], DOC, CONTRACT, OWNER);
+    expect(history.versions.map((v) => v.ledger)).toEqual([6050639, undefined]);
+  });
+
   it("orders by paging token numerically, not as text", () => {
     const ops = [token(register(DOC, 1, { tx: "late" }), "1000"), token(register(DOC, 1, { tx: "early" }), "999")];
     expect(inLedgerOrder(ops).map((op) => op.transaction_hash)).toEqual(["early", "late"]);

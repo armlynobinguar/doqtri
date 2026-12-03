@@ -71,6 +71,8 @@ export type ChainVersion = {
   contentHash: string;
   txHash: string;
   closedAt: string;
+  /** The ledger the write closed in, from Horizon's paging token; absent when it had none. */
+  ledger?: number;
   /**
    * The wallet that signed this write; null for an owner-only write whose
    * signer could not be read, which the note's owner at the time signed.
@@ -390,6 +392,7 @@ export function buildHistory(
           contentHash: call.hash,
           txHash: op.transaction_hash,
           closedAt: op.created_at,
+          ledger: operationLedger(op),
           ...signed,
         });
       }
@@ -410,6 +413,7 @@ export function buildHistory(
         contentHash: call.hash,
         txHash: op.transaction_hash,
         closedAt: op.created_at,
+        ledger: operationLedger(op),
         ...signed,
       });
     } else {
@@ -649,6 +653,12 @@ export type EventSource = {
   getHealth(): Promise<{ oldestLedger: number; latestLedger: number }>;
   getEvents(request: rpc.Api.GetEventsRequest): Promise<{ events: LedgerEvent[]; cursor: string }>;
 };
+
+/** The ledger a Horizon operation closed in: its paging token is a TOID. */
+function operationLedger(op: HorizonOperation): number | undefined {
+  const ledger = op.paging_token ? cursorLedger(op.paging_token) : Number.NaN;
+  return Number.isSafeInteger(ledger) && ledger > 0 ? ledger : undefined;
+}
 
 /** The ledger an RPC cursor (`<toid>-<index>`) points into, or NaN. */
 function cursorLedger(cursor: string): number {
