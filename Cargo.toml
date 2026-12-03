@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["contract", "market"]
+members = ["contract", "market", "signoff"]
 
 [profile.release]
 opt-level = "z"
