@@ -166,8 +166,9 @@ cd signoff && stellar contract build
 
 The tests run against `fixtures/doqtri_registry.wasm`. That file is `contract/`
 built from main, and it is byte for byte the registry WASM deployed on testnet
-(sha256 `ac258c87…d82c`). A test checks the hash, and CI checks that the
-registry it builds from `contract/` still matches the fixture. The tests cover
+(sha256 `ac258c87…d82c`) when built with stellar CLI 27. A test checks that
+hash. CI does not rebuild and compare: its CLI produces different bytes from
+the same source. The tests cover
 the workspace-owner rule and workspace transfer, `G…` and `C…` signers, a stub
 registry with an extra document field, and a full flow that leaves every
 registry ledger entry unchanged.
