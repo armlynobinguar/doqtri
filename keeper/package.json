@@ -1,0 +1,23 @@
+{
+  "name": "doqtri-keeper",
+  "version": "0.1.0",
+  "description": "Keeps DoqtriRegistry contract storage live on Stellar: inspect, extend and restore TTLs from any funded account.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "doqtri-keeper": "bin/doqtri-keeper.mjs"
+  },
+  "files": ["bin", "src", "README.md", "LICENSE"],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^16.3.1"
+  },
+  "devDependencies": {
+    "vitest": "^4.1.10"
+  }
+}
