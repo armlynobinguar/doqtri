@@ -76,6 +76,16 @@ describe("DoqtriSignoff in the stats (DOQ-68)", () => {
     expect(contracts().map((c) => c.label)).not.toContain("DoqtriSignoff");
     warn.mockRestore();
   });
+
+  it("adds its calls to the transaction total, with its own explorer link", async () => {
+    const site = await withSignoff(SIGNOFF);
+    const ids = site.statsContracts().map((c) => c.id);
+    const counts = Object.fromEntries(ids.map((id) => [id, id === SIGNOFF ? 5 : 100]));
+    const stats = await site.loadSiteStats(fakeAdmin(1, 1), network(counts), noEvents);
+    expect(stats.transactions).toBe((ids.length - 1) * 100 + 5);
+    expect(stats.contracts.at(-1)).toMatchObject({ label: "DoqtriSignoff", invocations: 5 });
+    expect(stats.contracts.at(-1)?.url).toContain(`/contract/${SIGNOFF}`);
+  });
 });
 
 describe("site stats", () => {
