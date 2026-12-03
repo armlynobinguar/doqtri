@@ -15,8 +15,9 @@
 --                        symbols, the raw topic and value XDR (base64), and
 --                        what the indexer decoded: kind (doc, workspace,
 --                        signoff, unknown), action, doc_id, workspace_id and
---                        the rest in `decoded`. Signoff events are stored raw
---                        until their shapes are fixed (DOQ-62 decodes them).
+--                        the rest in `decoded`. DoqtriSignoff add, remove and
+--                        attest events are decoded too (doc_id from the third
+--                        topic); any other shape is kept raw.
 --   chain_event_cursors  per contract: the getEvents cursor, the last ledger
 --                        scanned, and first_ledger_covered, the first ledger
 --                        of the unbroken run the table holds. The first run
@@ -138,21 +139,44 @@ comment on function public.ingest_chain_events(text, text, text, integer, intege
 
 -- One document's indexed events, for the audit page and DOQ-62. Takes the
 -- contract and the doc_id only, answers nothing for a malformed doc_id, and
--- never lists documents. `complete` is true only when the document's
--- `register` event lies inside the unbroken covered run, so every later
--- event up to last_ledger is here too; a document anchored before the
--- covered run, or moved in by import_document (which emits no event), is
--- never complete.
-create function public.chain_doc_events(p_contract_id text, p_doc_id text)
+-- never lists documents.
+--
+--   complete   true only when the document's `register` event lies inside
+--              the unbroken covered run, so every later event up to
+--              last_ledger is here too, and no event of an unknown shape
+--              (kind 'unknown', which might have concerned it) was stored
+--              for the contract since. A document anchored before the
+--              covered run, or moved in by import_document (which emits no
+--              event), is never complete. DoqtriSignoff emits no register
+--              event, so its documents are never complete either: nothing
+--              records the contract's deploy ledger to compare coverage with.
+--   events     oldest first, at most 500, after p_after_ledger when given.
+--              A capped page ends at a ledger boundary (the ledger it would
+--              split is left for the next page) and says truncated; ask
+--              again with p_after_ledger = the last event's ledger.
+--   last_ledger, updated_at  how far and when the indexer last got; callers
+--              compare last_ledger with the RPC's latest ledger for staleness.
+create function public.chain_doc_events(p_contract_id text, p_doc_id text, p_after_ledger integer default null)
 returns jsonb
 language sql
 stable
 security definer
 set search_path = ''
 as $$
+  with page as (
+    select e.*, row_number() over (order by e.ledger, e.event_id) as n
+      from public.chain_events e
+     where e.contract_id = p_contract_id
+       and e.doc_id = p_doc_id
+       and (p_after_ledger is null or e.ledger > p_after_ledger)
+     order by e.ledger, e.event_id
+     limit 501
+  ),
+  cut as (select ledger from page where n = 501)
   select jsonb_build_object(
     'first_ledger_covered', c.first_ledger_covered,
     'last_ledger', c.last_ledger,
+    'updated_at', c.updated_at,
     'complete', coalesce(exists (
       select 1 from public.chain_events r
        where r.contract_id = p_contract_id
@@ -160,7 +184,14 @@ as $$
          and r.kind = 'doc'
          and r.action = 'register'
          and r.ledger >= c.first_ledger_covered
+         and not exists (
+           select 1 from public.chain_events u
+            where u.contract_id = p_contract_id
+              and u.kind = 'unknown'
+              and u.ledger >= r.ledger
+         )
     ), false),
+    'truncated', exists (select 1 from cut),
     'events', coalesce((
       select jsonb_agg(jsonb_build_object(
                'event_id', e.event_id,
@@ -172,10 +203,10 @@ as $$
                'doc_id', e.doc_id,
                'workspace_id', e.workspace_id,
                'decoded', e.decoded
-             ) order by e.ledger, e.event_id)
-        from public.chain_events e
-       where e.contract_id = p_contract_id
-         and e.doc_id = p_doc_id
+             ) order by e.n)
+        from page e
+       where e.n <= 500
+         and e.ledger < coalesce((select ledger from cut), 2147483647)
     ), '[]'::jsonb)
   )
   from (select 1) one
@@ -183,10 +214,10 @@ as $$
   where p_doc_id ~ '^[A-Za-z0-9_-]{1,64}$';
 $$;
 
-comment on function public.chain_doc_events(text, text) is
-  'Public. One document''s indexed events {first_ledger_covered, last_ledger, complete, events}; null for a malformed doc_id. Only rows whose doc_id is the one asked for.';
+comment on function public.chain_doc_events(text, text, integer) is
+  'Public. One document''s indexed events {first_ledger_covered, last_ledger, updated_at, complete, truncated, events}, at most 500 after p_after_ledger; null for a malformed doc_id. Only rows whose doc_id is the one asked for.';
 
 revoke all on function public.ingest_chain_events(text, text, text, integer, integer, jsonb) from public, anon, authenticated;
 grant execute on function public.ingest_chain_events(text, text, text, integer, integer, jsonb) to service_role;
-revoke all on function public.chain_doc_events(text, text) from public;
-grant execute on function public.chain_doc_events(text, text) to anon, authenticated, service_role;
+revoke all on function public.chain_doc_events(text, text, integer) from public;
+grant execute on function public.chain_doc_events(text, text, integer) to anon, authenticated, service_role;
