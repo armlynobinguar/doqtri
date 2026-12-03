@@ -199,4 +199,12 @@ describe("a signed-in visitor sent back from sign-in (WP-1.7, DOQ-69)", () => {
   it("lands on the vault page in ?next=", async () => {
     expect(getRedirectUrl(await visit("/login?next=%2Fvault%2Ftemplates"))).toBe(`${ORIGIN}/vault/templates`);
   });
+
+  // safeNextPath keeps ?next= on this site: anything else falls back to the vault.
+  it.each(["https://evil.example/vault", "//evil.example/vault", "javascript:alert(1)"])(
+    "goes to the vault, not to %s",
+    async (next) => {
+      expect(getRedirectUrl(await visit(`/login?next=${encodeURIComponent(next)}`))).toBe(`${ORIGIN}/vault`);
+    },
+  );
 });
