@@ -67,11 +67,11 @@ prompts/      The two AI prompts, mirrored from lib/openai.ts
 20261107130000_referral_payouts.sql          # applied 2026-11-10 as `referral_payouts` (WP-4.6, DOQ-26)
 20261107140000_referral_testimonials.sql     # applied 2026-11-10 as `referral_testimonials` (WP-4.6, DOQ-28)
 20261109100000_rename_document.sql        # applied 2026-11-10 as `rename_document` (WP-1.7, DOQ-35)
-20261110100000_documents_created_at.sql   # NOT yet applied (WP-4.7, DOQ-39): apply before deploying (loadVaultDocs selects created_at) and before any hackathon opens
-20261112100000_mindmap_shares.sql         # NOT yet applied (WP-4.7, DOQ-53): apply before deploying; until then a send goes without a mindmap link and /m/<token> is a 404
-20261112200000_mindmap_share_expiry.sql   # NOT yet applied (WP-4.7, DOQ-54): apply before deploying (the send route writes hackathon_slug, the status endpoint and webhook call its functions); then run the backfill (see the file's end)
-20261203100000_web_auth_nonces.sql        # NOT yet applied (WP-4.8, DOQ-65): apply BEFORE deploying: the SEP-53 sign-in (POST /api/auth/wallet) uses it too and answers 503 without it
-20261203130000_chain_events_indexer.sql    # NOT yet applied (WP-4.8, DOQ-63): apply before deploying (GET /api/chain/jobs runs the events indexer; until then it reports events as errors and the other jobs run on)
+20261110100000_documents_created_at.sql   # applied by 2026-12-03 as `documents_created_at` (WP-4.7, DOQ-39)
+20261112100000_mindmap_shares.sql         # applied by 2026-12-03 as `mindmap_shares` (WP-4.7, DOQ-53)
+20261112200000_mindmap_share_expiry.sql   # applied by 2026-12-03 as `mindmap_share_expiry` (WP-4.7, DOQ-54); its backfill (see the file's end) is not recorded here
+20261203100000_web_auth_nonces.sql        # applied 2026-12-03 as `web_auth_nonces` (WP-4.8, DOQ-65)
+20261203130000_chain_events_indexer.sql    # applied 2026-12-03 as `chain_events_indexer` (WP-4.8, DOQ-63)
 ```
 
 Files marked "NOT recorded" were added without updating this list, so whether they are
