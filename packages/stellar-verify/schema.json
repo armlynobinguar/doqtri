@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/armlynobinguar/doqtri/blob/main/packages/stellar-verify/schema.json",
+  "title": "Doqtri export bundle (doqtri-bundle/v1)",
+  "description": "One anchored version of a Doqtri document, as the audit page /d/<docId> exports it. Every value is a claim: @doqtri/stellar-verify checks it against Stellar RPC, and refuses a bundle whose network or contract ids differ from the ones it is configured to trust.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "doc_id",
+    "version",
+    "sha256",
+    "tx_hash",
+    "ledger",
+    "network_passphrase",
+    "registry_contract_id",
+    "signoff_contract_id"
+  ],
+  "properties": {
+    "format": { "const": "doqtri-bundle/v1" },
+    "doc_id": {
+      "description": "The document id the DoqtriRegistry knows the note by.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "version": {
+      "description": "The anchored version (the registry's u32 version counter).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4294967295
+    },
+    "sha256": {
+      "description": "Lowercase hex SHA-256 of the version's bytes: the UTF-8 markdown, as 'Download anchored .md' writes it.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "tx_hash": {
+      "description": "The transaction that anchored this version, or null when the exporting page could not read it.",
+      "type": ["string", "null"],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "ledger": {
+      "description": "The ledger that transaction closed in, or null.",
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "maximum": 4294967295
+    },
+    "network_passphrase": {
+      "description": "The Stellar network passphrase, e.g. \"Test SDF Network ; September 2015\".",
+      "type": "string",
+      "minLength": 1
+    },
+    "registry_contract_id": {
+      "description": "The DoqtriRegistry contract id.",
+      "type": "string",
+      "pattern": "^C[A-Z2-7]{55}$"
+    },
+    "signoff_contract_id": {
+      "description": "The DoqtriSignoff contract id, or null when the exporting app had none configured.",
+      "type": ["string", "null"],
+      "pattern": "^C[A-Z2-7]{55}$"
+    },
+    "exported_at": {
+      "description": "When the bundle was exported. Informational; never checked.",
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

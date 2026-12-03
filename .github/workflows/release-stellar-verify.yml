@@ -1,0 +1,131 @@
+name: Release @doqtri/stellar-verify
+
+# Publishes @doqtri/stellar-verify to npm when a `stellar-verify-v<version>` tag
+# is pushed, with npm provenance, then installs the published package on a
+# clean runner and checks real testnet records with it.
+#
+# Needs the NPM_TOKEN repository secret: an npm automation token that can
+# publish under the @doqtri scope. Nothing else in the repository reads it.
+#
+# The clean-install job also runs on its own (Actions → Run workflow), to
+# re-check a release that is already on npm.
+
+on:
+  push:
+    tags: ["stellar-verify-v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Published @doqtri/stellar-verify version to check"
+        required: true
+        default: "0.1.0"
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: publish to npm
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # npm provenance: the package is signed as built from this commit.
+      id-token: write
+    defaults:
+      run:
+        working-directory: packages/stellar-verify
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          registry-url: https://registry.npmjs.org
+          cache: npm
+          cache-dependency-path: packages/stellar-verify/package-lock.json
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+      # The tag names the version being released; the package must agree.
+      - name: Check the tag matches the package
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#stellar-verify-v}"
+          pkg="$(node -p 'require("./package.json").version')"
+          if [ "$tag" != "$pkg" ]; then
+            echo "tag says $tag, packages/stellar-verify/package.json says $pkg" >&2
+            exit 1
+          fi
+
+      # prepack builds dist/.
+      - name: Publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --access public --provenance
+
+  clean-install:
+    name: clean install, verify testnet records
+    needs: publish
+    # Runs after a publish, or on its own from workflow_dispatch.
+    if: ${{ !cancelled() && (needs.publish.result == 'success' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-latest
+    steps:
+      # Only for the committed fixture file. The package itself comes from npm,
+      # run from a directory outside the checkout so nothing local is used.
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: packages/stellar-verify/test/fixtures
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+
+      - name: Which version
+        id: v
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "version=${{ inputs.version }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=${GITHUB_REF_NAME#stellar-verify-v}" >> "$GITHUB_OUTPUT"
+          fi
+
+      # npm can take a little while to serve a version it just accepted.
+      - name: Wait for the version on npm
+        run: |
+          for i in $(seq 1 30); do
+            npm view "@doqtri/stellar-verify@${{ steps.v.outputs.version }}" version && exit 0
+            sleep 10
+          done
+          echo "@doqtri/stellar-verify@${{ steps.v.outputs.version }} never appeared on npm" >&2
+          exit 1
+
+      - name: An anchored file matches; a changed byte does not
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          pkg="@doqtri/stellar-verify@${{ steps.v.outputs.version }}"
+          file="$GITHUB_WORKSPACE/packages/stellar-verify/test/fixtures/doq64-fixture.md"
+          npx --yes "$pkg" file "$file" doq64-verify-202612031656 | tee match.json
+          jq -e '.result == "match"' match.json
+          sed 's/fixture/fixturE/' "$file" > changed.md
+          code=0
+          npx --yes "$pkg" file changed.md doq64-verify-202612031656 > mismatch.json || code=$?
+          cat mismatch.json
+          test "$code" -eq 1
+          jq -e '.result == "mismatch"' mismatch.json
+
+      - name: An attestation matches; an unknown reviewer does not
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          pkg="@doqtri/stellar-verify@${{ steps.v.outputs.version }}"
+          npx --yes "$pkg" attestation doq64-verify-202612031656 1 GBQVM6Z4UC4TZ6OSILYA53NCMKAJWFW64MP6W6F5NYCUZP7Z3BVJK4A6 | tee yes.json
+          jq -e '.result == "match"' yes.json
+          code=0
+          npx --yes "$pkg" attestation doq64-verify-202612031656 1 GCTXTWBZULSU6I5MUHRZOP2DQCMI76C2K5MUHLS3MCWJYWNBEWIDI3XE > no.json || code=$?
+          cat no.json
+          test "$code" -eq 1
+          jq -e '.result == "mismatch" and .reviewerListed == false' no.json
