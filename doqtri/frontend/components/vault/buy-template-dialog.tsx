@@ -22,6 +22,7 @@ import { useActiveWorkspace } from "@/components/vault/workspace-context";
 import { formatAmount, shortAddress, type CommunityTemplate } from "@/lib/market";
 import { quoteBuy, TemplateMarket, type BuyQuote } from "@/lib/stellar/market-client";
 import { expertTxUrl } from "@/lib/stellar/config";
+import { isFeeDeclined } from "@/lib/stellar/fee-preview";
 
 type Step = "signing" | "copying" | null;
 
@@ -143,7 +144,8 @@ export function BuyTemplateDialog({
       onOpenChange(false);
       onBought(note);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The purchase failed.");
+      // Cancelling the fee step isn't a failure: nothing was signed.
+      if (!isFeeDeclined(e)) setError(e instanceof Error ? e.message : "The purchase failed.");
       // Paid but not copied: the purchase is on-chain, so "Use again" works later.
       if (txHash) setQuoteRun((n) => n + 1);
     } finally {

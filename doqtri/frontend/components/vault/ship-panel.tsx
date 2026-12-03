@@ -43,6 +43,7 @@ import { PublishTemplateDialog } from "@/components/vault/publish-template-dialo
 import { hasVersionHistory, pendingVersions, VersionHistory, type VersionList } from "@/components/vault/version-history";
 import { announceWrite, ReceiptCard, type Receipt } from "@/components/vault/receipt-card";
 import { buildMindmap } from "@/lib/mindmap";
+import { isFeeDeclined } from "@/lib/stellar/fee-preview";
 
 type Props = {
   docId: string;
@@ -385,6 +386,10 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
 
   /** Funding problems stay on screen next to the buttons; the rest are toasts. */
   function reportError(e: unknown, fallback: string) {
+    if (isFeeDeclined(e)) {
+      toast.info(e.message);
+      return;
+    }
     if (e instanceof DoqtriError && e.code === "NOT_FUNDED") {
       setFundingError(e.message);
       void wallet.refreshBalance();

@@ -31,6 +31,7 @@ import { MarketNode, type MarketGlyph } from "@/components/brand/market-node";
 import { TokenSelect } from "@/components/vault/token-select";
 import { expertTxUrl, IS_MAINNET } from "@/lib/stellar/config";
 import { cn } from "@/lib/utils";
+import { isFeeDeclined } from "@/lib/stellar/fee-preview";
 
 /** What /api/market/publish prepared: the exact values `list_template` must carry. */
 type Draft = {
@@ -198,7 +199,8 @@ export function PublishTemplateDialog({
       });
       onOpenChange(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The template could not be published.");
+      // Cancelling the fee step isn't a failure: nothing was signed.
+      if (!isFeeDeclined(e)) setError(e instanceof Error ? e.message : "The template could not be published.");
     } finally {
       setStep(null);
       void wallet.refreshBalance();
