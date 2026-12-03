@@ -179,4 +179,10 @@ describe("a signed-out visitor at a vault page (WP-1.7, DOQ-69)", () => {
   it("still goes to the landing from a path that only starts with /vault", async () => {
     expect(getRedirectUrl(await visit("/vaulted"))).toBe(`${ORIGIN}/`);
   });
+
+  // Admin pages stay hidden: no sign-in prompt that would show they exist.
+  it("still goes to the landing from an admin page", async () => {
+    expect(getRedirectUrl(await visit("/admin/ops"))).toBe(`${ORIGIN}/`);
+    expect(getRedirectUrl(await visit("/admin/referrals/payouts"))).toBe(`${ORIGIN}/`);
+  });
 });
