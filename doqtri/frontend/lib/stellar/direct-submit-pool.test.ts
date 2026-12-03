@@ -244,6 +244,8 @@ describe("submitPaidWrite from a leased channel", () => {
     const result = await submit(chain, pool);
 
     expect(chain.simulated.every((s) => s.source === channel.publicKey())).toBe(true);
+    // Measure, then charge: still two simulations, none added for the fee preview (DOQ-13, DOQ-67).
+    expect(chain.simulated).toHaveLength(2);
     expect(chain.submitted).toHaveLength(1);
     const { tx } = chain.submitted[0];
     expect(tx.source).toBe(channel.publicKey());

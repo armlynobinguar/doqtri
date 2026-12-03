@@ -57,7 +57,7 @@ vi.mock("@/lib/bindings/doqtri-registry", async (importOriginal) => {
 vi.mock("@/lib/passkey-wallet", () => ({
   passkeyWalletFor: (address: string) => ({ address, createdTx: "", passkeys: [] }),
   signAndRelay: async () => `tx-${++state.relayed}`,
-  payAndRelay: async () => ({ hash: `tx-${++state.relayed}`, feeStroops: BigInt(0), pending: state.pending }),
+  payAndRelay: async () => ({ hash: `tx-${++state.relayed}`, feeStroops: BigInt(1_060_730), pending: state.pending }),
 }));
 
 vi.mock("@/lib/wallet", () => ({ signSorobanTx: async () => "" }));
@@ -316,7 +316,8 @@ describe("addAdmin (the follow-up to a transfer, D-35)", () => {
     expect(state.calls).toEqual([
       { fn: "add_admin", args: { workspace_id: team.workspaceId, owner: wallet, admin: formerOwner } },
     ]);
-    expect(receipt).toEqual({ txHash: "tx-1" });
+    // The receipt carries what the user paid: the relay's fee_amount (DOQ-67).
+    expect(receipt).toEqual({ txHash: "tx-1", feeStroops: BigInt(1_060_730) });
   });
 
   it("names the contract's refusal before anything is signed", async () => {
