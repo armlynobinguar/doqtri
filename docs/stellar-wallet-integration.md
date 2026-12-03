@@ -85,24 +85,54 @@ classic `G…` accounts. Passkey (`C…`) accounts follow with SEP-45 (DOQ-66).
 
 | Step | Endpoint | Shape |
 | --- | --- | --- |
-| 1. Challenge | `GET /api/auth/sep10?account=G…[&home_domain=…]` | `{ transaction, network_passphrase }`: a challenge signed by `STELLAR_WEB_AUTH_SIGNING_KEY`, home domain and `web_auth_domain` = the site's host, 15-minute time bounds |
+| 1. Challenge | `GET /api/auth/sep10?account=G…[&home_domain=…]` | `{ transaction, network_passphrase }`: a challenge signed by `STELLAR_WEB_AUTH_SIGNING_KEY`, home domain and `web_auth_domain` = the serving host, 15-minute time bounds, plus a `client_binding` entry (below). Also sets the binding cookie |
 | 2. Sign | wallet `signTransaction` (Stellar Wallets Kit) | the same XDR with the account's signature; never submitted |
-| 3. Token | `POST /api/auth/sep10` `{ transaction }` (JSON or form) | `{ token }`: a JWT (`iss` = the endpoint, `sub` = the account, `iat`, `exp` 15 min, `jti`) |
-| 4. Session | `POST /api/auth/wallet/session` `{ token }` | `{ address, access_token, refresh_token }`: the same Supabase user the SEP-53 route opens for that address |
+| 3. Token | `POST /api/auth/sep10` `{ transaction }` (JSON or form) | `{ token }`: a JWT (`iss` = the endpoint, `sub` = the account, `iat`, `exp` 15 min, `jti`, `bnd` = the binding hash) |
+| 4. Session | `POST /api/auth/wallet/session` `{ token }` + the binding cookie | `{ address, access_token, refresh_token }`: the same Supabase user the SEP-53 route opens for that address |
 
-- **Signatures.** An account that is not on the network yet must sign with its master key. An existing
-  account must reach its medium threshold with its own signers, read from Horizon (a threshold of 0
-  counts as 1; weight-0 signers do not count).
-- **Replay.** Each challenge (by transaction hash) and each token (by `jti`) is accepted once, through
-  `consume_web_auth_nonce()` (backend migration `20261203100000_web_auth_nonces.sql`). If that
-  cannot be recorded, or Horizon cannot be read, the endpoint answers 503 rather than let a sign-in through.
+- **Signatures: master key only.** The account's master key must sign, whether the account is on the
+  network or not; co-signers do not count and no Horizon read is made. This departs from SEP-10's
+  recommendation to weigh an existing account's signers against its thresholds, on purpose: sign-in
+  proves ownership of the address for a doqtri session, as the SEP-53 path always has. A co-signer or
+  custodian must not get the user's doqtri session, and an account whose master weight is below its
+  thresholds must not be locked out.
+- **Bound to the app.** The challenge GET sets `doqtri_web_auth_binding`, a random value in an
+  httpOnly, Secure, SameSite=Strict cookie (path `/api/auth`, 15 minutes), and puts its sha256 in a
+  server-sourced `client_binding` ManageData entry, which SEP-10 allows and the server signature
+  covers. The token carries the hash as `bnd`; the session exchange opens a session only when the
+  cookie matches. Any SEP-10 client still gets a valid token, but a browser on another origin never
+  sees or sends the cookie, so it cannot trade that token for a doqtri session. A client that calls
+  the endpoint from a server can read the cookie off the response, so this stops third-party web
+  pages, not a determined server-side client; the wallet's own approval of the challenge is still
+  the main safeguard. A second sign-in started in another tab replaces the cookie, and the first
+  tab's exchange then fails with 401 (connect again).
+- **Replay.** Each SEP-10 challenge (by transaction hash), each token (by `jti`) and, since this
+  ticket, each SEP-53 challenge token is accepted once, through `consume_web_auth_nonce()` (backend
+  migration `20261203100000_web_auth_nonces.sql`). If that cannot be recorded, sign-in answers 503
+  rather than let it through. The token's `jti` is spent before the session opens, so a failure there
+  costs a retry and never a second session.
+- **Rate limits** (`consume_rate_limit()`, from DOQ-54, by hashed caller address and in total, per
+  minute; 429 with `Retry-After`, 503 if the count cannot be read):
+
+  | Route | Per address | Everyone |
+  | --- | --- | --- |
+  | `GET /api/auth/sep10` | 20 | 600 |
+  | `POST /api/auth/sep10` | 10 | 300 |
+  | `POST /api/auth/wallet/session` | 10 | 300 |
+
+- **Previews.** Home domain, `web_auth_domain` and `iss` follow the host serving the request when it
+  is one of this deployment's (the `SITE_URL` host, `VERCEL_URL`, `VERCEL_BRANCH_URL`,
+  `VERCEL_PROJECT_PRODUCTION_URL`); any other Host header falls back to `SITE_URL`. So a preview signs
+  in for its own host, and a token from one deployment is refused by another. stellar.toml still
+  names `SITE_URL`'s endpoint, so a third-party wallet that reads it is sent to that host, not the preview.
 - **Not supported.** `client_domain` is ignored, as SEP-10 allows; `memo` and muxed (`M…`) accounts
   are refused; `C…` accounts get a 400 that points at SEP-45.
 - **The switch.** `/api/auth/sep10` answers 404 until `STELLAR_WEB_AUTH_SEP10=1`, and 503 while the
   flag is on but `STELLAR_WEB_AUTH_SIGNING_SECRET` is missing or does not belong to
   `STELLAR_WEB_AUTH_SIGNING_KEY`. In both cases stellar.toml leaves `WEB_AUTH_ENDPOINT` out and the app
-  signs in through SEP-53 as before. The SEP-53 routes (`/api/auth/wallet/challenge`, `/api/auth/wallet`)
-  stay for one release, then go.
+  signs in through SEP-53 as before (only a 404 or 503 on the challenge GET falls back; a refusal later
+  in the SEP-10 flow is shown as an error). The SEP-53 routes (`/api/auth/wallet/challenge`,
+  `/api/auth/wallet`) stay for one release, then go.
 
 #### Wallet compatibility
 
@@ -111,7 +141,7 @@ SEP-10 needs `signTransaction`, which every default Stellar Wallets Kit module h
 
 | Wallet (kit module) | `signTransaction` | SEP-10 sign-in |
 | --- | --- | --- |
-| SDK keypair (unit tests: `lib/stellar/sep10.test.ts`, `app/api/auth/sep10/route.test.ts`) | yes | tested: master key, multisig threshold, every refusal |
+| SDK keypair (unit tests: `lib/stellar/sep10.test.ts`, `app/api/auth/sep10/route.test.ts`) | yes | tested: master key, co-signer refused, every refusal |
 | Varial (formerly Freighter) | yes | not tested yet |
 | xBull | yes | not tested yet |
 | Albedo | yes | not tested yet (could not sign in through SEP-53) |

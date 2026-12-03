@@ -1,6 +1,6 @@
 import "server-only";
-import { Horizon, Keypair, NotFoundError, StrKey, WebAuth } from "@stellar/stellar-sdk";
-import { clean, HORIZON_URL, NETWORK_PASSPHRASE } from "@/lib/stellar/config";
+import { Keypair, Operation, StrKey, Transaction, TransactionBuilder, WebAuth } from "@stellar/stellar-sdk";
+import { clean, NETWORK_PASSPHRASE } from "@/lib/stellar/config";
 import { SEP10_PATH } from "@/lib/stellar/stellar-toml";
 import { SITE_URL } from "@/lib/site-url";
 
@@ -79,16 +79,49 @@ export function sep10Config(
       homeDomain: host,
       webAuthDomain: host,
       networkPassphrase,
-      issuer: `${siteUrl.replace(/\/$/, "")}${SEP10_PATH}`,
+      issuer: sep10Issuer(siteUrl),
     },
   };
 }
 
-/** The JWT issuer the session exchange accepts: the same value as Sep10Config.issuer. */
-export const SEP10_ISSUER = `${SITE_URL}${SEP10_PATH}`;
+/**
+ * The origin that serves this request, when it is one of this deployment's
+ * own hosts: SITE_URL's, or a Vercel deployment / branch / production host.
+ * A preview then issues challenges and tokens for its own host, and a token
+ * from one deployment is refused by another (its `iss` differs). Any other
+ * Host header (spoofed, or a host Vercel does not report) falls back to SITE_URL.
+ */
+export function requestOrigin(
+  headers: Headers,
+  env: Record<string, string | undefined> = process.env,
+  siteUrl: string = SITE_URL,
+): string {
+  const host = headers.get("host")?.trim().toLowerCase();
+  if (!host) return siteUrl;
+  try {
+    if (host === new URL(siteUrl).host) return siteUrl;
+  } catch {
+    return siteUrl;
+  }
+  const vercel = [env.VERCEL_URL, env.VERCEL_BRANCH_URL, env.VERCEL_PROJECT_PRODUCTION_URL].map((h) => clean(h).toLowerCase());
+  return vercel.includes(host) ? `https://${host}` : siteUrl;
+}
 
-export function buildSep10Challenge(config: Sep10Config, account: string): string {
-  return WebAuth.buildChallengeTx(
+/** The JWT issuer for an origin: its SEP-10 endpoint, as Sep10Config.issuer. */
+export const sep10Issuer = (origin: string) => `${origin.replace(/\/$/, "")}${SEP10_PATH}`;
+
+/** The ManageData entry that carries the app's binding hash (lib/web-auth.ts). */
+export const BINDING_OP = "client_binding";
+
+/**
+ * SEP-10's challenge plus one server-sourced ManageData entry, `client_binding`,
+ * holding the 32-byte hash of the browser's binding cookie. SEP-10 allows
+ * further operations whose source is the server's account; wallets show it
+ * and sign it with the rest. The SDK has no option for it, so the challenge
+ * is cloned with the entry added and signed again.
+ */
+export function buildSep10Challenge(config: Sep10Config, account: string, bindingHash: Buffer): string {
+  const base = WebAuth.buildChallengeTx(
     config.keypair,
     account,
     config.homeDomain,
@@ -96,89 +129,63 @@ export function buildSep10Challenge(config: Sep10Config, account: string): strin
     config.networkPassphrase,
     config.webAuthDomain,
   );
-}
-
-/** An account's signers and the threshold a sign-in must meet; null when the account does not exist. */
-export type AccountSigners = { threshold: number; signers: Horizon.ServerApi.AccountRecordSigners[] } | null;
-
-/**
- * SEP-10 for an existing account: the signatures must reach a threshold the
- * server picks. Sign-in uses the account's medium threshold, as SEP-10
- * suggests; a threshold of 0 counts as 1, and weight-0 signers are dropped,
- * because on Stellar a weight-0 key cannot sign for the account at all.
- */
-export async function loadAccountSigners(account: string): Promise<AccountSigners> {
-  try {
-    const record = await new Horizon.Server(HORIZON_URL).loadAccount(account);
-    return {
-      threshold: record.thresholds.med_threshold,
-      signers: record.signers,
-    };
-  } catch (error) {
-    if (error instanceof NotFoundError) return null;
-    throw error;
-  }
+  const tx = TransactionBuilder.cloneFrom(new Transaction(base, config.networkPassphrase))
+    .addOperation(Operation.manageData({ name: BINDING_OP, value: bindingHash, source: config.keypair.publicKey() }))
+    .build();
+  tx.sign(config.keypair);
+  return tx.toXDR();
 }
 
 export type Sep10Verified =
-  | { ok: true; account: string; challengeHash: string; expiresAt: Date }
-  | { ok: false; reason: "invalid"; error: string }
-  | { ok: false; reason: "unavailable"; error: string };
+  | { ok: true; account: string; challengeHash: string; expiresAt: Date; bindingHash: string | null }
+  | { ok: false; error: string };
 
 /**
  * Checks a signed challenge: the SDK's readChallengeTx covers the envelope,
  * the network (the hash every signature signs includes the passphrase), the
  * server's signature, sequence 0, the home domain and web_auth_domain; then
- * the client's signatures, against the master key for an account that does
- * not exist yet or against the account's signers and threshold (Horizon) for
- * one that does. Replay is the caller's job: `challengeHash` (the
- * transaction hash, which signatures do not change) is used once.
+ * the client's signature.
+ *
+ * Master key only, funded account or not. This departs from SEP-10's advice
+ * to weigh an existing account's signers against a threshold, on purpose:
+ * the sign-in proves ownership of the address for a doqtri session, as the
+ * SEP-53 path always has, so a co-signer or custodian must not get the
+ * user's session, and an account whose master weight is under its threshold
+ * must not be locked out. No Horizon read is needed.
+ *
+ * Replay is the caller's job: `challengeHash` (the transaction hash, which
+ * signatures do not change) is used once.
  */
-export async function verifySep10Challenge(
-  transaction: string,
-  config: Sep10Config,
-  loadSigners: (account: string) => Promise<AccountSigners> = loadAccountSigners,
-  now = Date.now(),
-): Promise<Sep10Verified> {
+export function verifySep10Challenge(transaction: string, config: Sep10Config, now = Date.now()): Sep10Verified {
   const server = config.keypair.publicKey();
   const { networkPassphrase, homeDomain, webAuthDomain } = config;
   let read: ReturnType<typeof WebAuth.readChallengeTx>;
   try {
     read = WebAuth.readChallengeTx(transaction, server, networkPassphrase, homeDomain, webAuthDomain);
   } catch (error) {
-    return { ok: false, reason: "invalid", error: (error as Error).message };
+    return { ok: false, error: (error as Error).message };
   }
   const account = read.clientAccountID;
-  if (!StrKey.isValidEd25519PublicKey(account)) {
-    return { ok: false, reason: "invalid", error: "Only G… accounts sign in through SEP-10 here." };
-  }
+  if (!StrKey.isValidEd25519PublicKey(account)) return { ok: false, error: "Only G… accounts sign in through SEP-10 here." };
   // The SDK allows five minutes past maxTime for clock skew; the challenge's
   // own expiry is the one this server promised, so it is enforced exactly.
   const maxTime = Number(read.tx.timeBounds?.maxTime ?? 0);
-  if (!(Math.floor(now / 1000) <= maxTime)) return { ok: false, reason: "invalid", error: "The challenge has expired." };
+  if (!(Math.floor(now / 1000) <= maxTime)) return { ok: false, error: "The challenge has expired." };
 
-  let signers: AccountSigners;
   try {
-    signers = await loadSigners(account);
-  } catch {
-    return { ok: false, reason: "unavailable", error: "Could not read the account from the network. Try again." };
-  }
-  try {
-    if (signers === null) {
-      WebAuth.verifyChallengeTxSigners(transaction, server, networkPassphrase, [account], homeDomain, webAuthDomain);
-    } else {
-      WebAuth.verifyChallengeTxThreshold(
-        transaction,
-        server,
-        networkPassphrase,
-        Math.max(1, signers.threshold),
-        signers.signers.filter((s) => s.weight > 0),
-        homeDomain,
-        webAuthDomain,
-      );
-    }
+    WebAuth.verifyChallengeTxSigners(transaction, server, networkPassphrase, [account], homeDomain, webAuthDomain);
   } catch (error) {
-    return { ok: false, reason: "invalid", error: (error as Error).message };
+    return { ok: false, error: (error as Error).message };
   }
-  return { ok: true, account, challengeHash: read.tx.hash().toString("hex"), expiresAt: new Date(maxTime * 1000) };
+  // Server-signed, so this entry is the one GET put there.
+  const binding = read.tx.operations.find(
+    (op) => op.type === "manageData" && op.name === BINDING_OP && op.source === server,
+  ) as { value?: Buffer } | undefined;
+  return {
+    ok: true,
+    account,
+    challengeHash: read.tx.hash().toString("hex"),
+    expiresAt: new Date(maxTime * 1000),
+    bindingHash: binding?.value ? binding.value.toString("hex") : null,
+  };
 }

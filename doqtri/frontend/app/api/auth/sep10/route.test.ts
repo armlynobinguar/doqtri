@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Horizon, Keypair, Networks, NotFoundError, Transaction } from "@stellar/stellar-sdk";
+import { Keypair, Networks, Transaction } from "@stellar/stellar-sdk";
 
 /*
  * GET/POST /api/auth/sep10 (WP-4.8, DOQ-65). The service-role client is a
- * fake whose consume_web_auth_nonce() keeps used keys in a set, as the SQL
- * does (backend/tests/web_auth_nonces.test.sql tests the SQL itself), and
- * Horizon answers "no such account" unless a test says otherwise.
+ * fake: consume_web_auth_nonce() keeps used keys in a set and
+ * consume_rate_limit() answers what a test sets, as the SQL does
+ * (backend/tests/web_auth_nonces.test.sql and mindmap_share_expiry.test.sql
+ * test the SQL itself).
  */
 
 const server = Keypair.random();
@@ -16,8 +17,14 @@ vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-role-secret");
 
 const used = new Set<string>();
 let nonceError: { message: string } | null = null;
+let limit: { allowed: boolean; refused_by: string | null; retry_after_seconds: number } | null;
+const scopes: string[] = [];
 const admin = {
-  rpc: async (name: string, args: { p_key: string }) => {
+  rpc: async (name: string, args: { p_key: string; p_scope: string }) => {
+    if (name === "consume_rate_limit") {
+      scopes.push(args.p_scope);
+      return limit ? { data: [limit], error: null } : { data: null, error: { message: "down" } };
+    }
     if (name !== "consume_web_auth_nonce") throw new Error(`unexpected rpc ${name}`);
     if (nonceError) return { data: null, error: nonceError };
     const fresh = !used.has(args.p_key);
@@ -28,10 +35,10 @@ const admin = {
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseAdminClient: () => admin }));
 
 const { GET, POST, OPTIONS } = await import("./route");
-const { verifyWebAuthToken } = await import("@/lib/web-auth");
+const { verifyWebAuthToken, bindingHash, BINDING_COOKIE } = await import("@/lib/web-auth");
 
 const URL_BASE = "https://doqtri.test/api/auth/sep10";
-const get = (query: string) => GET(new Request(`${URL_BASE}?${query}`));
+const get = (query: string, headers: Record<string, string> = {}) => GET(new Request(`${URL_BASE}?${query}`, { headers }));
 const postJson = (body: unknown) =>
   POST(new Request(URL_BASE, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }));
 const postForm = (transaction: string) =>
@@ -43,37 +50,57 @@ const postForm = (transaction: string) =>
     }),
   );
 
-async function signedChallenge(account = client): Promise<string> {
+/** A signed challenge, and the binding cookie value its GET set. */
+async function signedChallenge(account = client): Promise<{ xdr: string; binding: string }> {
   const res = await get(`account=${account.publicKey()}`);
   expect(res.status).toBe(200);
+  const binding = res.headers.get("set-cookie")!.match(new RegExp(`${BINDING_COOKIE}=([^;]+)`))![1];
   const { transaction, network_passphrase } = (await res.json()) as { transaction: string; network_passphrase: string };
   expect(network_passphrase).toBe(Networks.TESTNET);
   const tx = new Transaction(transaction, network_passphrase);
   tx.sign(account);
-  return tx.toXDR();
+  return { xdr: tx.toXDR(), binding };
 }
 
 beforeEach(() => {
   vi.stubEnv("STELLAR_WEB_AUTH_SEP10", "1");
   vi.stubEnv("STELLAR_WEB_AUTH_SIGNING_KEY", server.publicKey());
   vi.stubEnv("STELLAR_WEB_AUTH_SIGNING_SECRET", server.secret());
+  vi.stubEnv("VERCEL_URL", "doqtri-abc123.vercel.app");
   used.clear();
   nonceError = null;
-  vi.spyOn(Horizon.Server.prototype, "loadAccount").mockRejectedValue(new NotFoundError("not found", {}));
+  limit = { allowed: true, refused_by: null, retry_after_seconds: 0 };
+  scopes.length = 0;
 });
 afterEach(() => vi.restoreAllMocks());
 
 describe("GET /api/auth/sep10", () => {
-  it("answers a challenge for a G… account, signed by the server, with CORS and no caching", async () => {
+  it("answers a challenge for a G… account with CORS, no caching and the binding cookie", async () => {
     const res = await get(`account=${client.publicKey()}&home_domain=doqtri.test&client_domain=wallet.example`);
     expect(res.status).toBe(200);
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
     expect(res.headers.get("Cache-Control")).toBe("no-store");
+    const cookie = res.headers.get("set-cookie")!;
+    expect(cookie).toMatch(/HttpOnly/);
+    expect(cookie).toMatch(/SameSite=Strict/);
+    const value = cookie.match(new RegExp(`${BINDING_COOKIE}=([^;]+)`))![1];
+
     const { transaction } = (await res.json()) as { transaction: string };
     const tx = new Transaction(transaction, Networks.TESTNET);
     expect(tx.source).toBe(server.publicKey());
-    // client_domain is ignored: only the home-domain and web_auth_domain operations.
-    expect(tx.operations.map((op) => (op as { name?: string }).name)).toEqual(["doqtri.test auth", "web_auth_domain"]);
+    // client_domain is ignored; the binding entry carries the cookie's hash.
+    const ops = tx.operations as { name: string; value: Buffer }[];
+    expect(ops.map((op) => op.name)).toEqual(["doqtri.test auth", "web_auth_domain", "client_binding"]);
+    expect(ops[2].value.equals(bindingHash(value))).toBe(true);
+    expect(scopes).toEqual(["sep10-challenge"]);
+  });
+
+  it("signs a preview's challenge for the preview's own host", async () => {
+    const res = await get(`account=${client.publicKey()}`, { host: "doqtri-abc123.vercel.app" });
+    const { transaction } = (await res.json()) as { transaction: string };
+    const ops = new Transaction(transaction, Networks.TESTNET).operations as { name: string; value: Buffer }[];
+    expect(ops[0].name).toBe("doqtri-abc123.vercel.app auth");
+    expect(ops[1].value.toString()).toBe("doqtri-abc123.vercel.app");
   });
 
   it("answers 400 for a C… contract account, pointing at SEP-45", async () => {
@@ -101,6 +128,19 @@ describe("GET /api/auth/sep10", () => {
     expect((await postJson({ transaction: "x" })).status).toBe(503);
   });
 
+  it("is rate-limited: 429 with Retry-After, 503 when the count cannot be read", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    limit = { allowed: false, refused_by: "client", retry_after_seconds: 42 };
+    const res = await get(`account=${client.publicKey()}`);
+    expect(res.status).toBe(429);
+    expect(res.headers.get("Retry-After")).toBe("42");
+    expect((await postJson({ transaction: "x" })).status).toBe(429);
+    expect(scopes).toEqual(["sep10-challenge", "sep10-token"]);
+
+    limit = null;
+    expect((await get(`account=${client.publicKey()}`)).status).toBe(503);
+  });
+
   it("answers the CORS preflight", () => {
     const res = OPTIONS();
     expect(res.status).toBe(204);
@@ -109,36 +149,27 @@ describe("GET /api/auth/sep10", () => {
 });
 
 describe("POST /api/auth/sep10", () => {
-  it("answers a token for a signed challenge (JSON), whose sub is the account", async () => {
-    const res = await postJson({ transaction: await signedChallenge() });
+  it("answers a token for a signed challenge (JSON), with the account as sub and the binding as bnd", async () => {
+    const { xdr, binding } = await signedChallenge();
+    const res = await postJson({ transaction: xdr });
     expect(res.status).toBe(200);
     const { token } = (await res.json()) as { token: string };
     const checked = verifyWebAuthToken(token, { iss: "https://doqtri.test/api/auth/sep10" }, "service-role-secret");
-    expect(checked).toMatchObject({ ok: true, claims: { sub: client.publicKey() } });
+    expect(checked).toMatchObject({ ok: true, claims: { sub: client.publicKey(), bnd: bindingHash(binding).toString("hex") } });
   });
 
   it("takes the form-encoded body SEP-10 also allows", async () => {
-    const res = await postForm(await signedChallenge());
+    const res = await postForm((await signedChallenge()).xdr);
     expect(res.status).toBe(200);
     expect(await res.json()).toHaveProperty("token");
   });
 
   it("accepts each challenge once", async () => {
-    const signed = await signedChallenge();
-    expect((await postJson({ transaction: signed })).status).toBe(200);
-    const replay = await postForm(signed);
+    const { xdr } = await signedChallenge();
+    expect((await postJson({ transaction: xdr })).status).toBe(200);
+    const replay = await postForm(xdr);
     expect(replay.status).toBe(400);
     expect(((await replay.json()) as { error: string }).error).toMatch(/already been used/);
-  });
-
-  it("verifies an existing account's signers through Horizon", async () => {
-    vi.spyOn(Horizon.Server.prototype, "loadAccount").mockResolvedValue({
-      thresholds: { low_threshold: 0, med_threshold: 2, high_threshold: 2 },
-      signers: [{ key: client.publicKey(), weight: 1, type: "ed25519_public_key" }],
-    } as unknown as Horizon.AccountResponse);
-    const res = await postJson({ transaction: await signedChallenge() });
-    expect(res.status).toBe(400);
-    expect(((await res.json()) as { error: string }).error).toMatch(/threshold/);
   });
 
   it("refuses an unsigned challenge, a missing transaction and garbage", async () => {
@@ -149,13 +180,9 @@ describe("POST /api/auth/sep10", () => {
     expect((await postJson({ transaction: "AAAA" })).status).toBe(400);
   });
 
-  it("fails closed with 503 when the nonce cannot be recorded or Horizon is down", async () => {
+  it("fails closed with 503 when the nonce cannot be recorded", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     nonceError = { message: "relation does not exist" };
-    expect((await postJson({ transaction: await signedChallenge() })).status).toBe(503);
-
-    nonceError = null;
-    vi.spyOn(Horizon.Server.prototype, "loadAccount").mockRejectedValue(new Error("socket hang up"));
-    expect((await postJson({ transaction: await signedChallenge() })).status).toBe(503);
+    expect((await postJson({ transaction: (await signedChallenge()).xdr })).status).toBe(503);
   });
 });

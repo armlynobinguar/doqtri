@@ -1,25 +1,27 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Keypair, Networks, Transaction, WebAuth } from "@stellar/stellar-sdk";
 import {
+  BINDING_OP,
   CHALLENGE_TIMEOUT_SECONDS,
   buildSep10Challenge,
+  requestOrigin,
   sep10Config,
   verifySep10Challenge,
-  type AccountSigners,
   type Sep10Config,
 } from "./sep10";
-import { signWebAuthToken, verifyWebAuthToken, WEB_AUTH_TOKEN_TTL_SECONDS } from "@/lib/web-auth";
+import { bindingHash, readBindingCookie, newBinding, signWebAuthToken, verifyWebAuthToken, WEB_AUTH_TOKEN_TTL_SECONDS } from "@/lib/web-auth";
 
 /*
  * SEP-10 (WP-4.8, DOQ-65): challenges built and verified with generated
- * keypairs, and every way a signed challenge must be refused. Horizon is a
- * stub: `loadSigners` answers what the network would.
+ * keypairs, and every way a signed challenge must be refused. Sign-in takes
+ * the account's master key only, funded or not, so no network is read.
  */
 
 const SITE = "https://doqtri.test";
 const server = Keypair.random();
 const client = Keypair.random();
 const other = Keypair.random();
+const BINDING = bindingHash("binding-value");
 
 const env = (overrides: Record<string, string | undefined> = {}) => ({
   STELLAR_WEB_AUTH_SEP10: "1",
@@ -35,18 +37,13 @@ function config(site = SITE, passphrase: string = Networks.TESTNET): Sep10Config
 }
 
 const cfg = config();
+const challenge = (c = cfg) => buildSep10Challenge(c, client.publicKey(), BINDING);
 
 function sign(xdr: string, ...keys: Keypair[]): string {
   const tx = new Transaction(xdr, Networks.TESTNET);
   for (const key of keys) tx.sign(key);
   return tx.toXDR();
 }
-
-const unfunded = async (): Promise<AccountSigners> => null;
-const funded =
-  (signers: AccountSigners) =>
-  async (): Promise<AccountSigners> =>
-    signers;
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -86,124 +83,107 @@ describe("sep10Config", () => {
   });
 });
 
+describe("requestOrigin", () => {
+  const vercel = { VERCEL_URL: "doqtri-abc123.vercel.app", VERCEL_BRANCH_URL: "doqtri-git-feature.vercel.app" };
+  const host = (h?: string) => new Headers(h ? { host: h } : {});
+
+  it("follows the host serving the request when it is this deployment's", () => {
+    expect(requestOrigin(host("doqtri-abc123.vercel.app"), vercel, SITE)).toBe("https://doqtri-abc123.vercel.app");
+    expect(requestOrigin(host("DOQTRI-GIT-FEATURE.vercel.app"), vercel, SITE)).toBe("https://doqtri-git-feature.vercel.app");
+    expect(requestOrigin(host("doqtri.test"), vercel, SITE)).toBe(SITE);
+  });
+
+  it("falls back to SITE_URL for any other or missing host", () => {
+    expect(requestOrigin(host("evil.test"), vercel, SITE)).toBe(SITE);
+    expect(requestOrigin(host(), vercel, SITE)).toBe(SITE);
+    expect(requestOrigin(host("localhost:3000"), {}, "http://localhost:3000")).toBe("http://localhost:3000");
+  });
+});
+
 describe("buildSep10Challenge + verifySep10Challenge", () => {
-  it("round-trips for an account not on the network yet, by its master key", async () => {
-    const now = Date.now();
-    const xdr = buildSep10Challenge(cfg, client.publicKey());
+  it("round-trips by the account's master key, carrying the binding hash", () => {
+    const xdr = challenge();
     const tx = new Transaction(xdr, Networks.TESTNET);
     expect(tx.source).toBe(server.publicKey());
+    expect(tx.sequence).toBe("0");
+    expect(tx.signatures).toHaveLength(1);
     expect(Number(tx.timeBounds!.maxTime) - Number(tx.timeBounds!.minTime)).toBe(CHALLENGE_TIMEOUT_SECONDS);
+    expect(tx.operations.map((op) => (op as { name?: string }).name)).toEqual(["doqtri.test auth", "web_auth_domain", BINDING_OP]);
 
-    const result = await verifySep10Challenge(sign(xdr, client), cfg, unfunded, now);
-    expect(result).toMatchObject({ ok: true, account: client.publicKey(), challengeHash: tx.hash().toString("hex") });
+    const result = verifySep10Challenge(sign(xdr, client), cfg);
+    expect(result).toMatchObject({
+      ok: true,
+      account: client.publicKey(),
+      challengeHash: tx.hash().toString("hex"),
+      bindingHash: BINDING.toString("hex"),
+    });
     if (result.ok) expect(result.expiresAt.getTime()).toBe(Number(tx.timeBounds!.maxTime) * 1000);
   });
 
-  it("for an existing account, meets its medium threshold (0 counts as 1)", async () => {
-    const xdr = sign(buildSep10Challenge(cfg, client.publicKey()), client);
-    const single = funded({ threshold: 0, signers: [{ key: client.publicKey(), weight: 1, type: "ed25519_public_key" }] });
-    expect(await verifySep10Challenge(xdr, cfg, single)).toMatchObject({ ok: true });
+  it("takes the master key alone, whatever co-signers or thresholds the account has", () => {
+    // A co-signer or custodian signing alone gets nothing; the master key alone is enough.
+    expect(verifySep10Challenge(sign(challenge(), other), cfg)).toMatchObject({ ok: false });
+    expect(verifySep10Challenge(sign(challenge(), client), cfg)).toMatchObject({ ok: true });
   });
 
-  it("for a multisig account, needs enough weight", async () => {
-    const multisig = funded({
-      threshold: 2,
-      signers: [
-        { key: client.publicKey(), weight: 1, type: "ed25519_public_key" },
-        { key: other.publicKey(), weight: 1, type: "ed25519_public_key" },
-      ],
-    });
-    const xdr = buildSep10Challenge(cfg, client.publicKey());
-    expect(await verifySep10Challenge(sign(xdr, client), cfg, multisig)).toMatchObject({ ok: false, reason: "invalid" });
-    expect(await verifySep10Challenge(sign(xdr, client, other), cfg, multisig)).toMatchObject({
-      ok: true,
-      account: client.publicKey(),
-    });
+  it("refuses a challenge with signatures besides the master key's", () => {
+    expect(verifySep10Challenge(sign(challenge(), client, other), cfg)).toMatchObject({ ok: false });
   });
 
-  it("does not count a weight-0 (disabled) master key", async () => {
-    const disabled = funded({
-      threshold: 0,
-      signers: [
-        { key: client.publicKey(), weight: 0, type: "ed25519_public_key" },
-        { key: other.publicKey(), weight: 1, type: "ed25519_public_key" },
-      ],
-    });
-    const xdr = buildSep10Challenge(cfg, client.publicKey());
-    expect(await verifySep10Challenge(sign(xdr, client), cfg, disabled)).toMatchObject({ ok: false });
-    expect(await verifySep10Challenge(sign(xdr, other), cfg, disabled)).toMatchObject({ ok: true });
-  });
-
-  it("refuses a challenge from another network", async () => {
+  it("refuses a challenge from another network", () => {
     const pubnet = config(SITE, Networks.PUBLIC);
-    const tx = new Transaction(buildSep10Challenge(pubnet, client.publicKey()), Networks.PUBLIC);
+    const tx = new Transaction(challenge(pubnet), Networks.PUBLIC);
     tx.sign(client);
-    expect(await verifySep10Challenge(tx.toXDR(), cfg, unfunded)).toMatchObject({ ok: false, reason: "invalid" });
+    expect(verifySep10Challenge(tx.toXDR(), cfg)).toMatchObject({ ok: false });
   });
 
-  it("refuses another home domain", async () => {
-    const xdr = sign(buildSep10Challenge(config("https://evil.test"), client.publicKey()), client);
-    const result = await verifySep10Challenge(xdr, cfg, unfunded);
-    expect(result).toMatchObject({ ok: false, reason: "invalid" });
+  it("refuses another home domain", () => {
+    const result = verifySep10Challenge(sign(challenge(config("https://evil.test")), client), cfg);
+    expect(result).toMatchObject({ ok: false });
     if (!result.ok) expect(result.error).toMatch(/home domain/i);
   });
 
-  it("refuses another web_auth_domain", async () => {
+  it("refuses another web_auth_domain", () => {
     const xdr = WebAuth.buildChallengeTx(server, client.publicKey(), "doqtri.test", 900, Networks.TESTNET, "evil.test");
-    const result = await verifySep10Challenge(sign(xdr, client), cfg, unfunded);
-    expect(result).toMatchObject({ ok: false, reason: "invalid" });
+    const result = verifySep10Challenge(sign(xdr, client), cfg);
+    expect(result).toMatchObject({ ok: false });
     if (!result.ok) expect(result.error).toMatch(/web_auth_domain/);
   });
 
-  it("refuses an expired challenge, even inside the SDK's grace period", async () => {
-    const xdr = sign(buildSep10Challenge(cfg, client.publicKey()), client);
+  it("refuses an expired challenge, even inside the SDK's grace period", () => {
     const later = Date.now() + (CHALLENGE_TIMEOUT_SECONDS + 60) * 1000;
-    expect(await verifySep10Challenge(xdr, cfg, unfunded, later)).toEqual({
-      ok: false,
-      reason: "invalid",
-      error: "The challenge has expired.",
-    });
+    expect(verifySep10Challenge(sign(challenge(), client), cfg, later)).toEqual({ ok: false, error: "The challenge has expired." });
   });
 
-  it("refuses a challenge the client did not sign", async () => {
-    const xdr = buildSep10Challenge(cfg, client.publicKey());
-    expect(await verifySep10Challenge(xdr, cfg, unfunded)).toMatchObject({ ok: false, reason: "invalid" });
+  it("refuses a challenge the client did not sign", () => {
+    expect(verifySep10Challenge(challenge(), cfg)).toMatchObject({ ok: false });
   });
 
-  it("refuses a challenge signed by another key", async () => {
-    const xdr = sign(buildSep10Challenge(cfg, client.publicKey()), other);
-    expect(await verifySep10Challenge(xdr, cfg, unfunded)).toMatchObject({ ok: false, reason: "invalid" });
-  });
-
-  it("refuses a challenge without the server's signature, or with a forged one", async () => {
-    const stripped = new Transaction(buildSep10Challenge(cfg, client.publicKey()), Networks.TESTNET);
+  it("refuses a challenge without the server's signature, or with a forged one", () => {
+    const stripped = new Transaction(challenge(), Networks.TESTNET);
     stripped.signatures.splice(0);
-    const missing = sign(stripped.toXDR(), client);
-    const forged = sign(stripped.toXDR(), other, client);
-    for (const xdr of [missing, forged]) {
-      const result = await verifySep10Challenge(xdr, cfg, unfunded);
-      expect(result).toMatchObject({ ok: false, reason: "invalid" });
+    for (const xdr of [sign(stripped.toXDR(), client), sign(stripped.toXDR(), other, client)]) {
+      const result = verifySep10Challenge(xdr, cfg);
+      expect(result).toMatchObject({ ok: false });
       if (!result.ok) expect(result.error).toMatch(/not signed by server/i);
     }
   });
 
-  it("answers unavailable when the network cannot be read", async () => {
-    const xdr = sign(buildSep10Challenge(cfg, client.publicKey()), client);
-    const down = async (): Promise<AccountSigners> => {
-      throw new Error("horizon down");
-    };
-    expect(await verifySep10Challenge(xdr, cfg, down)).toMatchObject({ ok: false, reason: "unavailable" });
+  it("reads no binding from a plain SEP-10 challenge", () => {
+    const xdr = WebAuth.buildChallengeTx(server, client.publicKey(), "doqtri.test", 900, Networks.TESTNET, "doqtri.test");
+    expect(verifySep10Challenge(sign(xdr, client), cfg)).toMatchObject({ ok: true, bindingHash: null });
   });
 });
 
-describe("web-auth token", () => {
+describe("web-auth token and binding", () => {
   const SECRET = "service-role-secret";
   const iss = cfg.issuer;
 
-  it("round-trips sub, iss, iat, exp and jti", () => {
+  it("round-trips sub, iss, iat, exp, jti and bnd", () => {
     const now = Date.now();
-    const { token, claims } = signWebAuthToken({ iss, sub: client.publicKey() }, SECRET, now);
+    const { token, claims } = signWebAuthToken({ iss, sub: client.publicKey(), bnd: "ab" }, SECRET, now);
     expect(claims.exp - claims.iat).toBe(WEB_AUTH_TOKEN_TTL_SECONDS);
+    expect(claims.bnd).toBe("ab");
     expect(verifyWebAuthToken(token, { iss }, SECRET, now)).toEqual({ ok: true, claims });
   });
 
@@ -223,5 +203,16 @@ describe("web-auth token", () => {
       reason: "expired",
     });
     expect(verifyWebAuthToken("not.a-token", { iss }, SECRET, now)).toEqual({ ok: false, reason: "malformed" });
+  });
+
+  it("sets an httpOnly, Secure, SameSite=Strict binding cookie and reads it back", () => {
+    const { value, hash, cookie } = newBinding();
+    expect(cookie).toMatch(/HttpOnly/);
+    expect(cookie).toMatch(/Secure/);
+    expect(cookie).toMatch(/SameSite=Strict/);
+    expect(hash.equals(bindingHash(value))).toBe(true);
+    const headers = new Headers({ cookie: `a=1; ${cookie.split(";")[0]}; b=2` });
+    expect(readBindingCookie(headers)).toBe(value);
+    expect(readBindingCookie(new Headers())).toBeNull();
   });
 });

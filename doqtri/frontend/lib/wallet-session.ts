@@ -32,7 +32,11 @@ export async function exchangeWalletSession(address: string): Promise<void> {
 
 /** The session response through SEP-10, or null when the server does not serve it. */
 async function sep10Session(address: string): Promise<Response | null> {
-  const challengeRes = await fetch(`/api/auth/sep10?account=${encodeURIComponent(address)}`, { cache: "no-store" });
+  // Same-origin credentials: the GET sets the binding cookie the session exchange checks.
+  const challengeRes = await fetch(`/api/auth/sep10?account=${encodeURIComponent(address)}`, {
+    cache: "no-store",
+    credentials: "same-origin",
+  });
   if (challengeRes.status === 404 || challengeRes.status === 503) return null;
   const challenge = (await challengeRes.json().catch(() => ({}))) as { error?: string; transaction?: string };
   if (!challengeRes.ok || !challenge.transaction) {
@@ -52,6 +56,7 @@ async function sep10Session(address: string): Promise<Response | null> {
 
   return fetch("/api/auth/wallet/session", {
     method: "POST",
+    credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ token: token.token }),
   });
