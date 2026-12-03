@@ -32,8 +32,11 @@ export const QDIT_STUB_WEBHOOK_SECRET = "whsec_e2e_only_do_not_use";
  */
 export const E2E_INTEGRATION_TOKEN_KEY = "e2e0".repeat(16);
 
+/** The e2e dev server's port: 3000 unless E2E_DOQTRI_PORT names another (when 3000 is taken). */
+export const E2E_DOQTRI_PORT = Number(process.env.E2E_DOQTRI_PORT ?? 3000);
+
 /** The doqtri origin the stub accepts in doc_url (qdit's DOQTRI_ORIGIN, section 8). */
-export const E2E_DOQTRI_ORIGIN = "http://localhost:3000";
+export const E2E_DOQTRI_ORIGIN = `http://localhost:${E2E_DOQTRI_PORT}`;
 
 /** The environment the e2e dev server needs to talk to the stub. */
 export function qditStubEnv(): Record<string, string> {
