@@ -43,6 +43,25 @@ const network = (byId: Record<string, number | "fail">, fees: Record<string, num
 
 beforeEach(() => resetFeeCache());
 
+/** site-stats read with NEXT_PUBLIC_SIGNOFF_CONTRACT_ID set to `id`; config reads it at import. */
+async function withSignoff(id: string) {
+  vi.stubEnv("NEXT_PUBLIC_SIGNOFF_CONTRACT_ID", id);
+  vi.resetModules();
+  return import("./site-stats");
+}
+
+describe("DoqtriSignoff in the stats (DOQ-68)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("is left out while NEXT_PUBLIC_SIGNOFF_CONTRACT_ID is unset", async () => {
+    const { statsContracts: contracts } = await withSignoff("");
+    expect(contracts().map((c) => c.label)).not.toContain("DoqtriSignoff");
+  });
+});
+
 describe("site stats", () => {
   it("sums invocations across every Doqtri contract", async () => {
     const ids = statsContracts().map((c) => c.id);
