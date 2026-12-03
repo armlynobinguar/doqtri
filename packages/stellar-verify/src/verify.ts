@@ -279,15 +279,16 @@ async function checkTransaction(chain: Chain, b: Bundle): Promise<TransactionChe
 
   if (tx.status === rpc.Api.GetTransactionStatus.NOT_FOUND) {
     const window = `ledgers ${tx.oldestLedger}-${tx.latestLedger}`;
-    // Public RPC keeps about 7 days of transactions; older ones it can't confirm or deny.
-    if (b.ledger === null || b.ledger < tx.oldestLedger) {
-      return {
-        result: "unavailable",
-        reason: `transaction ${txHash} is not in the RPC's retention window (${window}); RPC keeps about 7 days of transactions`,
-        txHash,
-      };
+    // Only a ledger the RPC covers settles it. Public RPC keeps about 7 days of
+    // transactions; an older ledger, or one the RPC hasn't reached yet, can't be confirmed or denied.
+    if (b.ledger !== null && b.ledger >= tx.oldestLedger && b.ledger <= tx.latestLedger) {
+      return fail(`transaction ${txHash} is not on chain, though the RPC covers ledger ${b.ledger} (${window})`);
     }
-    return fail(`transaction ${txHash} is not on chain, and ledger ${b.ledger} is not older than the RPC's window (${window})`);
+    const why =
+      b.ledger !== null && b.ledger > tx.latestLedger
+        ? `the RPC has only reached ledger ${tx.latestLedger}, before the bundle's ${b.ledger}`
+        : `it is not in the RPC's retention window (${window}); RPC keeps about 7 days of transactions`;
+    return { result: "unavailable", reason: `transaction ${txHash} was not found: ${why}`, txHash };
   }
   if (tx.status !== rpc.Api.GetTransactionStatus.SUCCESS) return fail(`transaction ${txHash} failed on chain`);
 
@@ -339,7 +340,10 @@ export async function verifyAttestation(
   try {
     // The signoff contract is bound to one registry for good; it must be the trusted one.
     const bound = await chain.readSignoff("registry", {});
-    if (bound.ok && bound.value !== chain.config.registry) {
+    if (!bound.ok) {
+      throw new VerifyError("WRONG_CONTRACT", `${chain.config.signoff} refused registry() with contract error #${bound.code}; it is not a DoqtriSignoff`);
+    }
+    if (bound.value !== chain.config.registry) {
       throw new VerifyError(
         "WRONG_CONTRACT",
         `DoqtriSignoff ${chain.config.signoff} reads registry ${String(bound.value)}, not the trusted ${chain.config.registry}`,

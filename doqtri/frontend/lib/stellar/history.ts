@@ -74,6 +74,11 @@ export type ChainVersion = {
   /** The ledger the write closed in, from Horizon's paging token; absent when it had none. */
   ledger?: number;
   /**
+   * The registry the write went to: the current one, or a legacy registry a
+   * migrated note was first anchored on (LEGACY_CONTRACT_IDS).
+   */
+  registry?: string;
+  /**
    * The wallet that signed this write; null for an owner-only write whose
    * signer could not be read, which the note's owner at the time signed.
    */
@@ -393,6 +398,7 @@ export function buildHistory(
           txHash: op.transaction_hash,
           closedAt: op.created_at,
           ledger: operationLedger(op),
+          registry: writeRegistry(op, registries),
           ...signed,
         });
       }
@@ -414,6 +420,7 @@ export function buildHistory(
         txHash: op.transaction_hash,
         closedAt: op.created_at,
         ledger: operationLedger(op),
+        registry: writeRegistry(op, registries),
         ...signed,
       });
     } else {
@@ -653,6 +660,16 @@ export type EventSource = {
   getHealth(): Promise<{ oldestLedger: number; latestLedger: number }>;
   getEvents(request: rpc.Api.GetEventsRequest): Promise<{ events: LedgerEvent[]; cursor: string }>;
 };
+
+/**
+ * The registry an operation decodeInvocation accepted wrote to: the called
+ * contract, or for a forwarded write the target it wraps (`forward`'s fifth argument).
+ */
+function writeRegistry(op: HorizonOperation, registries: readonly string[]): string {
+  const params = op.parameters!;
+  const called = Address.fromScVal(decode(params[0].value)).toString();
+  return registries.includes(called) ? called : Address.fromScVal(decode(params[6].value)).toString();
+}
 
 /** The ledger a Horizon operation closed in: its paging token is a TOID. */
 function operationLedger(op: HorizonOperation): number | undefined {

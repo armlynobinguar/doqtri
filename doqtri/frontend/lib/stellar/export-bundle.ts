@@ -22,22 +22,25 @@ export type ExportBundle = {
 
 /**
  * The current version, from the contract. The transaction and ledger come
- * from history only when it numbers that version (`current`), else null:
- * the verifier still checks the current version against the registry.
+ * from history only when it numbers that version (`current`) and the write
+ * went to this registry, else null: a migrated note's first versions were
+ * written to a legacy registry, which the verifier doesn't read. The verifier
+ * still checks the current version against the registry.
  */
 export function buildExportBundle(
   docId: string,
   doc: Pick<ChainDocument, "version" | "contentHash">,
-  current: Pick<ChainVersion, "txHash" | "ledger"> | undefined,
+  current: Pick<ChainVersion, "txHash" | "ledger" | "registry"> | undefined,
   chain: { networkPassphrase: string; registry: string; signoff: string | null },
 ): ExportBundle {
+  const tx = current?.registry === chain.registry ? current : undefined;
   return {
     format: "doqtri-bundle/v1",
     doc_id: docId,
     version: doc.version,
     sha256: doc.contentHash.toLowerCase(),
-    tx_hash: current?.txHash.toLowerCase() ?? null,
-    ledger: current?.ledger ?? null,
+    tx_hash: tx?.txHash.toLowerCase() ?? null,
+    ledger: tx?.ledger ?? null,
     network_passphrase: chain.networkPassphrase,
     registry_contract_id: chain.registry,
     signoff_contract_id: chain.signoff,

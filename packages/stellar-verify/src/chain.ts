@@ -122,13 +122,15 @@ export class Chain {
         throw new VerifyError("BAD_INPUT", `${key}: not a contract id: ${JSON.stringify(id)}`);
       }
     }
+    const passphrase = options.networkPassphrase ?? known.passphrase;
+    const registry = options.registry ?? known.registry;
     this.config = {
-      passphrase: options.networkPassphrase ?? known.passphrase,
+      passphrase,
       rpcUrl: options.rpcUrl ?? known.rpcUrl,
-      registry: options.registry ?? known.registry,
+      registry,
       signoff: options.signoff ?? known.signoff,
       // A forwarder belongs to its network's registry; another registry's writes are read direct only.
-      forwarder: options.registry === undefined && options.networkPassphrase === undefined ? known.forwarder : null,
+      forwarder: registry === known.registry && passphrase === known.passphrase ? known.forwarder : null,
     };
     const url = this.config.rpcUrl;
     this.server = options.server ?? new rpc.Server(url, { allowHttp: url.startsWith("http://") });

@@ -58,6 +58,7 @@ what is trusted: `--registry <C…>`, `--signoff <C…>` and
 | 1 | `mismatch` |
 | 2 | Usage error or refused input: bad arguments, a malformed bundle, or a bundle or RPC for another network or contract. Prints `{ "result": "error", "error": { "code", "message" } }` |
 | 3 | `unavailable` |
+| 4 | An unexpected internal error, a bug in `doqtri-verify`: `{ "result": "error", "error": { "code": "INTERNAL", ... } }` |
 
 ## Results
 

@@ -183,6 +183,18 @@ test("bundle: an older version whose transaction is past RPC retention is unavai
   assert.match(r.reasons.join(" "), /not in the RPC's retention window .* about 7 days/);
 });
 
+test("bundle: the FeeForwarder still counts when the default registry and network are named explicitly", async () => {
+  const r = await verifyBundle(staging(), { ...on(), registry: TESTNET.registry, networkPassphrase: TESTNET.passphrase });
+  assert.equal(r.result, "match", r.reasons.join("; "));
+  assert.equal(r.transaction?.fn, "update_document");
+});
+
+test("bundle: a transaction not found past the RPC's latest ledger (RPC behind) is unavailable", async () => {
+  const r = await verifyBundle(staging({ tx_hash: "ab".repeat(32), ledger: 6_200_000 }), on());
+  assert.equal(r.result, "unavailable");
+  assert.match(r.reasons.join(" "), /has only reached ledger 6120000/);
+});
+
 test("bundle: a transaction missing inside the retention window is a mismatch", async () => {
   const r = await verifyBundle(staging({ tx_hash: "ab".repeat(32), ledger: 6_100_000 }), on());
   assert.equal(r.result, "mismatch");
@@ -271,6 +283,15 @@ test("attestation: a DoqtriSignoff bound to another registry is refused", async 
     await assert.rejects(verifyAttestation(DOC, 1, REVIEWER, on()), refused("WRONG_CONTRACT"));
   } finally {
     fake.signoffRegistry = TESTNET.registry;
+  }
+});
+
+test("attestation: a contract that refuses registry() is refused, not skipped", async () => {
+  fake.signoffRegistryError = 1;
+  try {
+    await assert.rejects(verifyAttestation(DOC, 1, REVIEWER, on()), refused("WRONG_CONTRACT"));
+  } finally {
+    fake.signoffRegistryError = null;
   }
 });
 

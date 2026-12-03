@@ -10,7 +10,11 @@ const CHAIN = {
 };
 const DOC_ID = "7f290b08-f512-46bc-80b7-46644fe8a23d";
 const DOC = { version: 2, contentHash: "b770a8c46c6ab2ac2e901435aa612ae6347e778aad696d475ff1197d429ff104" };
-const CURRENT = { txHash: "25bf1b3470d6f489cd256bab7c98745e244fa0d0cc0764ae3923f404fe8275b6", ledger: 6050639 };
+const CURRENT = {
+  txHash: "25bf1b3470d6f489cd256bab7c98745e244fa0d0cc0764ae3923f404fe8275b6",
+  ledger: 6050639,
+  registry: CHAIN.registry,
+};
 
 describe("export bundle", () => {
   it("is a valid doqtri-bundle/v1 for the current version", () => {
@@ -34,8 +38,15 @@ describe("export bundle", () => {
     const noHistory = buildExportBundle(DOC_ID, DOC, undefined, { ...CHAIN, signoff: null });
     expect([noHistory.tx_hash, noHistory.ledger, noHistory.signoff_contract_id]).toEqual([null, null, null]);
     expect(validateBundle(noHistory).ok).toBe(true);
-    const noLedger = buildExportBundle(DOC_ID, DOC, { txHash: CURRENT.txHash }, CHAIN);
+    const noLedger = buildExportBundle(DOC_ID, DOC, { txHash: CURRENT.txHash, registry: CHAIN.registry }, CHAIN);
     expect(noLedger.ledger).toBeNull();
     expect(validateBundle(noLedger).ok).toBe(true);
+  });
+
+  it("leaves out a transaction written to a legacy registry (a migrated note)", () => {
+    const legacy = { ...CURRENT, registry: "CCB5DFZRFFDCIBV5H5KWO6UCVN4ZXIPUSXONMBA6HVF433SPO7YEWMSB" };
+    const bundle = buildExportBundle(DOC_ID, DOC, legacy, CHAIN);
+    expect([bundle.tx_hash, bundle.ledger]).toEqual([null, null]);
+    expect(buildExportBundle(DOC_ID, DOC, { txHash: CURRENT.txHash, ledger: 1 }, CHAIN).tx_hash).toBeNull();
   });
 });

@@ -64,6 +64,8 @@ export class FakeRpc {
   reviewers = new Map<string, string[]>();
   attestations: (Attestation & { docId: string })[] = [];
   signoffRegistry = TESTNET.registry;
+  /** When set, registry() fails with this contract error, as a contract that isn't DoqtriSignoff might. */
+  signoffRegistryError: number | null = null;
   transactions = new Map<string, Record<string, unknown>>();
   oldestLedger = 6_000_000;
   latestLedger = 6_120_000;
@@ -100,7 +102,9 @@ export class FakeRpc {
       if (this.archived.has(id)) return { ...answer, restorePreamble: { minResourceFee: "0", transactionData: EMPTY_TX_DATA } };
       return answer;
     }
-    if (contract === TESTNET.signoff && fn === "registry") return ok(addr(this.signoffRegistry));
+    if (contract === TESTNET.signoff && fn === "registry") {
+      return this.signoffRegistryError === null ? ok(addr(this.signoffRegistry)) : contractError(this.signoffRegistryError);
+    }
     if (contract === TESTNET.signoff && fn === "get_reviewers") {
       const list = this.reviewers.get(String(args[0])) ?? [];
       return ok(xdr.ScVal.scvVec(list.map((r) => struct({ added_at: u64(1), added_by: addr(r), added_ledger: u32(1), reviewer: addr(r) }))));

@@ -265,6 +265,20 @@ describe("passkey-wallet history (from the write index)", () => {
     expect(history.versions.map((v) => v.ledger)).toEqual([6050639, undefined]);
   });
 
+  it("records which registry each version was written to", () => {
+    // A migrated note: v1 on the legacy registry, v2 on the current one.
+    const history = buildHistory(
+      [register(DOC, 1, { tx: "t1", contract: OTHER_CONTRACT }), update(DOC, 2, { tx: "t2" })],
+      DOC,
+      [CONTRACT, OTHER_CONTRACT],
+      OWNER,
+    );
+    expect(history.versions.map((v) => [v.version, v.registry])).toEqual([
+      [1, OTHER_CONTRACT],
+      [2, CONTRACT],
+    ]);
+  });
+
   it("orders by paging token numerically, not as text", () => {
     const ops = [token(register(DOC, 1, { tx: "late" }), "1000"), token(register(DOC, 1, { tx: "early" }), "999")];
     expect(inLedgerOrder(ops).map((op) => op.transaction_hash)).toEqual(["early", "late"]);
@@ -334,9 +348,9 @@ describe("user-paid writes (wrapped in the fee forwarder)", () => {
       CONTRACT,
       OWNER,
     );
-    expect(history.versions.map((v) => [v.version, v.txHash])).toEqual([
-      [1, "direct"],
-      [2, "paid"],
+    expect(history.versions.map((v) => [v.version, v.txHash, v.registry])).toEqual([
+      [1, "direct", CONTRACT],
+      [2, "paid", CONTRACT],
     ]);
   });
 });

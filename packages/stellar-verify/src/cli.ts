@@ -2,7 +2,8 @@
 // npx @doqtri/stellar-verify file | document | bundle | attestation
 //
 // JSON on stdout, always: the result, or { "result": "error", "error": { code, message } }.
-// Exit codes: 0 match, 1 mismatch, 2 usage error or refused input, 3 unavailable.
+// Exit codes: 0 match, 1 mismatch, 2 usage error or refused input, 3 unavailable,
+// 4 an unexpected internal error (a bug: please report it).
 
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
@@ -10,7 +11,7 @@ import { parseArgs } from "node:util";
 import { DEFAULT_NETWORK, NETWORKS, VerifyError, type VerifyOptions } from "./chain.ts";
 import { verifyAttestation, verifyBundle, verifyDocument, verifyFile, type Outcome } from "./verify.ts";
 
-export const EXIT = { MATCH: 0, MISMATCH: 1, USAGE: 2, UNAVAILABLE: 3 } as const;
+export const EXIT = { MATCH: 0, MISMATCH: 1, USAGE: 2, UNAVAILABLE: 3, INTERNAL: 4 } as const;
 
 const testnet = NETWORKS[DEFAULT_NETWORK]!;
 
@@ -41,7 +42,8 @@ Options:
 Output is JSON on stdout: "result" is match, mismatch or unavailable, and
 "reasons" says why. Exit codes: 0 match, 1 mismatch, 2 usage error or refused
 input (a bundle for another network or contract), 3 unavailable (RPC down, an
-archived entry, or a transaction older than the RPC keeps, about 7 days).
+archived entry, or a transaction older than the RPC keeps, about 7 days),
+4 an unexpected internal error (a bug in doqtri-verify).
 `;
 
 class UsageError extends Error {}
@@ -162,7 +164,7 @@ function fail(e: unknown): number {
   print({ result: "error", error: { code, message } });
   process.stderr.write(`doqtri-verify: ${message}\n`);
   // Refusals and usage errors are the caller's to fix; anything else is unexpected.
-  return code === "INTERNAL" ? EXIT.UNAVAILABLE : EXIT.USAGE;
+  return code === "INTERNAL" ? EXIT.INTERNAL : EXIT.USAGE;
 }
 
 run(process.argv.slice(2)).then((code) => {
