@@ -11,6 +11,8 @@ const runWalletTopUps = vi.fn();
 vi.mock("@/lib/stellar/wallet-topups", () => ({ runWalletTopUps: (...args: unknown[]) => runWalletTopUps(...args) }));
 const runReferralSync = vi.fn();
 vi.mock("@/lib/referral-activity", () => ({ runReferralSync: (...args: unknown[]) => runReferralSync(...args) }));
+const runEventsIndexer = vi.fn();
+vi.mock("@/lib/stellar/events-indexer", () => ({ runEventsIndexer: (...args: unknown[]) => runEventsIndexer(...args) }));
 vi.mock("@/lib/stellar/chain-jobs-scheduler", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/stellar/chain-jobs-scheduler")>()),
   readSchedulerHealth: async () => health.value,
@@ -32,6 +34,8 @@ beforeEach(() => {
   runWalletTopUps.mockResolvedValue({ skipped: false, done: 1, pending: 0, failed: 0 });
   runReferralSync.mockReset();
   runReferralSync.mockResolvedValue({ synced: 3, failed: 0, skipped: 0 });
+  runEventsIndexer.mockReset();
+  runEventsIndexer.mockResolvedValue([{ contractId: "C1", stored: 2 }]);
 });
 
 describe("GET /api/chain/jobs", () => {
@@ -46,12 +50,23 @@ describe("GET /api/chain/jobs", () => {
       pendingWrites: { confirmed: 1, failed: 0, pending: 2 },
       topUps: { skipped: false, done: 1, pending: 0, failed: 0 },
       referrals: { synced: 3, failed: 0, skipped: 0 },
+      events: [{ contractId: "C1", stored: 2 }],
       scheduler: { status: "configured", job: true, missingSecrets: [] },
     });
     expect(runChainJobs).toHaveBeenCalledWith(expect.anything(), { limit: 50 });
     expect(runPendingWrites).toHaveBeenCalledTimes(1);
     expect(runWalletTopUps).toHaveBeenCalledTimes(1);
     expect(runReferralSync).toHaveBeenCalledTimes(1);
+    expect(runEventsIndexer).toHaveBeenCalledTimes(1);
+  });
+
+  it("works the queue when the events indexer fails, and reports events as null", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    runEventsIndexer.mockRejectedValueOnce(new Error("RPC down"));
+    const res = await run("Bearer s3cret");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ done: 2, events: null });
+    error.mockRestore();
   });
 
   it("settles pending paid writes even when the queue fails, and works the queue when they can't be read", async () => {

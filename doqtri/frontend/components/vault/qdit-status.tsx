@@ -18,6 +18,7 @@ import { DoqtriRegistry, type ChainNode, type WriteReceipt } from "@/lib/stellar
 import { DoqtriError } from "@/lib/stellar/errors";
 import { sha256Hex } from "@/lib/stellar/hash";
 import { loadWriteTarget, reportWorkspaceAssignment } from "@/lib/stellar/write-target";
+import { isFeeDeclined } from "@/lib/stellar/fee-preview";
 
 /**
  * Status sync for the ship panel's qdit links (WP-2.8). Shown only with
@@ -194,6 +195,8 @@ export function useQditStatusSync({
     if (!canSign || linkIds.length === 0) return;
     setSigningIds(linkIds);
     let signed = 0;
+    let batchesSigned = 0;
+    let batchCount = 0;
     try {
       // The text the records are keyed against: save, and anchor exactly
       // that (the same text keeps its version), as Mark mindmap done does.
@@ -233,10 +236,12 @@ export function useQditStatusSync({
       const address = await wallet.ensureWallet();
       const target = await loadWriteTarget(docId);
       let last: WriteReceipt | null = null;
+      batchCount = batches.length;
       for (const [i, batch] of batches.entries()) {
         setProgress(batches.length > 1 ? `Signing ${i + 1} of ${batches.length}…` : "Signing…");
         last = await DoqtriRegistry.anchor(address, docId, contentHash, batch, target);
         signed += batch.length;
+        batchesSigned += 1;
       }
       if (last) reportWorkspaceAssignment(last);
       const parents = rollups.length > 0 ? ` and ${rollups.length} parent heading${rollups.length === 1 ? "" : "s"}` : "";
@@ -246,6 +251,11 @@ export function useQditStatusSync({
           : `Signed ${updates.length} headings${parents} on Stellar`,
       );
     } catch (e) {
+      if (isFeeDeclined(e)) {
+        // Earlier batches are already on-chain; say so rather than "cancelled" alone.
+        toast.info(batchesSigned > 0 ? `${batchesSigned} of ${batchCount} signed, the rest cancelled.` : e.message);
+        return;
+      }
       if (e instanceof DoqtriError && e.code === "NOT_FUNDED") void wallet.refreshBalance();
       toast.error(e instanceof Error ? e.message : "Signing failed");
     } finally {

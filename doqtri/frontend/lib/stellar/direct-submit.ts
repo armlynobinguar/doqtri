@@ -47,11 +47,9 @@ import {
 } from "@/lib/stellar/channel-pool";
 import { paidWriteTimer, type PaidWriteTimer } from "@/lib/stellar/paid-write-timing";
 import { RelayRejection } from "@/lib/stellar/relay-validation";
-import { DOQTRI_RELAYER, NETWORK } from "@/lib/stellar/smart-wallet-config";
+import { DOQTRI_RELAYER, NETWORK, RELAY_INCLUSION_FEE_STROOPS as INCLUSION_FEE } from "@/lib/stellar/smart-wallet-config";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
-/** Inclusion fee bid per transaction, in stroops (0.0001 XLM). */
-const INCLUSION_FEE = 1_000;
 /** On testnet, refill the relayer from Friendbot below this balance. */
 const TESTNET_REFILL_BELOW_XLM = 1_000;
 /** How long the relayer's own approval stays valid, in ledgers (~10 minutes). */

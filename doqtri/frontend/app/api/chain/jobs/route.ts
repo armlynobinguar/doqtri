@@ -5,6 +5,7 @@ import { runWalletTopUps } from "@/lib/stellar/wallet-topups";
 import { readSchedulerHealth, schedulerWarning } from "@/lib/stellar/chain-jobs-scheduler";
 import { runPendingWrites } from "@/lib/stellar/pending-writes";
 import { runReferralSync } from "@/lib/referral-activity";
+import { runEventsIndexer } from "@/lib/stellar/events-indexer";
 import { logError } from "@/lib/log-error";
 
 export const runtime = "nodejs";
@@ -41,8 +42,12 @@ function authorized(request: Request): boolean {
  * reports them as `topUps`, null when that queue could not run.
  *
  * It also syncs referred users' on-chain activity (referral-activity.ts,
- * DOQ-23), reported as `referrals`, null when that could not run. None of the
- * four stops the others.
+ * DOQ-23), reported as `referrals`, null when that could not run.
+ *
+ * And it copies the contracts' new Soroban events into chain_events
+ * (events-indexer.ts, DOQ-63), since the RPC keeps them only about 7 days,
+ * reported as `events` per contract, null when that could not run. None of
+ * the five stops the others.
  */
 export async function GET(request: Request) {
   if (!authorized(request)) return Response.json({ error: "Not allowed." }, { status: 401 });
@@ -62,6 +67,10 @@ export async function GET(request: Request) {
     logError("[chain/jobs] referral sync failed", error);
     return null;
   });
+  const events = runEventsIndexer(admin).catch((error) => {
+    logError("[chain/jobs] events indexer failed", error);
+    return null;
+  });
   try {
     const queue = await runChainJobs(admin, { limit: 50 });
     return Response.json({
@@ -69,6 +78,7 @@ export async function GET(request: Request) {
       pendingWrites: await settling,
       topUps: await topUps,
       referrals: await referrals,
+      events: await events,
       scheduler,
     });
   } catch (error) {
@@ -79,6 +89,7 @@ export async function GET(request: Request) {
         pendingWrites: await settling,
         topUps: await topUps,
         referrals: await referrals,
+        events: await events,
         scheduler,
       },
       { status: 503 },

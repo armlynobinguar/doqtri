@@ -91,3 +91,33 @@ describe("RPC endpoint", () => {
     expect(serverRpcUrl(undefined, PUBLIC)).toBe(PUBLIC);
   });
 });
+
+describe("DoqtriSignoff address", () => {
+  const SIGNOFF = "CA6YPRXQ2IFGACBFLKWEFETGLZ2C5R7DG5TTBKTTP4AVYOF3HFOSBCC2";
+
+  async function loadSignoff(value: string) {
+    vi.stubEnv("NEXT_PUBLIC_SIGNOFF_CONTRACT_ID", value);
+    return load();
+  }
+
+  it("is null while unset, without a warning", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect((await loadSignoff("")).SIGNOFF_CONTRACT_ID).toBeNull();
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("takes a contract address", async () => {
+    expect((await loadSignoff(` "${SIGNOFF}"\n`)).SIGNOFF_CONTRACT_ID).toBe(SIGNOFF);
+  });
+
+  it("treats anything else as unset, with one warning", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (const bad of ["GBRPYHIL2CI3FNQ4BXLFMNDLFJUNPU2HY3ZMFSHONUCEOASW7QC7OX2H", "CA6YPRXQ2IFGACBFLKWEFETGLZ2C5R7DG5TTBKTTP4AVYOF3HFOSBCC3", "pending"]) {
+      warn.mockClear();
+      expect((await loadSignoff(bad)).SIGNOFF_CONTRACT_ID).toBeNull();
+      expect(warn).toHaveBeenCalledTimes(1);
+    }
+    warn.mockRestore();
+  });
+});

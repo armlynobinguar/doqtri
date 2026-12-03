@@ -37,6 +37,7 @@ import { parseChainWorkspace, type ChainWorkspace } from "@/lib/stellar/workspac
 import { assertBalanceCovers, getAccountBalance, type AccountBalance } from "@/lib/stellar/horizon";
 import { DoqtriError, mapWalletError, workspaceContractError } from "@/lib/stellar/errors";
 import { announceAnchored } from "@/lib/stellar/anchored";
+import { actualFeeFromResult, confirmFee, isFeeDeclined, previewAssembled } from "@/lib/stellar/fee-preview";
 
 export type ChainDocument = {
   version: number;
@@ -53,7 +54,8 @@ export type ChainDocument = {
  */
 export type WorkspaceAssignment =
   | { status: "assigned"; txHash?: string }
-  | { status: "unassigned"; reason: string };
+  /** `cancelled`: the user cancelled the assignment's fee step; the write before it landed. */
+  | { status: "unassigned"; reason: string; cancelled?: true };
 
 /** What a registry write leaves behind for the UI to show as a receipt. */
 export type WriteReceipt = {
@@ -68,6 +70,16 @@ export type WriteReceipt = {
   version?: number;
   /** Set for writes on a team workspace's document (editor mode). */
   workspace?: WorkspaceAssignment;
+  /**
+   * The fee actually charged, in stroops (DOQ-67): the network's feeCharged
+   * for a Freighter or sponsored write, the relay's fee_amount for a
+   * user-paid passkey write. Absent when it couldn't be read.
+   */
+  feeStroops?: bigint;
+  /** Doqtri paid the fee (a passkey write through Channels). */
+  sponsored?: true;
+  /** For a sponsored write: what the simulation put the fee at, shown when the charge can't be read. */
+  estimatedFeeStroops?: bigint;
 };
 
 /**
@@ -247,9 +259,10 @@ const CONFIRM_ATTEMPTS = 30;
  * sat unnoticed for several more seconds.
  */
 async function signSendAndConfirm<T>(tx: contract.AssembledTransaction<T>, hasVersion: boolean): Promise<WriteReceipt> {
+  const server = new rpc.Server(RPC_URL);
+  await confirmFee(await previewAssembled(tx, server));
   await tx.sign();
   if (!tx.signed) throw new DoqtriError("SEND_FAILED", "The transaction was not signed");
-  const server = new rpc.Server(RPC_URL);
   const sent = await server.sendTransaction(tx.signed);
   if (sent.status !== "PENDING" && sent.status !== "DUPLICATE") {
     // Same wording the SDK used, so mapWalletError still recognises funding errors.
@@ -264,8 +277,9 @@ async function signSendAndConfirm<T>(tx: contract.AssembledTransaction<T>, hasVe
         : "The transaction failed on-chain.",
     );
   }
-  if (!hasVersion) return { txHash: sent.hash };
-  return { txHash: sent.hash, version: versionOf(result) };
+  const feeStroops = actualFeeFromResult(result) ?? undefined;
+  if (!hasVersion) return { txHash: sent.hash, feeStroops };
+  return { txHash: sent.hash, version: versionOf(result), feeStroops };
 }
 
 /** Signs and submits with whichever signer `source` is; returns the receipt. */
@@ -279,20 +293,27 @@ async function send<T>(
   const wallet = passkeyWalletFor(source);
   if (USER_PAYS_FEES) {
     const paid = await payAndRelay(tx, wallet);
-    if (paid.pending) return { txHash: paid.hash, pending: true };
-    return withVersion(paid.hash, hasVersion);
+    // A pending write is charged this too if it lands.
+    if (paid.pending) return { txHash: paid.hash, pending: true, feeStroops: paid.feeStroops };
+    // What the user paid is the relay's fee_amount, not the network fee its channel paid.
+    return { ...(await withVersion(paid.hash, hasVersion)), feeStroops: paid.feeStroops };
   }
-  return withVersion(await signAndRelay(tx, wallet), hasVersion);
+  // Sponsored: no fee step (the user pays nothing); the receipt says what Doqtri paid.
+  const estimate = previewAssembled(tx, new rpc.Server(RPC_URL), { sponsored: true }).catch(() => null);
+  const receipt = await withVersion(await signAndRelay(tx, wallet), hasVersion);
+  return { ...receipt, sponsored: true, estimatedFeeStroops: (await estimate)?.estimatedTotal };
 }
 
-/** A relayed write's receipt, with the version it returned when there is one. */
+/** A relayed write's receipt, with the version (and network fee) it returned when there is one. */
 async function withVersion(txHash: string, hasVersion: boolean): Promise<WriteReceipt> {
   if (!hasVersion) return { txHash };
   // The relay waited for the ledger, so the result is final; read the version
   // it returned instead of re-querying the document.
   try {
     const result = await new rpc.Server(RPC_URL).getTransaction(txHash);
-    if (result.status === rpc.Api.GetTransactionStatus.SUCCESS) return { txHash, version: versionOf(result) };
+    if (result.status === rpc.Api.GetTransactionStatus.SUCCESS) {
+      return { txHash, version: versionOf(result), feeStroops: actualFeeFromResult(result) ?? undefined };
+    }
   } catch {
     // The write landed; only the version label is missing.
   }
@@ -747,6 +768,7 @@ export const DoqtriRegistry = {
     try {
       assigned = await DoqtriRegistry.assignDocument(source, docId, target.workspaceId);
     } catch (e) {
+      if (isFeeDeclined(e)) return { status: "unassigned", reason: "Workspace assignment cancelled.", cancelled: true };
       return { status: "unassigned", reason: mapWalletError(e).message };
     }
     const after = await DoqtriRegistry.readDocWorkspace(docId).catch(() => undefined);
