@@ -162,6 +162,33 @@ jobs:
       - name: Unit tests
         run: npm test
 
+  stellar-verify:
+    name: stellar-verify unit tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/stellar-verify
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: packages/stellar-verify/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      # Fake RPC only; DOQTRI_LIVE=1 adds the testnet checks.
+      - name: Unit tests
+        run: npm test
+
   app:
     name: App build + unit tests
     runs-on: ubuntu-latest

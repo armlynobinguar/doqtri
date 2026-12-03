@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ExportBundleButton } from "@/components/audit/export-bundle";
 import { HashCheck } from "@/components/audit/hash-check";
 import { QditReceiptsSection } from "@/components/audit/qdit-receipts";
 import { SignerAddress } from "@/components/audit/signer-address";
@@ -11,6 +12,7 @@ import { StrKey } from "@stellar/stellar-sdk";
 import {
   CONTRACT_ID,
   IS_MAINNET,
+  NETWORK_PASSPHRASE,
   SIGNOFF_CONTRACT_ID,
   expertContractUrl,
   expertTxUrl,
@@ -23,6 +25,7 @@ import {
   type DocumentHistory,
   type DocumentTtl,
 } from "@/lib/stellar/history";
+import { buildExportBundle } from "@/lib/stellar/export-bundle";
 import { sha256Hex } from "@/lib/stellar/hash";
 import { loadAuditSignoff, type AuditSignoff } from "@/lib/stellar/signoff-audit";
 import { parseSignerRemovals, removalInEffect, type SignerRemoval } from "@/lib/stellar/signers";
@@ -413,6 +416,13 @@ function Anchored({
             </Field>
           ) : null}
         </dl>
+        <ExportBundleButton
+          bundle={buildExportBundle(docId, doc, current, {
+            networkPassphrase: NETWORK_PASSPHRASE,
+            registry: CONTRACT_ID,
+            signoff: SIGNOFF_CONTRACT_ID,
+          })}
+        />
       </section>
 
       <section className="grid gap-3">
