@@ -136,3 +136,21 @@ describe("the public link status endpoint (WP-4.7, DOQ-54)", () => {
     expect(state.rpcCalls).toEqual([["mindmap_share_live", { p_token: "ExpiredLinkToken_0123456789" }]]);
   });
 });
+
+describe("the SEP-1 stellar.toml (WP-4.8, DOQ-60)", () => {
+  it("is never run through the proxy, so a signed-out wallet is never redirected", () => {
+    expect(unstable_doesMiddlewareMatch({ config, url: "/.well-known/stellar.toml" })).toBe(false);
+  });
+
+  // The matcher excludes ".well-known/" with its slash: the bare folder has no
+  // route, so it stays proxied (and a signed-out visitor goes to the landing).
+  it("still runs on /.well-known itself, without the slash", () => {
+    expect(unstable_doesMiddlewareMatch({ config, url: "/.well-known" })).toBe(true);
+  });
+
+  // The path is normalised before the matcher sees it, so "../" cannot use the
+  // exclusion to reach a signed-in page without the proxy.
+  it("still runs on a path that only starts with /.well-known/ before normalising", () => {
+    expect(unstable_doesMiddlewareMatch({ config, url: "/.well-known/../vault" })).toBe(true);
+  });
+});
