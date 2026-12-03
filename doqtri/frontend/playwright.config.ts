@@ -2,6 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 import dotenv from "dotenv";
 import {
   E2E_DOQTRI_ORIGIN,
+  E2E_DOQTRI_PORT,
   QDIT_STUB_CLIENT_ID,
   QDIT_STUB_CLIENT_SECRET,
   QDIT_STUB_ORIGIN,
@@ -165,7 +166,7 @@ export default defineConfig({
       env: openaiStubServerEnv(),
     },
     {
-      command: "npm run dev",
+      command: `npm run dev -- --port ${E2E_DOQTRI_PORT}`,
       url: BASE_URL,
       // A dev server started by hand keeps its own environment, which may
       // name another Supabase project or a real qdit. Reusing one is opt-in

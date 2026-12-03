@@ -2,12 +2,15 @@ import { Address, hash, Keypair, nativeToScVal, Networks, StrKey, xdr } from "@s
 import { describe, expect, it } from "vitest";
 import {
   authorizeRegistryWrite,
+  authorizeSignoffWrite,
   deployedContractAddress,
   deployerAddress,
   parseRelayBody,
   RelayRejection,
+  validateForwardedSignoffWrite,
   validateForwardedWrite,
   validateRegistryWrite,
+  validateSignoffWrite,
   validateWalletAdmin,
   validateWalletDeploy,
   type NoteWorkspace,
@@ -783,5 +786,157 @@ describe("forwarded write validation (user pays)", () => {
     expect(() => check(build({ extraSub: true }))).toThrow(/exactly this forwarded call/);
     expect(() => check(build({ dropApprove: true }))).toThrow(/exactly this forwarded call/);
     expect(() => check(build({ extraEntry: contract("stranger") }))).toThrow(/exactly one approval/);
+  });
+});
+
+describe("sign-off writes (DoqtriSignoff, DOQ-62)", () => {
+  const signoff = contract("signoff");
+  const registry = contract("registry-so");
+  const forwarder = contract("forwarder-so");
+  const xlm = contract("xlm-so");
+  const wallet = contract("wallet-so");
+  const relayer = Keypair.random().publicKey();
+  const reviewer = contract("reviewer-so");
+  const docId = "3f1c2a9e-0000-4000-8000-0000000000so";
+  const addr = (a: string) => Address.fromString(a).toScVal();
+  const str = (s: string) => xdr.ScVal.scvString(s);
+  const note = xdr.ScVal.scvBytes(Buffer.alloc(32));
+  const i128 = (n: bigint) => nativeToScVal(n, { type: "i128" });
+  const fnCall = (c: string, name: string, args: xdr.ScVal[]) =>
+    new xdr.InvokeContractArgs({ contractAddress: Address.fromString(c).toScAddress(), functionName: name, args });
+  const inv = (call: xdr.InvokeContractArgs, subs: xdr.SorobanAuthorizedInvocation[] = []) =>
+    new xdr.SorobanAuthorizedInvocation({
+      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(call),
+      subInvocations: subs,
+    });
+  const entry = (who: string, root: xdr.SorobanAuthorizedInvocation) =>
+    new xdr.SorobanAuthorizationEntry({
+      credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(
+        new xdr.SorobanAddressCredentials({
+          address: Address.fromString(who).toScAddress(),
+          nonce: xdr.Int64.fromString("3"),
+          signatureExpirationLedger: 100,
+          signature: xdr.ScVal.scvVoid(),
+        }),
+      ),
+      rootInvocation: root,
+    });
+
+  const args = {
+    add_reviewer: [str(docId), addr(reviewer)],
+    remove_reviewer: [str(docId), addr(reviewer)],
+    attest: [str(docId), xdr.ScVal.scvU32(2), addr(wallet), note],
+  };
+
+  /** Sponsored: the call itself, approved by the wallet for exactly that call. */
+  function direct(fn: string, a: xdr.ScVal[], target = signoff): RelaySubmission {
+    const call = fnCall(target, fn, a);
+    return { func: xdr.HostFunction.hostFunctionTypeInvokeContract(call), auth: [entry(wallet, inv(call))] };
+  }
+  const checkDirect = (s: RelaySubmission) => validateSignoffWrite(s, { signoff, wallet });
+
+  /** User pays: the call wrapped in forward(), the wallet approving the fee and the call. */
+  function forwarded(fn: string, a: xdr.ScVal[], target = signoff): RelaySubmission {
+    const max = i128(BigInt(1_000_000));
+    const exp = xdr.ScVal.scvU32(5000);
+    const fwd = fnCall(forwarder, "forward", [addr(xlm), i128(BigInt(1)), max, exp, addr(target), xdr.ScVal.scvSymbol(fn), xdr.ScVal.scvVec(a), addr(wallet), addr(relayer)]);
+    const root = inv(fnCall(forwarder, "forward", [addr(xlm), max, exp, addr(target), xdr.ScVal.scvSymbol(fn), xdr.ScVal.scvVec(a)]), [
+      inv(fnCall(xlm, "approve", [addr(wallet), addr(forwarder), max, exp])),
+      inv(fnCall(target, fn, a)),
+    ]);
+    return { func: xdr.HostFunction.hostFunctionTypeInvokeContract(fwd), auth: [entry(wallet, root)] };
+  }
+  const checkForwarded = (s: RelaySubmission) =>
+    validateForwardedSignoffWrite(s, { forwarder, xlm, signoff, wallet, relayer, maxFeeCap: BigInt(5_000_000) });
+
+  it("allows exactly add_reviewer, remove_reviewer and attest, sponsored or forwarded", () => {
+    for (const check of [(fn: keyof typeof args) => checkDirect(direct(fn, args[fn])), (fn: keyof typeof args) => checkForwarded(forwarded(fn, args[fn]))]) {
+      expect(check("add_reviewer")).toMatchObject({ fn: "add_reviewer", docId, reviewer });
+      expect(check("remove_reviewer")).toMatchObject({ fn: "remove_reviewer", docId, reviewer });
+      expect(check("attest")).toMatchObject({ fn: "attest", docId, reviewer: wallet, version: 2 });
+    }
+    expect(checkForwarded(forwarded("attest", args.attest))).toMatchObject({ maxFee: BigInt(1_000_000), expirationLedger: 5000 });
+  });
+
+  it("refuses every other DoqtriSignoff function", () => {
+    const others: [string, xdr.ScVal[]][] = [
+      ["get_reviewers", [str(docId)]],
+      ["get_attestations", [str(docId), xdr.ScVal.scvU32(1)]],
+      ["get_attestation", [str(docId), xdr.ScVal.scvU32(1), addr(wallet)]],
+      ["registry", []],
+      ["__constructor", [addr(registry)]],
+      ["upgrade", [xdr.ScVal.scvBytes(Buffer.alloc(32))]],
+    ];
+    for (const [fn, a] of others) {
+      expect(() => checkDirect(direct(fn, a)), fn).toThrow(/That sign-off function is not allowed/);
+      expect(() => checkForwarded(forwarded(fn, a)), fn).toThrow(/That sign-off function is not allowed/);
+    }
+  });
+
+  it("refuses other contracts, and registry calls sent as sign-offs", () => {
+    expect(() => checkDirect(direct("add_reviewer", args.add_reviewer, registry))).toThrow(/Only Doqtri's sign-off contract/);
+    expect(() => checkDirect(direct("add_reviewer", args.add_reviewer, contract("lookalike")))).toThrow(/Only Doqtri's sign-off contract/);
+    expect(() => checkForwarded(forwarded("attest", args.attest, contract("lookalike")))).toThrow(/Only Doqtri's sign-off contract/);
+    // A sign-off call is not a registry write either.
+    expect(() => validateRegistryWrite(direct("add_reviewer", args.add_reviewer), { registry, wallet })).toThrow(/Only the Doqtri registry/);
+    // Nor is a registry function sent to the sign-off contract.
+    expect(() => checkDirect(direct("anchor", []))).toThrow(/That sign-off function is not allowed/);
+  });
+
+  it("checks argument shapes, and that an attestation is your own", () => {
+    expect(() => checkDirect(direct("attest", [str(docId), xdr.ScVal.scvU32(2), addr(contract("someone-else")), note]))).toThrow(
+      /name your wallet as the reviewer/,
+    );
+    expect(() => checkDirect(direct("attest", [str(docId), xdr.ScVal.scvU32(2), addr(wallet), xdr.ScVal.scvBytes(Buffer.alloc(31))]))).toThrow(/invalid argument shape/);
+    expect(() => checkDirect(direct("attest", [str(docId), xdr.ScVal.scvU64(xdr.Uint64.fromString("2")), addr(wallet), note]))).toThrow(/invalid argument shape/);
+    expect(() => checkDirect(direct("add_reviewer", [str(docId)]))).toThrow(/invalid argument shape/);
+    expect(() => checkDirect(direct("add_reviewer", [str(docId), str("GABC")]))).toThrow(/invalid argument shape/);
+  });
+
+  it("requires the wallet's own approval for exactly the call", () => {
+    const s = direct("add_reviewer", args.add_reviewer);
+    expect(() => validateSignoffWrite(s, { signoff, wallet: contract("other-wallet") })).toThrow(/exactly this call/);
+    const other = fnCall(signoff, "add_reviewer", [str(docId), addr(contract("someone"))]);
+    expect(() => checkDirect({ func: s.func, auth: [entry(wallet, inv(other))] })).toThrow(/exactly this call/);
+    expect(() => checkDirect({ func: s.func, auth: [s.auth[0], s.auth[0]] })).toThrow(/exactly one auth entry/);
+  });
+
+  describe("authorization against the database", () => {
+    const team = "7a000000-0000-4000-8000-0000000000c1";
+    const home = "7a000000-0000-4000-8000-0000000000c2";
+    const teamNote = "3f1c2a9e-0000-4000-8000-0000000000c1";
+    const homeNote = "3f1c2a9e-0000-4000-8000-0000000000c2";
+    const roles: Record<string, Record<string, WorkspaceRole>> = {
+      [team]: { owner: "owner", editor: "editor", viewer: "viewer" },
+      [home]: { owner: "owner", editor: "editor" },
+    };
+    const notes: Record<string, NoteWorkspace> = {
+      [teamNote]: { workspaceId: team, personal: false, creatorId: "editor" },
+      [homeNote]: { workspaceId: home, personal: true, creatorId: "owner" },
+    };
+    const access = {
+      documentWorkspace: async (id: string) => notes[id] ?? null,
+      memberRole: async (ws: string, user: string) => roles[ws]?.[user] ?? null,
+    };
+    const add = (id: string) => ({ fn: "add_reviewer" as const, docId: id, reviewer });
+
+    it("lets members who sign the note's changes change its reviewers", async () => {
+      await expect(authorizeSignoffWrite(add(teamNote), "owner", access)).resolves.toBeUndefined();
+      await expect(authorizeSignoffWrite({ ...add(teamNote), fn: "remove_reviewer" }, "editor", access)).resolves.toBeUndefined();
+      await expect(authorizeSignoffWrite(add(homeNote), "owner", access)).resolves.toBeUndefined();
+    });
+
+    it("refuses viewers, outsiders, a personal note's other members and unknown notes", async () => {
+      await expect(authorizeSignoffWrite(add(teamNote), "viewer", access)).rejects.toThrow(/Viewers/);
+      await expect(authorizeSignoffWrite(add(teamNote), "stranger", access)).rejects.toThrow(/isn't in your vault/);
+      await expect(authorizeSignoffWrite(add(homeNote), "editor", access)).rejects.toThrow(/owner of a personal workspace/);
+      await expect(authorizeSignoffWrite(add("not-a-note"), "owner", access)).rejects.toThrow(/isn't on Doqtri/);
+    });
+
+    it("lets anyone attest on a Doqtri note (the contract checks the reviewer list)", async () => {
+      const attest = { fn: "attest" as const, docId: teamNote, reviewer: wallet, version: 1 };
+      await expect(authorizeSignoffWrite(attest, "stranger", access)).resolves.toBeUndefined();
+      await expect(authorizeSignoffWrite({ ...attest, docId: "not-a-note" }, "stranger", access)).rejects.toThrow(/isn't on Doqtri/);
+    });
   });
 });

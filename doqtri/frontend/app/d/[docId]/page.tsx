@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ExportBundleButton } from "@/components/audit/export-bundle";
 import { HashCheck } from "@/components/audit/hash-check";
 import { QditReceiptsSection } from "@/components/audit/qdit-receipts";
 import { SignerAddress } from "@/components/audit/signer-address";
+import { SignoffSection } from "@/components/audit/signoff-section";
 import { DoqtriMark } from "@/components/brand/doqtri-mark";
 import { StatusTag } from "@/components/ui/status-tag";
 import { DoqtriRegistry, type ChainDocument } from "@/lib/stellar/contract-client";
@@ -10,6 +12,8 @@ import { StrKey } from "@stellar/stellar-sdk";
 import {
   CONTRACT_ID,
   IS_MAINNET,
+  NETWORK_PASSPHRASE,
+  SIGNOFF_CONTRACT_ID,
   expertContractUrl,
   expertTxUrl,
   labContractUrl,
@@ -21,7 +25,9 @@ import {
   type DocumentHistory,
   type DocumentTtl,
 } from "@/lib/stellar/history";
+import { buildExportBundle } from "@/lib/stellar/export-bundle";
 import { sha256Hex } from "@/lib/stellar/hash";
+import { loadAuditSignoff, type AuditSignoff } from "@/lib/stellar/signoff-audit";
 import { parseSignerRemovals, removalInEffect, type SignerRemoval } from "@/lib/stellar/signers";
 import { buildMindmap, type MindmapNode } from "@/lib/mindmap";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
@@ -77,6 +83,8 @@ type Audit =
       labels: Map<string, string> | null;
       removals: SignerRemoval[];
       receipts: QditReceipts | null;
+      /** Review sign-offs (DOQ-62): undefined without SIGNOFF_CONTRACT_ID, null when unreadable. */
+      signoff?: AuditSignoff | null;
     };
 
 async function loadAudit(docId: string): Promise<Audit> {
@@ -93,6 +101,9 @@ async function loadAudit(docId: string): Promise<Audit> {
   // History and TTL are enrichments: the page stands on get_document alone.
   // History also reads removed signers' own feeds, so it waits for them.
   const removalsLoaded = loadSignerRemovals(docId).catch(() => []);
+  const signoff = SIGNOFF_CONTRACT_ID
+    ? loadAuditSignoff(createSupabaseAdminClient, docId, doc.version).catch(() => null)
+    : undefined;
   const [history, ttl, labels, removals] = await Promise.all([
     removalsLoaded.then((removals) =>
       getDocumentHistory(docId, {
@@ -110,7 +121,7 @@ async function loadAudit(docId: string): Promise<Audit> {
   ]);
 
   const receipts = qditIntegrationEnabled() ? await loadReceipts(docId, history).catch(() => null) : null;
-  return { state: "anchored", doc, history, ttl, labels, removals, receipts };
+  return { state: "anchored", doc, history, ttl, labels, removals, receipts, signoff: await signoff };
 }
 
 /**
@@ -314,6 +325,7 @@ function Anchored({
   labels,
   removals,
   receipts,
+  signoff,
 }: {
   docId: string;
   doc: ChainDocument;
@@ -322,6 +334,7 @@ function Anchored({
   labels: Map<string, string> | null;
   removals: SignerRemoval[];
   receipts: QditReceipts | null;
+  signoff?: AuditSignoff | null;
 }) {
   // An incomplete history (passkey-wallet owners only) numbers versions by
   // what was found, which can be wrong, so it labels nothing here.
@@ -403,6 +416,13 @@ function Anchored({
             </Field>
           ) : null}
         </dl>
+        <ExportBundleButton
+          bundle={buildExportBundle(docId, doc, current, {
+            networkPassphrase: NETWORK_PASSPHRASE,
+            registry: CONTRACT_ID,
+            signoff: SIGNOFF_CONTRACT_ID,
+          })}
+        />
       </section>
 
       <section className="grid gap-3">
@@ -557,6 +577,8 @@ function Anchored({
           </p>
         )}
       </section>
+
+      {signoff !== undefined ? <SignoffSection docId={docId} version={doc.version} signoff={signoff} /> : null}
 
       {receipts ? (
         <QditReceiptsSection receipts={receipts} labels={labels} chain={{ docId, doc, history, removals }} />
