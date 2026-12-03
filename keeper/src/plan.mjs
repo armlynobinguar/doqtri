@@ -52,13 +52,19 @@ function skipReason(status) {
   return "missing";
 }
 
-/** Archived persistent entries can be restored; temporary ones are gone for good. */
+/**
+ * Archived persistent entries can be restored; temporary ones are gone for
+ * good, and a missing entry has nothing the RPC can show us to restore.
+ */
 export function selectForRestore(rows) {
   const archived = rows.filter((r) => r.status === "archived");
   return {
     selected: archived.filter((r) => r.durability === "persistent"),
-    unrestorable: archived.filter((r) => r.durability !== "persistent").map((r) => ({ ...r, reason: "temporary entries cannot be restored" })),
-    skipped: rows.filter((r) => r.status !== "archived").map((r) => ({ ...r, reason: r.status === "missing" ? "missing" : "live" })),
+    unrestorable: [
+      ...archived.filter((r) => r.durability !== "persistent").map((r) => ({ ...r, reason: "temporary entries cannot be restored" })),
+      ...rows.filter((r) => r.status === "missing").map((r) => ({ ...r, reason: "not served by RPC" })),
+    ],
+    skipped: rows.filter((r) => r.status === "live" || r.status === "expiring").map((r) => ({ ...r, reason: "live" })),
   };
 }
 
@@ -75,7 +81,8 @@ export function batches(items, size) {
  */
 export function summarize({ command, network, latestLedger, dryRun, rows, skipped = [], unrestorable = [], results = [] }) {
   const done = results.filter((r) => r.ok).flatMap((r) => r.keys);
-  const failed = results.filter((r) => !r.ok).flatMap((r) => r.keys.map((key) => ({ key, error: r.error, hash: r.hash ?? null })));
+  const unconfirmed = results.filter((r) => r.unconfirmed).map(({ hash, keys }) => ({ hash, entries: keys.length }));
+  const failed = results.filter((r) => !r.ok && !r.unconfirmed).flatMap((r) => r.keys.map((key) => ({ key, error: r.error, hash: r.hash ?? null })));
   const byStatus = {};
   for (const r of rows) byStatus[r.status] = (byStatus[r.status] ?? 0) + 1;
   return {
@@ -94,12 +101,16 @@ export function summarize({ command, network, latestLedger, dryRun, rows, skippe
             skipped: skipped.length,
             unrestorable: unrestorable.length,
             failed: failed.length,
+            unconfirmed: unconfirmed.reduce((n, u) => n + u.entries, 0),
           }),
     },
     // Dry runs: the simulated resource fee. Real runs: the fee each transaction bid (stroops).
-    feeStroops: results.reduce((sum, r) => sum + (r.fee ?? 0), 0),
-    transactions: results.filter((r) => r.hash).map(({ hash, ok, keys, fee }) => ({ hash, ok, entries: keys.length, fee: fee ?? null })),
+    feeStroops: results.filter((r) => !r.aborted).reduce((sum, r) => sum + (r.fee ?? 0), 0),
+    transactions: results
+      .filter((r) => r.hash)
+      .map(({ hash, ok, keys, fee, unconfirmed: pending }) => ({ hash, ok, ...(pending ? { unconfirmed: true } : {}), entries: keys.length, fee: fee ?? null })),
     failed,
+    unconfirmed,
     unrestorable: unrestorable.map(({ key, label, reason }) => ({ key, label, reason })),
     rows,
   };

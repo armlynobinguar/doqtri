@@ -48,11 +48,14 @@ describe("selectForExtend", () => {
 });
 
 describe("selectForRestore", () => {
-  it("restores archived persistent entries and reports temporary ones", () => {
+  it("restores archived persistent entries and reports temporary and missing ones", () => {
     const { selected, unrestorable, skipped } = selectForRestore(rows);
     expect(selected.map((r) => r.key)).toEqual(["gone"]);
-    expect(unrestorable).toEqual([expect.objectContaining({ key: "tmp", reason: "temporary entries cannot be restored" })]);
-    expect(skipped.map((r) => r.key)).toEqual(["live", "soon", "none"]);
+    expect(unrestorable).toEqual([
+      expect.objectContaining({ key: "tmp", reason: "temporary entries cannot be restored" }),
+      expect.objectContaining({ key: "none", reason: "not served by RPC" }),
+    ]);
+    expect(skipped.map((r) => r.key)).toEqual(["live", "soon"]);
   });
 });
 
@@ -70,20 +73,25 @@ describe("summarize", () => {
     { keys: ["a", "b"], ok: true, hash: "h1", fee: 100 },
     { keys: ["c"], ok: false, hash: "h2", error: "transaction FAILED", fee: 50 },
     { keys: ["d"], ok: false, error: "simulation failed: x" },
+    { keys: ["e", "f"], ok: false, unconfirmed: true, hash: "h3", error: "unconfirmed, check h3", fee: 30 },
+    { keys: ["g"], ok: false, aborted: true, error: "fee cap reached: batch not sent", fee: 999 },
   ];
 
   it("counts extended, skipped and failed with tx hashes", () => {
     const r = summarize({ command: "extend", network: "testnet", latestLedger: L, dryRun: false, rows, skipped: [1, 2], results });
-    expect(r.counts).toMatchObject({ inspected: 5, live: 1, expiring: 1, archived: 2, missing: 1, extended: 2, planned: 4, skipped: 2, failed: 2 });
+    expect(r.counts).toMatchObject({ inspected: 5, live: 1, expiring: 1, archived: 2, missing: 1, extended: 2, planned: 7, skipped: 2, failed: 3, unconfirmed: 2 });
     expect(r.transactions).toEqual([
       { hash: "h1", ok: true, entries: 2, fee: 100 },
       { hash: "h2", ok: false, entries: 1, fee: 50 },
+      { hash: "h3", ok: false, unconfirmed: true, entries: 2, fee: 30 },
     ]);
     expect(r.failed).toEqual([
       { key: "c", error: "transaction FAILED", hash: "h2" },
       { key: "d", error: "simulation failed: x", hash: null },
+      { key: "g", error: "fee cap reached: batch not sent", hash: null },
     ]);
-    expect(r.feeStroops).toBe(150);
+    expect(r.unconfirmed).toEqual([{ hash: "h3", entries: 2 }]);
+    expect(r.feeStroops).toBe(180); // the aborted batch was never sent
   });
 
   it("dry runs plan but extend nothing; inspect has no action counts", () => {

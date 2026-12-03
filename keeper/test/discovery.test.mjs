@@ -8,7 +8,7 @@ const sym = (s) => xdr.ScVal.scvSymbol(s);
 const event = (topics, value) => ({ topic: topics.map(sym), value: nativeToScVal(value) });
 
 describe("discoverRegistryEvents", () => {
-  it("collects doc ids from doqtri events and workspace ids from doqtri_ws events", async () => {
+  it("collects doc ids from doqtri events, workspace ids from doqtri_ws events, both from assign/unassign", async () => {
     const calls = [];
     const server = {
       getLatestLedger: async () => ({ sequence: 500_000 }),
@@ -22,13 +22,15 @@ describe("discoverRegistryEvents", () => {
             { topic: [sym("doqtri"), sym("update"), nativeToScVal("GABC")], value: nativeToScVal("doc-2") },
             { topic: [sym("doqtri_ws"), sym("edit_add")], value: nativeToScVal(["ws-1", "GSUBJ", "GCALLER"]) },
             { topic: [sym("doqtri_ws"), sym("revoker")], value: nativeToScVal("GREVOKER") },
+            { topic: [sym("doqtri_ws"), sym("assign")], value: nativeToScVal(["doc-3", "ws-2", "GOWNER"]) },
+            { topic: [sym("doqtri_ws"), sym("unassign")], value: nativeToScVal(["doc-4", "ws-3"]) },
           ],
         };
       },
     };
     const found = await discoverRegistryEvents(server, REGISTRY_TESTNET);
-    expect(found.docIds.sort()).toEqual(["doc-1", "doc-2"]);
-    expect(found.workspaceIds).toEqual(["ws-1"]);
+    expect(found.docIds.sort()).toEqual(["doc-1", "doc-2", "doc-3", "doc-4"]);
+    expect(found.workspaceIds.sort()).toEqual(["ws-1", "ws-2", "ws-3"]);
     expect(calls[0].startLedger).toBe(380_000);
     const topics = calls[0].filters.flatMap((f) => f.topics);
     expect(topics).toContainEqual([sym("doqtri").toXDR("base64"), "*"]);

@@ -39,8 +39,10 @@ export async function discoverExpert(baseUrl, contractId, fetchImpl = fetch) {
   const keys = [];
   let url = `${baseUrl}/contract-data/${contractId}?limit=200&order=asc`;
   for (;;) {
-    const res = await fetchImpl(url);
-    if (!res.ok) throw new Error(`stellar.expert answered ${res.status} for ${url}`);
+    const res = await fetchImpl(url).catch((err) => {
+      throw new Error(`stellar.expert unreachable: ${err?.message ?? err}`);
+    });
+    if (!res.ok) throw new Error(`stellar.expert answered HTTP ${res.status}`);
     const body = await res.json();
     const records = body._embedded?.records ?? [];
     for (const r of records) keys.push(contractDataKey(contractId, xdr.ScVal.fromXDR(r.key, "base64"), r.durability === "temporary" ? "temporary" : "persistent"));
@@ -53,8 +55,9 @@ const sym = (s) => xdr.ScVal.scvSymbol(s).toXDR("base64");
 
 /**
  * Document and workspace ids from the registry's events still held by the RPC
- * (about 7 days on testnet). Every `doqtri` event's value is a doc id; a
- * `doqtri_ws` membership event's value starts with the workspace id.
+ * (about 7 days on testnet). Every `doqtri` event's value is a doc id.
+ * `doqtri_ws` `assign`/`unassign` carry (doc_id, workspace_id, ...); the
+ * other workspace events' value starts with the workspace id.
  */
 export async function discoverRegistryEvents(server, contractId) {
   const docIds = new Set();
@@ -75,7 +78,14 @@ export async function discoverRegistryEvents(server, contractId) {
       const topic0 = scValToNative(ev.topic[0]);
       const value = scValToNative(ev.value);
       if (topic0 === "doqtri" && typeof value === "string") docIds.add(value);
-      if (topic0 === "doqtri_ws" && Array.isArray(value) && typeof value[0] === "string") workspaceIds.add(value[0]);
+      if (topic0 !== "doqtri_ws" || !Array.isArray(value)) continue;
+      const action = scValToNative(ev.topic[1]);
+      if (action === "assign" || action === "unassign") {
+        docIds.add(value[0]);
+        workspaceIds.add(value[1]);
+      } else if (typeof value[0] === "string") {
+        workspaceIds.add(value[0]);
+      }
     }
     if (page.events.length < 1000) break;
     page = await server.getEvents({ cursor: page.cursor, filters, limit: 1000 });
@@ -167,8 +177,10 @@ export async function collect(server, { contracts, extraKeys = [], expertUrl, us
  * Builds, simulates and (unless dryRun) signs, sends and polls one
  * footprint-only transaction. `kind` is "extend" (keys read-only) or
  * "restore" (keys read-write). Never throws: failures come back as { ok: false }.
+ * `canSpend(fee)` is asked before sending; false aborts the batch unsent.
+ * A transaction still pending after polling is `unconfirmed`, not failed.
  */
-export async function sendFootprintTx(server, { kind, keys, extendTo, signer, passphrase, dryRun }) {
+export async function sendFootprintTx(server, { kind, keys, extendTo, signer, passphrase, dryRun, canSpend = () => true, pollAttempts = 30 }) {
   try {
     const account = signer ? await server.getAccount(signer.publicKey()) : new Account(Keypair.random().publicKey(), "0");
     const data = new SorobanDataBuilder();
@@ -184,12 +196,16 @@ export async function sendFootprintTx(server, { kind, keys, extendTo, signer, pa
     const fee = Number(sim.minResourceFee);
     if (dryRun) return { ok: true, fee };
     const prepared = rpc.assembleTransaction(tx, sim).build();
+    if (!canSpend(Number(prepared.fee))) return { ok: false, aborted: true, fee: Number(prepared.fee), error: "fee cap reached: batch not sent" };
     prepared.sign(signer);
     const sent = await server.sendTransaction(prepared);
     if (sent.status !== "PENDING" && sent.status !== "DUPLICATE") {
       return { ok: false, hash: sent.hash, error: `send ${sent.status}${sent.errorResult ? `: ${sent.errorResult.result().switch().name}` : ""}` };
     }
-    const res = await server.pollTransaction(sent.hash, { attempts: 30 });
+    const res = await server.pollTransaction(sent.hash, { attempts: pollAttempts });
+    if (res.status === rpc.Api.GetTransactionStatus.NOT_FOUND) {
+      return { ok: false, unconfirmed: true, hash: sent.hash, fee: Number(prepared.fee), error: `unconfirmed, check ${sent.hash}` };
+    }
     const ok = res.status === rpc.Api.GetTransactionStatus.SUCCESS;
     return { ok, hash: sent.hash, fee: Number(prepared.fee), ...(ok ? {} : { error: `transaction ${res.status}` }) };
   } catch (err) {
