@@ -4,6 +4,7 @@ import { StatusTag } from "@/components/ui/status-tag";
 import { shortHash } from "@/components/vault/version-history";
 import { expertTxUrl } from "@/lib/stellar/config";
 import type { WriteReceipt } from "@/lib/stellar/contract-client";
+import { formatFeeXlm } from "@/lib/stellar/fee-preview";
 
 /*
  * The ship panel's card for the write it just made. A paid write the relay
@@ -40,6 +41,14 @@ function receiptLabel(receipt: Receipt): string {
   }
 }
 
+/** The fee actually charged (DOQ-67); a pending write has no charge to read yet. */
+function feeLine(receipt: Receipt): string {
+  const xlm = receipt.feeStroops == null ? null : `${formatFeeXlm(receipt.feeStroops)} XLM`;
+  if (receipt.sponsored) return xlm ? `fee: sponsored by Doqtri (${xlm})` : "fee: sponsored by Doqtri";
+  if (xlm) return `fee charged: ${xlm}`;
+  return receipt.pending ? "fee: once confirmed" : "fee charged: unavailable";
+}
+
 export function ReceiptCard({ receipt, onCopyHash }: { receipt: Receipt; onCopyHash: (hash: string) => void }) {
   const label = receiptLabel(receipt);
   return (
@@ -74,6 +83,9 @@ export function ReceiptCard({ receipt, onCopyHash }: { receipt: Receipt; onCopyH
         >
           <CopyIcon className="size-3" />
         </button>
+      </div>
+      <div className="text-muted-foreground font-mono" data-testid="receipt-fee">
+        {feeLine(receipt)}
       </div>
       {receipt.contentHash ? (
         <div className="text-muted-foreground truncate font-mono" title={receipt.contentHash}>

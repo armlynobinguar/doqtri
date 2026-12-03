@@ -40,6 +40,8 @@ export async function createChainUser(browser: Browser, label: string): Promise<
   const context = await browser.newContext({ baseURL: E2E_DOQTRI_ORIGIN, viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
   const passkey = await addVirtualPasskey(page);
+  // Every paid write first shows its fee step (DOQ-67); these flows always go on to sign.
+  await page.addLocatorHandler(page.getByTestId("fee-confirm"), (button) => button.click());
 
   await page.goto("/login");
   await expect(async () => {
