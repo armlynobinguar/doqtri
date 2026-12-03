@@ -9,7 +9,8 @@ import { buildStellarToml, ORG_GITHUB, SEP1_VERSION, type StellarTomlInput } fro
  * env combination, and the headers GET /.well-known/stellar.toml answers with.
  */
 
-const SIGNING_KEY = Keypair.random().publicKey();
+const SIGNING = Keypair.random();
+const SIGNING_KEY = SIGNING.publicKey();
 const REGISTRY = "CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ";
 const WEB_AUTH_CONTRACT = StrKey.encodeContract(Buffer.alloc(32, 1));
 const SIGNOFF = StrKey.encodeContract(Buffer.alloc(32, 2));
@@ -131,6 +132,8 @@ describe("GET /.well-known/stellar.toml", () => {
 
   it("answers parseable TOML as text/plain, open to every origin, cached briefly", async () => {
     vi.stubEnv("STELLAR_WEB_AUTH_SIGNING_KEY", `"${SIGNING_KEY}"\n`);
+    // Since DOQ-65 the SEP-10 endpoint is advertised only once it can sign challenges.
+    vi.stubEnv("STELLAR_WEB_AUTH_SIGNING_SECRET", SIGNING.secret());
     vi.stubEnv("STELLAR_WEB_AUTH_SEP10", "1");
     vi.stubEnv("STELLAR_WEB_AUTH_SEP45", "true");
     vi.stubEnv("STELLAR_WEB_AUTH_CONTRACT_ID", WEB_AUTH_CONTRACT);
@@ -156,5 +159,17 @@ describe("GET /.well-known/stellar.toml", () => {
     expect(doc.SIGNING_KEY).toBe(SIGNING_KEY);
     expect(doc).not.toHaveProperty("WEB_AUTH_ENDPOINT");
     expect(doc).not.toHaveProperty("WEB_AUTH_FOR_CONTRACTS_ENDPOINT");
+  });
+
+  it("leaves WEB_AUTH_ENDPOINT out while the signing secret is not the key's (DOQ-65)", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubEnv("STELLAR_WEB_AUTH_SIGNING_KEY", SIGNING_KEY);
+    vi.stubEnv("STELLAR_WEB_AUTH_SIGNING_SECRET", Keypair.random().secret());
+    vi.stubEnv("STELLAR_WEB_AUTH_SEP10", "1");
+    const { GET } = await import("@/app/.well-known/stellar.toml/route");
+    const doc = parse(await GET().text());
+    expect(doc.SIGNING_KEY).toBe(SIGNING_KEY);
+    expect(doc).not.toHaveProperty("WEB_AUTH_ENDPOINT");
+    vi.restoreAllMocks();
   });
 });

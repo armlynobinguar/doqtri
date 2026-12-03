@@ -32,7 +32,7 @@ Connect and disconnect are implemented in the app via
 | Behavior | Code |
 | --- | --- |
 | **Connect** — opens the wallet modal, returns the public key | `connectWallet()` in `doqtri/frontend/lib/wallet.ts` |
-| Session exchange — public key → Supabase session | `doqtri/frontend/app/api/auth/wallet/route.ts` |
+| Session exchange — proven wallet → Supabase session | `doqtri/frontend/lib/wallet-session-server.ts` (SEP-10 and SEP-53 routes, see 5.) |
 | Connect button + redirect to `/vault` | `doqtri/frontend/components/auth/login-form.tsx` |
 | **Disconnect** — kit disconnect + Supabase sign-out | `disconnectWallet()` in `lib/wallet.ts`, called from `components/vault/settings-dialog.tsx` |
 | Live address changes | `onWalletState()` (kit `STATE_UPDATED` event) |
@@ -76,3 +76,45 @@ A 2 XLM payment signed with Freighter on testnet:
 > failure state, hash link) is not implemented in `doqtri/frontend/` yet — the
 > transaction-feedback pattern described under **Web app** above lives in the
 > legacy `web/` frontend.
+
+### 5. Sign-in with SEP-10 (WP-4.8, DOQ-65)
+
+Wallet sign-in moves from a signed message (SEP-53) to
+[SEP-10](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0010.md) v3.4 for
+classic `G…` accounts. Passkey (`C…`) accounts follow with SEP-45 (DOQ-66).
+
+| Step | Endpoint | Shape |
+| --- | --- | --- |
+| 1. Challenge | `GET /api/auth/sep10?account=G…[&home_domain=…]` | `{ transaction, network_passphrase }`: a challenge signed by `STELLAR_WEB_AUTH_SIGNING_KEY`, home domain and `web_auth_domain` = the site's host, 15-minute time bounds |
+| 2. Sign | wallet `signTransaction` (Stellar Wallets Kit) | the same XDR with the account's signature; never submitted |
+| 3. Token | `POST /api/auth/sep10` `{ transaction }` (JSON or form) | `{ token }`: a JWT (`iss` = the endpoint, `sub` = the account, `iat`, `exp` 15 min, `jti`) |
+| 4. Session | `POST /api/auth/wallet/session` `{ token }` | `{ address, access_token, refresh_token }`: the same Supabase user the SEP-53 route opens for that address |
+
+- **Signatures.** An account that is not on the network yet must sign with its master key. An existing
+  account must reach its medium threshold with its own signers, read from Horizon (a threshold of 0
+  counts as 1; weight-0 signers do not count).
+- **Replay.** Each challenge (by transaction hash) and each token (by `jti`) is accepted once, through
+  `consume_web_auth_nonce()` (backend migration `20261203100000_web_auth_nonces.sql`). If that
+  cannot be recorded, or Horizon cannot be read, the endpoint answers 503 rather than let a sign-in through.
+- **Not supported.** `client_domain` is ignored, as SEP-10 allows; `memo` and muxed (`M…`) accounts
+  are refused; `C…` accounts get a 400 that points at SEP-45.
+- **The switch.** `/api/auth/sep10` answers 404 until `STELLAR_WEB_AUTH_SEP10=1`, and 503 while the
+  flag is on but `STELLAR_WEB_AUTH_SIGNING_SECRET` is missing or does not belong to
+  `STELLAR_WEB_AUTH_SIGNING_KEY`. In both cases stellar.toml leaves `WEB_AUTH_ENDPOINT` out and the app
+  signs in through SEP-53 as before. The SEP-53 routes (`/api/auth/wallet/challenge`, `/api/auth/wallet`)
+  stay for one release, then go.
+
+#### Wallet compatibility
+
+SEP-10 needs `signTransaction`, which every default Stellar Wallets Kit module has. SEP-53 needed
+`signMessage`, which Albedo and Rabet refuse, so SEP-10 lets those two sign in for the first time.
+
+| Wallet (kit module) | `signTransaction` | SEP-10 sign-in |
+| --- | --- | --- |
+| SDK keypair (unit tests: `lib/stellar/sep10.test.ts`, `app/api/auth/sep10/route.test.ts`) | yes | tested: master key, multisig threshold, every refusal |
+| Varial (formerly Freighter) | yes | not tested yet |
+| xBull | yes | not tested yet |
+| Albedo | yes | not tested yet (could not sign in through SEP-53) |
+| Rabet | yes | not tested yet (could not sign in through SEP-53) |
+| LOBSTR | yes; the kit ignores the requested network | not tested yet |
+| Hana, Klever, OneKey, Bitget, Fordefi, Cactus Link, D'CENT, Scopuly, MetaMask (Stellar snap), Ghostsig | yes | not tested yet |

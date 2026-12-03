@@ -70,6 +70,7 @@ prompts/      The two AI prompts, mirrored from lib/openai.ts
 20261110100000_documents_created_at.sql   # NOT yet applied (WP-4.7, DOQ-39): apply before deploying (loadVaultDocs selects created_at) and before any hackathon opens
 20261112100000_mindmap_shares.sql         # NOT yet applied (WP-4.7, DOQ-53): apply before deploying; until then a send goes without a mindmap link and /m/<token> is a 404
 20261112200000_mindmap_share_expiry.sql   # NOT yet applied (WP-4.7, DOQ-54): apply before deploying (the send route writes hackathon_slug, the status endpoint and webhook call its functions); then run the backfill (see the file's end)
+20261203100000_web_auth_nonces.sql        # NOT yet applied (WP-4.8, DOQ-65): apply before setting STELLAR_WEB_AUTH_SEP10=1; until then POST /api/auth/sep10 answers 503
 ```
 
 Files marked "NOT recorded" were added without updating this list, so whether they are
