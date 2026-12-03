@@ -10,6 +10,8 @@ import type { AuditSignoff } from "@/lib/stellar/signoff-audit";
  * the transaction.
  */
 
+// The reviewer's sign-off form refreshes the page through the app router, which isn't mounted here.
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.stubEnv("NEXT_PUBLIC_SIGNOFF_CONTRACT_ID", "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD");
 const { SignoffSection } = await import("./signoff-section");
 
@@ -39,6 +41,7 @@ describe("SignoffSection", () => {
           ],
         },
       ],
+      unreadVersions: [],
     });
     expect(html).toContain("Review sign-off");
     expect(html).toContain("named by");
@@ -52,11 +55,30 @@ describe("SignoffSection", () => {
     expect(html.match(/data-testid="signoff-tx"/g)).toHaveLength(2);
     // Signed out: the sign-off form is not there.
     expect(html).not.toContain("Sign off on version");
+    expect(html).not.toContain('data-testid="signoff-partial"');
+  });
+
+  it("says which versions couldn't be read and still shows the rest", () => {
+    const html = render({
+      reviewers: [],
+      versions: [
+        {
+          version: 3,
+          attestations: [
+            { version: 3, reviewer: REVIEWER, noteHash: "00".repeat(32), contentHash: null, ledger: 1, timestamp: 1_796_000_000, txHash: null },
+          ],
+        },
+      ],
+      unreadVersions: [2, 1],
+    });
+    expect(html).toContain('data-testid="signoff-partial"');
+    expect(html).toContain("Sign-offs on v2, v1 could not be read");
+    expect(html.match(/data-testid="attestation-row"/g)).toHaveLength(1);
   });
 
   it("says so when nobody was named or signed, and when the ledger couldn't be read", () => {
-    expect(render({ reviewers: [], versions: [] })).toContain("hasn&#x27;t named any reviewers");
-    expect(render({ reviewers: [], versions: [] })).toContain("No reviewer has signed off on a version yet.");
+    expect(render({ reviewers: [], versions: [], unreadVersions: [] })).toContain("hasn&#x27;t named any reviewers");
+    expect(render({ reviewers: [], versions: [], unreadVersions: [] })).toContain("No reviewer has signed off on a version yet.");
     expect(render(null)).toContain("Sign-offs could not be read from the ledger right now.");
   });
 });

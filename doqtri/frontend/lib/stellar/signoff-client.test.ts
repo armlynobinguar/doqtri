@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DoqtriError } from "@/lib/stellar/errors";
 import { sha256Hex } from "@/lib/stellar/hash";
-import { isStellarAddress, noteHash, signoffError, SIGNOFF_ERRORS, ZERO_HASH } from "./signoff-client";
+import { isStellarAddress, noteHash, signoffError, SIGNOFF_ERRORS, signoffVersionProblem, ZERO_HASH } from "./signoff-client";
 
 describe("sign-off errors", () => {
   // The simulation's HostError text, as the RPC returns it.
@@ -56,5 +56,13 @@ describe("reviewer address", () => {
     expect(isStellarAddress("CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD")).toBe(true);
     expect(isStellarAddress("GATIH76SLMO4USROC7KTUCNMBTBRSTGBVHCMNXLGEZRK4CKEFP5SLM2Y")).toBe(false);
     expect(isStellarAddress("someone@example.com")).toBe(false);
+  });
+});
+
+describe("sign-off version guard (a cached page)", () => {
+  it("signs only when the page's version is still the registry's current one", () => {
+    expect(signoffVersionProblem(2, 2)).toBeNull();
+    expect(signoffVersionProblem(2, 3)).toBe("A newer version (v3) was anchored; reload to sign off on it.");
+    expect(signoffVersionProblem(2, null)).toMatch(/couldn't be read/);
   });
 });

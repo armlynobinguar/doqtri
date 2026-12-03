@@ -75,6 +75,12 @@ export function SignoffSection({ docId, version, signoff }: { docId: string; ver
           )}
 
           <h3 className="eyebrow text-foreground/80">Attestations</h3>
+          {signoff.unreadVersions.length > 0 ? (
+            <p data-testid="signoff-partial" className="text-warning text-[13px]">
+              Sign-offs on {signoff.unreadVersions.map((v) => `v${v}`).join(", ")} could not be read from the ledger
+              just now, so some may be missing below.
+            </p>
+          ) : null}
           {signoff.versions.length === 0 ? (
             <p className="text-muted-foreground text-[14px]">No reviewer has signed off on a version yet.</p>
           ) : (

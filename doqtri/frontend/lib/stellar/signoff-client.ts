@@ -54,6 +54,16 @@ export async function noteHash(note: string): Promise<string> {
 
 export const ZERO_HASH = "0".repeat(64);
 
+/**
+ * Why a sign-off on `pageVersion` must not be sent, or null when it may: the
+ * audit page is cached, so the registry may have a newer version by now
+ * (`current`, null when it couldn't be read).
+ */
+export function signoffVersionProblem(pageVersion: number, current: number | null): string | null {
+  if (current === null) return "The note's current version couldn't be read from the ledger. Try again in a moment.";
+  return current === pageVersion ? null : `A newer version (v${current}) was anchored; reload to sign off on it.`;
+}
+
 export function isStellarAddress(address: string): boolean {
   return StrKey.isValidEd25519PublicKey(address) || StrKey.isValidContract(address);
 }

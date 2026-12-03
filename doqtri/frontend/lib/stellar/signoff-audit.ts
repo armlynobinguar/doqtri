@@ -33,6 +33,8 @@ export type AuditSignoff = {
   reviewers: AuditReviewer[];
   /** Newest version first; versions nobody signed off on are left out. */
   versions: { version: number; attestations: AuditAttestation[] }[];
+  /** Versions whose attestations couldn't be read just now, newest first; empty when all were. */
+  unreadVersions: number[];
 };
 
 /** Puts each indexed event's transaction on the record it wrote. */
@@ -59,8 +61,9 @@ export function withTxHashes(
 
 /**
  * Everything the page shows; only call it with SIGNOFF_CONTRACT_ID set.
- * Throws when the contract can't be read; an unreachable indexer (or no
- * service-role client) only drops the links.
+ * Throws when the reviewer list can't be read. A version whose attestations
+ * can't be read is left out and listed in `unreadVersions`; an unreachable
+ * indexer (or no service-role client) only drops the links.
  */
 export async function loadAuditSignoff(client: () => SupabaseClient, docId: string, current: number): Promise<AuditSignoff> {
   const contractId = SIGNOFF_CONTRACT_ID;
@@ -74,13 +77,15 @@ export async function loadAuditSignoff(client: () => SupabaseClient, docId: stri
   const versions = versionsToRead(current, indexedVersions);
   const [reviewers, perVersion] = await Promise.all([
     DoqtriSignoff.getReviewers(docId),
-    Promise.all(versions.map((v) => DoqtriSignoff.getAttestations(docId, v))),
+    Promise.allSettled(versions.map((v) => DoqtriSignoff.getAttestations(docId, v))),
   ]);
-  const linked = withTxHashes(reviewers, perVersion.flat(), events);
+  const read = perVersion.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
+  const linked = withTxHashes(reviewers, read, events);
   return {
     reviewers: linked.reviewers,
     versions: versions
       .map((version) => ({ version, attestations: linked.attestations.filter((a) => a.version === version) }))
       .filter((v) => v.attestations.length > 0),
+    unreadVersions: versions.filter((_, i) => perVersion[i].status === "rejected"),
   };
 }

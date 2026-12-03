@@ -29,14 +29,14 @@ const title = uniqueTitle("Signoff Note");
 const txs: Record<string, string> = {};
 
 test.beforeAll(async ({ browser }) => {
-  if (!SIGNOFF_CONTRACT_ID) throw new Error("NEXT_PUBLIC_SIGNOFF_CONTRACT_ID is not set: there is no sign-off contract to test.");
+  test.skip(!SIGNOFF_CONTRACT_ID, "NEXT_PUBLIC_SIGNOFF_CONTRACT_ID is not set: there is no sign-off contract to test.");
   await assertTestnet();
   A = await createChainUser(browser, "owner");
   B = await createChainUser(browser, "reviewer");
 });
 
 test.afterAll(async () => {
-  console.log(`[signoff.chain] note ${noteId} transactions: ${JSON.stringify(txs)}`);
+  if (noteId) console.log(`[signoff.chain] note ${noteId} transactions: ${JSON.stringify(txs)}`);
   await deleteChainUser(A);
   await deleteChainUser(B);
 });

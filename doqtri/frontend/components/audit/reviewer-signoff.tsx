@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Loader2Icon, StampIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,8 @@ import { setPasskeyWallet, type PasskeyWalletRef } from "@/lib/passkey-wallet";
 import { connectWallet, getWalletAddress, shortenAddress } from "@/lib/wallet";
 import { DoqtriError } from "@/lib/stellar/errors";
 import { isFeeDeclined } from "@/lib/stellar/fee-preview";
-import { DoqtriSignoff, noteHash } from "@/lib/stellar/signoff-client";
+import { DoqtriRegistry } from "@/lib/stellar/contract-client";
+import { DoqtriSignoff, noteHash, signoffVersionProblem } from "@/lib/stellar/signoff-client";
 
 /*
  * "Sign off on version N" on the public audit page (WP-4.8, DOQ-62). The
@@ -76,6 +78,7 @@ export function ReviewerSignoff({
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
+  const router = useRouter();
 
   useEffect(() => {
     let cancelled = false;
@@ -112,6 +115,13 @@ export function ReviewerSignoff({
             `You're signed in as ${shortenAddress(signer.address)}, but your wallet is on ${shortenAddress(connected)}. Switch accounts in your wallet.`,
           );
         }
+      }
+      // The page is cached for 30 s: never sign off on a version that is no longer current.
+      const problem = signoffVersionProblem(version, (await DoqtriRegistry.getDocument(docId))?.version ?? null);
+      if (problem) {
+        toast.error(problem);
+        router.refresh();
+        return;
       }
       const hash = await noteHash(note);
       const result = await DoqtriSignoff.attest(signer.address, docId, version, hash);
