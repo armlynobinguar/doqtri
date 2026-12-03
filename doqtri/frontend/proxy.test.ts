@@ -174,4 +174,9 @@ describe("a signed-out visitor at a vault page (WP-1.7, DOQ-69)", () => {
   it("is sent from /vault to plain sign-in", async () => {
     expect(getRedirectUrl(await visit("/vault"))).toBe(`${ORIGIN}/login`);
   });
+
+  // Only /vault and the paths under it: not every path that starts with the word.
+  it("still goes to the landing from a path that only starts with /vault", async () => {
+    expect(getRedirectUrl(await visit("/vaulted"))).toBe(`${ORIGIN}/`);
+  });
 });
