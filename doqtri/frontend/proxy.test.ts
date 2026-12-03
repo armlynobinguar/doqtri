@@ -154,3 +154,13 @@ describe("the SEP-1 stellar.toml (WP-4.8, DOQ-60)", () => {
     expect(unstable_doesMiddlewareMatch({ config, url: "/.well-known/../vault" })).toBe(true);
   });
 });
+
+describe("a signed-out visitor at a vault page (WP-1.7, DOQ-69)", () => {
+  beforeEach(() => {
+    state.user = null;
+  });
+
+  it("is sent from /vault/templates to sign in, then back", async () => {
+    expect(getRedirectUrl(await visit("/vault/templates"))).toBe(`${ORIGIN}/login?next=%2Fvault%2Ftemplates`);
+  });
+});
