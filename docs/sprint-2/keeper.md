@@ -29,10 +29,11 @@ node bin/doqtri-keeper.mjs --help
 | Threshold | `--threshold-days <n>` | | 30 |
 | Extend to | `--extend-to-days <n>` | | 90, the contract's own `TTL_EXTEND` |
 | Batch size | `--batch-size <n>` | | 20 entries per transaction |
+| Fee cap | `--max-fee-xlm <n>` | | 25 XLM per run |
 
-The public network is refused unless `--allow-mainnet` is passed. Mainnet is out of scope for WP-4.8.
+The public network is refused unless `--allow-mainnet` is passed. Mainnet is out of scope for WP-4.8. The keeper also asks the RPC which network it serves, and stops if that isn't the passphrase it was given.
 
-Keep the operator secret in the environment or in a file outside the repo, readable only by you (`chmod 600`). The keeper never prints it.
+Keep the operator secret in a file outside the repo, readable only by you (`chmod 600 ~/.keeper-secret`, then `--secret-file ~/.keeper-secret`), or in `KEEPER_SECRET`. The keeper never prints it. Error messages are one line, and any URL in them is cut to its origin, so an RPC key in a URL path or query never appears.
 
 ## Commands
 
@@ -50,11 +51,24 @@ doqtri-keeper restore [--dry-run]
 
   It also prints coverage: how many documents it found, and how many of the node records those documents count it holds keys for.
 - **extend** selects only `expiring` entries; everything above the threshold is skipped and costs nothing. It sends them in batches of `ExtendFootprintTTL` transactions, with the entries in the read-only footprint. Each transaction is simulated, assembled with the simulated resources and fee, signed by the operator, submitted, and polled until it lands. `--extend-to-days` must be above `--threshold-days`, so an entry it extends isn't selected again on the next run.
-- **restore** selects `archived` persistent entries, including the instance and code, and sends batches of `RestoreFootprint` transactions with the entries in the read-write footprint, built the same way as extend. Archived temporary entries are listed as cannot restore. A restored entry gets the network's minimum persistent TTL, about 7 days on testnet, so run `extend` after it.
+- **restore** selects `archived` persistent entries, including the instance and code, and sends batches of `RestoreFootprint` transactions with the entries in the read-write footprint, built the same way as extend. Archived temporary entries are listed as cannot restore, and so are missing entries, with the reason "not served by RPC". A restored entry gets the network's minimum persistent TTL, about 7 days on testnet, so run `extend` after it.
 - **`--dry-run`** works on extend and restore. It builds and simulates every batch, then prints the plan and the estimated resource fee. It doesn't sign or submit anything and needs no key.
-- **`--json <path>`** writes the full report: counts (inspected, live/expiring/archived/missing, extended or restored, planned, skipped, unrestorable, failed), the fee total, every transaction hash, the failures with their errors, and every row. The process exits 1 if any batch failed.
+- **`--json <path>`** writes the full report: counts (inspected, live/expiring/archived/missing, extended or restored, planned, skipped, unrestorable, failed), the fee total, every transaction hash, the failures with their errors, and every row. If the run stops on an error, the report is still written with everything known up to that point, plus the error.
 
-A batch that fails simulation or submission is reported, and the other batches still run. If simulation fails on resource limits, lower `--batch-size`. The batch that holds the WASM code entry is the largest.
+Batches and fees:
+
+- A batch that fails simulation or submission is reported, and the other batches still run. If simulation fails on resource limits, lower `--batch-size`. The batch that holds the WASM code entry is the largest.
+- **Fee cap.** Before each batch is sent, its fee is added to the run's total. If the total would pass `--max-fee-xlm` (default 25), the keeper stops unsent and exits 1. A dry run warns when a real run would hit the cap. Extending the whole testnet registry costs about 55 XLM today, so a full run needs `--max-fee-xlm 60`.
+- **Unconfirmed.** A transaction that is still not in a ledger after about 30 polls is reported as `unconfirmed, check <hash>`, not as failed. The keeper stops there; look the hash up before running again.
+
+Exit codes:
+
+| Code | Meaning |
+|---|---|
+| 0 | done |
+| 1 | a batch failed, was unconfirmed or hit the fee cap, or the run hit an error (RPC or stellar.expert unreachable; the stellar.expert case suggests `--no-expert`) |
+| 2 | usage or configuration error: bad flags, no secret, the public network without `--allow-mainnet`, or the RPC serving another network |
+| 3 | `extend` found archived entries. The expiring ones are still extended; run `restore` for the rest |
 
 ## Storage covered
 
@@ -62,10 +76,10 @@ A batch that fails simulation or submission is reported, and the other batches s
 |---|---|---|
 | Contract instance, which holds `Admin` and `Revoker` | instance (one ledger entry) | always included |
 | Contract code (WASM) | code entry | read from the instance's executable |
-| `Doc(doc_id)` | persistent | stellar.expert listing, `doqtri` events, `--keys` |
+| `Doc(doc_id)` | persistent | stellar.expert listing, `doqtri` events, `doqtri_ws` `assign`/`unassign` events, `--keys` |
 | `Node(doc_id, node_id)` | persistent | stellar.expert listing, `--keys` |
 | `DocWorkspace(doc_id)` | persistent | stellar.expert listing, plus a probe for every known document |
-| `Workspace(workspace_id)` | persistent | stellar.expert listing, `doqtri_ws` events, followed from each `DocWorkspace` value |
+| `Workspace(workspace_id)` | persistent | stellar.expert listing, `doqtri_ws` events (including `assign`/`unassign`), followed from each `DocWorkspace` value |
 
 Keys are built exactly as the contract stores them. A `#[contracttype]` enum variant is `ScVec[Symbol(variant), String fields...]`, and the unit tests check this against keys listed on chain.
 
@@ -74,7 +88,7 @@ Keys are built exactly as the contract stores them. A `#[contracttype]` enum var
 Soroban has no "list all keys" call, so the keeper combines three sources and then reads every key over RPC:
 
 1. **stellar.expert's storage listing** (`/explorer/testnet/contract-data/<contract>`). This is the only complete index. It lists every Doc, Node, Workspace and DocWorkspace key, so it is the main source. It's the same listing `doqtri/frontend/scripts/migrate-registry.mjs` used for the migration. stellar.expert is third-party: only the keys come from it, and every TTL is read from Stellar RPC. Turn it off with `--no-expert`.
-2. **Registry events over RPC.** Every `("doqtri", register|update|node[, signer])` event's value is a doc id, and `doqtri_ws` membership events start with the workspace id. RPC keeps only about 7 days of events on testnet, so this source catches recent documents only. Turn it off with `--no-events`.
+2. **Registry events over RPC.** Every `("doqtri", register|update|node[, signer])` event's value is a doc id. `doqtri_ws` `assign` and `unassign` carry `(doc_id, workspace_id, …)`, so they give both a document and a workspace. The other `doqtri_ws` events (`ws_create`, `admin_add`, `edit_rm`, `ws_xfer` and so on) start with the workspace id. RPC keeps only about 7 days of events on testnet, so this source catches recent documents only. Turn it off with `--no-events`.
 3. **`--keys <file|->`**, one key per line, `-` for stdin:
 
    ```
@@ -130,8 +144,8 @@ node -e 'import("./src/keys.mjs").then(k => console.log(k.registry.node(k.REGIST
 
 - **Temporary entries can't be restored.** Once archived they are deleted. The registry has none today; the keeper reports any it meets as cannot restore.
 - **Event retention is about 7 days on testnet**, so events alone miss older documents. Full coverage relies on the stellar.expert listing or a `--keys` export.
-- **Someone has to pay the fees.** Rent scales with entry size and with how many ledgers are added. On testnet, on 2026-12-03, the dry run below put extending all 1,098 entries to 90 days (19 to 45 days added each) at **55.1 XLM**. The batch with the WASM code entry was 17 XLM of that. Mainnet costs would differ, and mainnet is out of scope.
-- An entry that is `missing` was never written, was deleted, or is no longer served by the RPC. The keeper doesn't guess which; `restore --dry-run` shows what the network will restore.
+- **Someone has to pay the fees.** Rent scales with entry size and with how many ledgers are added. On testnet, on 2026-12-03, the dry run below put extending all 1,098 entries to 90 days (19 to 45 days added each) at **55.1 XLM**. The batch with the WASM code entry was 17 XLM of that, so a full run needs `--max-fee-xlm 60`. Mainnet costs would differ, and mainnet is out of scope.
+- An entry that is `missing` was never written, was deleted, or is no longer served by the RPC. The keeper doesn't guess which. `restore` lists these entries as unrestorable ("not served by RPC") instead of sending them.
 - Extend can only raise a TTL. The network caps it at the maximum entry TTL, so a very large `--extend-to-days` fails simulation.
 
 ## Live testnet run (2026-12-03)
