@@ -41,6 +41,8 @@ export async function createChainUser(browser: Browser, label: string): Promise<
   const page = await context.newPage();
   const passkey = await addVirtualPasskey(page);
   // Every paid write first shows its fee step (DOQ-67); these flows always go on to sign.
+  // Caveat: the handler also clicks through a fee dialog that shows up unprompted,
+  // so these specs can't catch one; the dedicated fee e2e checks must not use it.
   await page.addLocatorHandler(page.getByTestId("fee-confirm"), (button) => button.click());
 
   await page.goto("/login");
