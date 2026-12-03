@@ -69,3 +69,14 @@ describe("ReceiptCard", () => {
     ]);
   });
 });
+
+describe("ReceiptCard for sign-off writes (DOQ-62)", () => {
+  it("labels reviewer changes and a sign-off, with its version and note hash", () => {
+    expect(render({ txHash, kind: "reviewer-add", feeStroops: BigInt(10_000) })).toContain("Reviewer added");
+    expect(render({ txHash, kind: "reviewer-remove", feeStroops: BigInt(10_000) })).toContain("Reviewer removed");
+    const html = render({ txHash, kind: "signoff", version: 3, noteHash: "cd".repeat(32), feeStroops: BigInt(10_000) });
+    expect(html).toContain("Signed off");
+    expect(html).toContain("v3");
+    expect(html).toContain("note sha256 cdcdcd…cdcdcd");
+  });
+});

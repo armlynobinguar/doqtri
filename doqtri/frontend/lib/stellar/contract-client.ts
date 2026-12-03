@@ -159,7 +159,7 @@ function writeClient(publicKey: string) {
 }
 
 /** The simulation's error text, which names the contract error code. */
-function simulationError(tx: unknown): string | undefined {
+export function simulationError(tx: unknown): string | undefined {
   const error = (tx as { simulation?: { error?: unknown } }).simulation?.error;
   return typeof error === "string" ? error : undefined;
 }
@@ -220,7 +220,7 @@ function unwrapResult<T>(
  * the funding message rather than a confusing simulation error. Smart wallets
  * pay through the relay, so there is nothing to read.
  */
-async function buildChecked<T>(
+export async function buildChecked<T>(
   source: string,
   build: () => Promise<contract.AssembledTransaction<T>>,
 ): Promise<{ tx: contract.AssembledTransaction<T>; balance: AccountBalance | null }> {
@@ -237,7 +237,7 @@ async function buildChecked<T>(
  * and before the wallet is asked to sign anything, against the balance read
  * while building.
  */
-function preflight(balance: AccountBalance | null, tx: { built?: { fee: string } }): void {
+export function preflight(balance: AccountBalance | null, tx: { built?: { fee: string } }): void {
   if (balance) assertBalanceCovers(balance, Number(tx.built?.fee ?? 0));
 }
 
@@ -282,8 +282,8 @@ async function signSendAndConfirm<T>(tx: contract.AssembledTransaction<T>, hasVe
   return { txHash: sent.hash, version: versionOf(result), feeStroops };
 }
 
-/** Signs and submits with whichever signer `source` is; returns the receipt. */
-async function send<T>(
+/** Signs and submits with whichever signer `source` is; returns the receipt. Also DoqtriSignoff's writes (signoff-client.ts). */
+export async function send<T>(
   source: string,
   tx: contract.AssembledTransaction<T>,
   hasVersion: boolean,

@@ -310,24 +310,52 @@ function workspaceIdOf(value: xdr.ScVal | undefined): string | null {
  * write.
  */
 export function validateRegistryWrite(
-  { func, auth }: RelaySubmission,
+  submission: RelaySubmission,
   expected: { registry: string; wallet: string },
 ): RegistryWrite {
+  return validateDirectWrite(submission, registryTarget(expected.registry), expected.wallet);
+}
+
+/**
+ * The contract a relayed call may target, how the refusals name it, and the
+ * check for its write functions and their arguments.
+ */
+type CallTarget<T> = {
+  address: string;
+  /** "registry" in "Only registry calls are accepted here". */
+  kind: string;
+  /** "the Doqtri registry" in "Only the Doqtri registry can be called". */
+  name: string;
+  validateCall: (fnName: string, args: xdr.ScVal[], wallet: string) => T;
+};
+
+const registryTarget = (address: string): CallTarget<RegistryWrite> => ({
+  address,
+  kind: "registry",
+  name: "the Doqtri registry",
+  validateCall: validateRegistryCall,
+});
+
+/**
+ * One invocation of `target`, passing its call check, with one auth entry
+ * from `wallet` authorizing exactly that invocation and nothing nested.
+ */
+function validateDirectWrite<T>({ func, auth }: RelaySubmission, target: CallTarget<T>, wallet: string): T {
   if (func.switch().name !== "hostFunctionTypeInvokeContract") {
-    throw new RelayRejection("Only registry calls are accepted here");
+    throw new RelayRejection(`Only ${target.kind} calls are accepted here`);
   }
   const invoke = func.invokeContract();
-  if (Address.fromScAddress(invoke.contractAddress()).toString() !== expected.registry) {
-    throw new RelayRejection("Only the Doqtri registry can be called");
+  if (Address.fromScAddress(invoke.contractAddress()).toString() !== target.address) {
+    throw new RelayRejection(`Only ${target.name} can be called`);
   }
-  const write = validateRegistryCall(invoke.functionName().toString(), invoke.args(), expected.wallet);
+  const write = target.validateCall(invoke.functionName().toString(), invoke.args(), wallet);
 
   if (auth.length !== 1) {
-    throw new RelayRejection("A registry write must carry exactly one auth entry");
+    throw new RelayRejection(`A ${target.kind} write must carry exactly one auth entry`);
   }
   const root = auth[0].rootInvocation();
   if (
-    credentialAddress(auth[0]) !== expected.wallet ||
+    credentialAddress(auth[0]) !== wallet ||
     root.subInvocations().length !== 0 ||
     root.function().switch().name !== "sorobanAuthorizedFunctionTypeContractFn" ||
     !root.function().contractFn().toXDR().equals(invoke.toXDR())
@@ -703,11 +731,22 @@ function sameScVals(a: xdr.ScVal[], b: xdr.ScVal[]): boolean {
  * sends is dropped; the server signs its own for the fee it sets.
  */
 export function validateForwardedWrite(
-  { func, auth }: RelaySubmission,
+  submission: RelaySubmission,
   expected: { forwarder: string; xlm: string; registry: string; wallet: string; relayer: string; maxFeeCap: bigint },
 ): ForwardedWrite {
+  return validateForwardedCall(submission, registryTarget(expected.registry), expected);
+}
+
+type ForwardExpectations = { forwarder: string; xlm: string; wallet: string; relayer: string; maxFeeCap: bigint };
+
+/** A `forward` of one call on `target` (see validateForwardedWrite), with nothing nested in that call. */
+function validateForwardedCall<T>(
+  { func, auth }: RelaySubmission,
+  target: CallTarget<T>,
+  expected: ForwardExpectations,
+): T & { maxFee: bigint; expirationLedger: number } {
   if (func.switch().name !== "hostFunctionTypeInvokeContract") {
-    throw new RelayRejection("Only forwarded registry calls are accepted here");
+    throw new RelayRejection(`Only forwarded ${target.kind} calls are accepted here`);
   }
   const invoke = func.invokeContract();
   if (
@@ -718,7 +757,7 @@ export function validateForwardedWrite(
   }
   const a = invoke.args();
   if (a.length !== 9) throw new RelayRejection("forward has an invalid argument shape");
-  const [feeToken, feeAmount, maxFee, expiration, target, targetFn, targetArgs, user, relayer] = a;
+  const [feeToken, feeAmount, maxFee, expiration, targetAddr, targetFn, targetArgs, user, relayer] = a;
 
   if (addressOf(feeToken) !== expected.xlm) throw new RelayRejection("Fees must be paid in XLM");
   if (feeAmount.switch().name !== "scvI128" || maxFee.switch().name !== "scvI128") {
@@ -729,12 +768,12 @@ export function validateForwardedWrite(
     throw new RelayRejection("The maximum fee is outside the allowed range");
   }
   if (expiration.switch().name !== "scvU32") throw new RelayRejection("The fee approval has no valid expiry");
-  if (addressOf(target) !== expected.registry) throw new RelayRejection("Only the Doqtri registry can be called");
+  if (addressOf(targetAddr) !== target.address) throw new RelayRejection(`Only ${target.name} can be called`);
   if (targetFn.switch().name !== "scvSymbol" || targetArgs.switch().name !== "scvVec") {
     throw new RelayRejection("The forwarded call has an invalid shape");
   }
   const inner = targetArgs.vec() ?? [];
-  const write = validateRegistryCall(targetFn.sym().toString(), inner, expected.wallet);
+  const write = target.validateCall(targetFn.sym().toString(), inner, expected.wallet);
   if (addressOf(user) !== expected.wallet) throw new RelayRejection("Only your own wallet can pay for this");
   if (addressOf(relayer) !== expected.relayer) throw new RelayRejection("The fee must go to Doqtri's relayer");
 
@@ -748,14 +787,14 @@ export function validateForwardedWrite(
   const fnOf = (inv: xdr.SorobanAuthorizedInvocation) =>
     inv.function().switch().name === "sorobanAuthorizedFunctionTypeContractFn" ? inv.function().contractFn() : null;
   const approve = subs.map(fnOf).find((f) => f && Address.fromScAddress(f.contractAddress()).toString() === expected.xlm);
-  const call = subs.map(fnOf).find((f) => f && Address.fromScAddress(f.contractAddress()).toString() === expected.registry);
+  const call = subs.map(fnOf).find((f) => f && Address.fromScAddress(f.contractAddress()).toString() === target.address);
   const walletAddr = Address.fromString(expected.wallet).toScVal();
   const forwarderAddr = Address.fromString(expected.forwarder).toScVal();
   if (
     rootFn.switch().name !== "sorobanAuthorizedFunctionTypeContractFn" ||
     Address.fromScAddress(rootFn.contractFn().contractAddress()).toString() !== expected.forwarder ||
     rootFn.contractFn().functionName().toString() !== "forward" ||
-    !sameScVals(rootFn.contractFn().args(), [feeToken, maxFee, expiration, target, targetFn, targetArgs]) ||
+    !sameScVals(rootFn.contractFn().args(), [feeToken, maxFee, expiration, targetAddr, targetFn, targetArgs]) ||
     subs.length !== 2 ||
     subs.some((s) => s.subInvocations().length !== 0) ||
     !approve ||
@@ -1021,4 +1060,90 @@ export function validateForwardedMarketWrite(
   }
 
   return { call, maxFee: max, expirationLedger: expiration.u32() };
+}
+
+// ---------------------------------------------------------------------------
+// DoqtriSignoff (WP-4.8, DOQ-62). The relay pays for exactly three of its
+// calls: naming and removing a reviewer, and a reviewer's attestation. Its
+// getters need no transaction, and it has no other writes; everything else
+// on it is refused, like any other contract.
+
+export const SIGNOFF_FUNCTIONS = ["add_reviewer", "remove_reviewer", "attest"] as const;
+export type SignoffFunction = (typeof SIGNOFF_FUNCTIONS)[number];
+
+export type SignoffWrite = { fn: SignoffFunction; docId: string; reviewer: string; version?: number };
+
+/**
+ * One of the three sign-off writes with the argument shapes the contract
+ * declares. `attest` must name `wallet` as the reviewer; the reviewer
+ * changes name nobody who signs (the contract makes the registry's owner of
+ * the note sign them), so their single auth entry from `wallet` is the
+ * signer.
+ */
+export function validateSignoffCall(fnName: string, args: xdr.ScVal[], wallet: string): SignoffWrite {
+  const fn = fnName as SignoffFunction;
+  if (!SIGNOFF_FUNCTIONS.includes(fn)) {
+    throw new RelayRejection("That sign-off function is not allowed");
+  }
+  const bad = () => new RelayRejection(`${fn} has an invalid argument shape`);
+  if (fn === "attest") {
+    const reviewer = addressOf(args[2]);
+    if (args.length !== 4 || !isString(args[0]) || args[1]?.switch().name !== "scvU32" || !reviewer || !isHash(args[3])) {
+      throw bad();
+    }
+    if (reviewer !== wallet) throw new RelayRejection("attest must name your wallet as the reviewer");
+    return { fn, docId: args[0].str().toString(), reviewer, version: args[1].u32() };
+  }
+  const reviewer = addressOf(args[1]);
+  if (args.length !== 2 || !isString(args[0]) || !reviewer) throw bad();
+  return { fn, docId: args[0].str().toString(), reviewer };
+}
+
+const signoffTarget = (address: string): CallTarget<SignoffWrite> => ({
+  address,
+  kind: "sign-off",
+  name: "Doqtri's sign-off contract",
+  validateCall: validateSignoffCall,
+});
+
+/** A sign-off write signed by the caller's own wallet and sponsored by the relay (no FeeForwarder). */
+export function validateSignoffWrite(
+  submission: RelaySubmission,
+  expected: { signoff: string; wallet: string },
+): SignoffWrite {
+  return validateDirectWrite(submission, signoffTarget(expected.signoff), expected.wallet);
+}
+
+/** A sign-off write wrapped in the FeeForwarder, which the wallet pays for (same rules as validateForwardedWrite). */
+export function validateForwardedSignoffWrite(
+  submission: RelaySubmission,
+  expected: ForwardExpectations & { signoff: string },
+): SignoffWrite & { maxFee: bigint; expirationLedger: number } {
+  return validateForwardedCall(submission, signoffTarget(expected.signoff), expected);
+}
+
+/**
+ * The relay pays for sign-off writes on Doqtri's own notes only. A reviewer
+ * change needs a member of the note's workspace who may sign changes to it
+ * (an editor or above; in a personal workspace its owner); the contract then
+ * insists on the registry's owner of the note. An attestation needs only
+ * that the note is Doqtri's: reviewers are often outside the workspace, and
+ * the contract checks they are on the list.
+ *
+ * Throws RelayRejection when refused.
+ */
+export async function authorizeSignoffWrite(
+  write: SignoffWrite,
+  userId: string,
+  access: Pick<RegistryAccess, "documentWorkspace" | "memberRole">,
+): Promise<void> {
+  const note = await access.documentWorkspace(write.docId);
+  if (!note) throw new RelayRejection("That note isn't on Doqtri.");
+  if (write.fn === "attest") return;
+  const role = await access.memberRole(note.workspaceId, userId);
+  if (!role) throw new RelayRejection(NOT_IN_VAULT);
+  if (note.personal && role !== "owner") {
+    throw new RelayRejection("Only the owner of a personal workspace can sign changes to its notes.");
+  }
+  if (!roleAtLeast(role, "editor")) throw new RelayRejection("Viewers can read this note but not sign changes to it.");
 }

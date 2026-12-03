@@ -38,7 +38,8 @@ import { NODE_STATUSES, type NodeStatus } from "@/lib/stellar/types";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useWallet } from "@/components/vault/wallet-provider";
 import { NodeLinks } from "@/components/vault/node-links";
-import { IS_MAINNET, MARKET_CONTRACT_ID } from "@/lib/stellar/config";
+import { IS_MAINNET, MARKET_CONTRACT_ID, SIGNOFF_CONTRACT_ID } from "@/lib/stellar/config";
+import { ReviewersPanel } from "@/components/vault/reviewers-panel";
 import { PublishTemplateDialog } from "@/components/vault/publish-template-dialog";
 import { hasVersionHistory, pendingVersions, VersionHistory, type VersionList } from "@/components/vault/version-history";
 import { announceWrite, ReceiptCard, type Receipt } from "@/components/vault/receipt-card";
@@ -946,6 +947,10 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
             Sync node status
           </Button>
         </>
+      ) : null}
+
+      {SIGNOFF_CONTRACT_ID && chainVersion != null ? (
+        <ReviewersPanel key={`reviewers-${docId}`} docId={docId} owner={chainDoc?.owner} />
       ) : null}
 
       <NodeLinks
