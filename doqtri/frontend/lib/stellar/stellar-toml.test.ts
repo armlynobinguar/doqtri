@@ -44,7 +44,7 @@ describe("buildStellarToml", () => {
         ORG_NAME: "Doqtri",
         ORG_URL: "https://staging.doqtri.test",
         ORG_DESCRIPTION: expect.any(String),
-        ORG_GITHUB,
+        ORG_GITHUB: "armlynobinguar",
       },
     });
     // The contracts are comments: listed for people, no keys SEP-1 does not define.
@@ -103,11 +103,24 @@ describe("buildStellarToml", () => {
     expect(doc.VERSION).toBe(SEP1_VERSION);
   });
 
-  it("reduces the site URL to its origin and ignores one that is not http(s)", () => {
+  it("reduces the site URL to its origin and ignores one that is not a URL", () => {
     const docs = (siteUrl: string) => parsed({ siteUrl }).DOCUMENTATION as Record<string, unknown>;
     expect(docs('https://doqtri.test/x?"y"').ORG_URL).toBe("https://doqtri.test");
     expect(docs("javascript:alert(1)")).not.toHaveProperty("ORG_URL");
     expect(docs("not a url")).not.toHaveProperty("ORG_URL");
+  });
+
+  it("publishes ORG_URL and the endpoints over https only, plain http just for local dev", () => {
+    const all = { signingKey: SIGNING_KEY, sep10: true, sep45: true, webAuthContractId: WEB_AUTH_CONTRACT };
+    const plain = parsed({ ...all, siteUrl: "http://staging.doqtri.test" });
+    expect(plain).not.toHaveProperty("WEB_AUTH_ENDPOINT");
+    expect(plain).not.toHaveProperty("WEB_AUTH_FOR_CONTRACTS_ENDPOINT");
+    expect(plain.DOCUMENTATION).not.toHaveProperty("ORG_URL");
+    // The rest of the file is unaffected.
+    expect(plain.SIGNING_KEY).toBe(SIGNING_KEY);
+    for (const siteUrl of ["http://localhost:3000", "http://127.0.0.1:3000"]) {
+      expect(parsed({ ...all, siteUrl }).WEB_AUTH_ENDPOINT).toBe(`${siteUrl}/api/auth/sep10`);
+    }
   });
 });
 

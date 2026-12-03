@@ -142,7 +142,15 @@ describe("the SEP-1 stellar.toml (WP-4.8, DOQ-60)", () => {
     expect(unstable_doesMiddlewareMatch({ config, url: "/.well-known/stellar.toml" })).toBe(false);
   });
 
-  it("while a page that merely looks like it still is", () => {
-    expect(unstable_doesMiddlewareMatch({ config, url: "/vault/.well-known" })).toBe(true);
+  // The matcher excludes ".well-known/" with its slash: the bare folder has no
+  // route, so it stays proxied (and a signed-out visitor goes to the landing).
+  it("still runs on /.well-known itself, without the slash", () => {
+    expect(unstable_doesMiddlewareMatch({ config, url: "/.well-known" })).toBe(true);
+  });
+
+  // The path is normalised before the matcher sees it, so "../" cannot use the
+  // exclusion to reach a signed-in page without the proxy.
+  it("still runs on a path that only starts with /.well-known/ before normalising", () => {
+    expect(unstable_doesMiddlewareMatch({ config, url: "/.well-known/../vault" })).toBe(true);
   });
 });

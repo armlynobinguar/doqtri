@@ -16,7 +16,8 @@ export const SEP1_VERSION = "2.7.0";
 
 export const ORG_NAME = "Doqtri";
 export const ORG_DESCRIPTION = "Markdown notes and mindmaps anchored on Stellar.";
-export const ORG_GITHUB = "armlynobinguar/doqtri";
+/** SEP-1's ORG_GITHUB is the organization's account, not a repository. */
+export const ORG_GITHUB = "armlynobinguar";
 
 export const SEP10_PATH = "/api/auth/sep10";
 export const SEP45_PATH = "/api/auth/sep45";
@@ -43,10 +44,12 @@ function str(value: string): string {
   return JSON.stringify(value).replace(/\x7f/g, "\\u007f");
 }
 
+/** SEP-1 wants https for ORG_URL and the endpoints; plain http only for local dev. */
 function origin(siteUrl: string): string | null {
   try {
     const url = new URL(siteUrl);
-    return url.protocol === "https:" || url.protocol === "http:" ? url.origin : null;
+    const local = url.hostname === "localhost" || url.hostname === "127.0.0.1";
+    return url.protocol === "https:" || (url.protocol === "http:" && local) ? url.origin : null;
   } catch {
     return null;
   }
