@@ -193,6 +193,21 @@ published templates and what they earned). Admins review copy reports at
 `/admin/reports`. Deploying to another network: `market/deploy.sh` (see the
 plan's phase 4 runbook).
 
+### Reviewer sign-off (testnet)
+
+`DoqtriSignoff` (`signoff/`) records reviewer attestations on anchored documents. Each deployment
+is bound to one registry and has no admin or upgrade. Full record:
+[signoff/DEPLOYMENTS.md](./signoff/DEPLOYMENTS.md).
+
+| Field | Value |
+| --- | --- |
+| **Contract ID** | [`CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD`](https://stellar.expert/explorer/testnet/contract/CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD) |
+| **Bound registry** | `CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ` |
+| **Deployed** | 2026-12-03 |
+
+In the app, with `NEXT_PUBLIC_SIGNOFF_CONTRACT_ID` set: **Request review** on anchored notes,
+sign-offs on the audit page, and its calls in the public stats at `/api/stats`.
+
 ### Stellar Mainnet
 
 | Field | Value |

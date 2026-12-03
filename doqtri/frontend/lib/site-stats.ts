@@ -6,6 +6,7 @@ import {
   LEGACY_CONTRACT_IDS,
   MARKET_CONTRACT_ID,
   RPC_URL,
+  SIGNOFF_CONTRACT_ID,
   expertApiContractUrl,
   expertContractUrl,
 } from "@/lib/stellar/config";
@@ -33,12 +34,16 @@ export type SiteStats = {
  */
 export type FeeSample = { avgXlm: number; sample: number; measuredAt: string; source: "contracts" | "relay" };
 
-/** Every contract Doqtri writes to on this network, current registry first. */
+/**
+ * Every contract Doqtri writes to on this network, current registry first.
+ * DoqtriSignoff (WP-4.8) comes last, and only where it is deployed.
+ */
 export function statsContracts(): { id: string; label: string }[] {
   return [
     { id: CONTRACT_ID, label: "DoqtriRegistry" },
     ...LEGACY_CONTRACT_IDS.map((id) => ({ id, label: "DoqtriRegistry v1" })),
     ...(MARKET_CONTRACT_ID ? [{ id: MARKET_CONTRACT_ID, label: "TemplateMarket" }] : []),
+    ...(SIGNOFF_CONTRACT_ID ? [{ id: SIGNOFF_CONTRACT_ID, label: "DoqtriSignoff" }] : []),
   ];
 }
 
