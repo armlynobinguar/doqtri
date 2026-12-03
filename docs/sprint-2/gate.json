@@ -1,0 +1,100 @@
+{
+  "result": "PASS",
+  "checkedAt": "2026-12-03T02:46:36.893Z",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "contractId": "CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ",
+  "wasmHash": "ac258c879ef2220de79f8429e0cbc0beea5741215b2f64ca7260f50b37dfd82c",
+  "instanceLastModifiedLedger": 5461228,
+  "latestLedger": 6048469,
+  "docId": "1ddab12a-1b57-49c6-8a32-558ca51deeec",
+  "nodeId": "root",
+  "document": {
+    "content_hash": "1d473671446f42097fcc132cf22354285955de8968e8f3d351d546ed9f33f9db",
+    "node_count": 1,
+    "owner": "GBRUEVCDORFIO2HJDZ7IDPX7T6NP7FSCHXCOKIBFMGVEDCAGFY4XNFOD",
+    "updated_at": "1792377797",
+    "version": 2
+  },
+  "node": {
+    "artifact_ref": "v2",
+    "status": [
+      "Verified"
+    ],
+    "tool": "doqtri-done",
+    "updated_at": "1792377797"
+  },
+  "checks": [
+    {
+      "name": "get_document(1ddab12a-1b57-49c6-8a32-558ca51deeec) succeeds",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "document.owner is a G…/C… address",
+      "ok": true,
+      "detail": "GBRUEVCDORFIO2HJDZ7IDPX7T6NP7FSCHXCOKIBFMGVEDCAGFY4XNFOD"
+    },
+    {
+      "name": "document.version >= 1",
+      "ok": true,
+      "detail": "2"
+    },
+    {
+      "name": "document.content_hash is 32 bytes",
+      "ok": true,
+      "detail": "1d473671446f42097fcc132cf22354285955de8968e8f3d351d546ed9f33f9db"
+    },
+    {
+      "name": "document.node_count is a u32",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "document.updated_at is a u64 timestamp",
+      "ok": true,
+      "detail": "2026-10-19T02:43:17.000Z"
+    },
+    {
+      "name": "a node id of 1ddab12a-1b57-49c6-8a32-558ca51deeec is known",
+      "ok": true,
+      "detail": "root"
+    },
+    {
+      "name": "get_node(1ddab12a-1b57-49c6-8a32-558ca51deeec, root) succeeds",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "node.status is a NodeStatus",
+      "ok": true,
+      "detail": "Verified"
+    },
+    {
+      "name": "node.tool is a string",
+      "ok": true,
+      "detail": "\"doqtri-done\""
+    },
+    {
+      "name": "node.artifact_ref is a string",
+      "ok": true,
+      "detail": "\"v2\""
+    },
+    {
+      "name": "node.updated_at is a u64 timestamp",
+      "ok": true,
+      "detail": "1792377797"
+    },
+    {
+      "name": "get_document(d34a987e-8383-4194-90a4-dcf222fd36fd) fails with DocumentNotFound (#2)",
+      "ok": true,
+      "detail": "HostError: Error(Contract, #2)"
+    },
+    {
+      "name": "instance executable is a WASM hash",
+      "ok": true,
+      "detail": "ac258c879ef2220de79f8429e0cbc0beea5741215b2f64ca7260f50b37dfd82c"
+    }
+  ],
+  "transactionsSubmitted": 0
+}
