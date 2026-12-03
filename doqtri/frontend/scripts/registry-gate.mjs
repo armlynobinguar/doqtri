@@ -2,7 +2,7 @@
  * Week 1 gate for DoqtriSignoff: proves the deployed DoqtriRegistry answers
  * the reads DoqtriSignoff needs, and records the registry's WASM hash.
  *
- *   node scripts/registry-gate.mjs [--doc <id>] [--node <id>] [--json <path>]
+ *   node scripts/registry-gate.mjs [--doc <id>] [--node <id>] [--expect-wasm <hex>] [--json <path>]
  *
  * Read-only: every contract call is a simulation (simulateTransaction) and
  * the instance is read with getLedgerEntries. Nothing is signed or sent, and
@@ -15,9 +15,11 @@
  *   keys (as in migrate-registry.mjs), unless --node gives one.
  * - get_document on a random id must fail with DocumentNotFound (#2).
  * - The contract instance entry: its executable WASM hash, plus the latest ledger.
+ *   --expect-wasm fails the gate unless the hash equals the one given (the
+ *   end-of-sprint check that the registry was not upgraded).
  *
- * Testnet by default; REGISTRY_CONTRACT_ID, SOROBAN_RPC_URL and
- * NETWORK_PASSPHRASE override.
+ * Testnet only: the RPC's network must be testnet. REGISTRY_CONTRACT_ID,
+ * SOROBAN_RPC_URL and NETWORK_PASSPHRASE override the defaults.
  */
 import { randomUUID } from "node:crypto";
 import { writeFileSync } from "node:fs";
@@ -44,6 +46,7 @@ const KNOWN_DOC = "1ddab12a-1b57-49c6-8a32-558ca51deeec";
 const NULL_ACCOUNT = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
 const DOCUMENT_NOT_FOUND = 2;
 const NODE_STATUSES = ["Planned", "Building", "Built", "Verified"];
+const TIMEOUT_MS = 15000;
 
 // ---- Pure checks (registry-gate.test.ts) ---------------------------------
 
@@ -92,10 +95,26 @@ export function isContractError(message, code) {
   return new RegExp(`Error\\(Contract, #${code}\\)`).test(String(message));
 }
 
+/** The WASM hash (hex) of an `xdr.ContractExecutable`, or null for a built-in (Stellar asset) contract. */
+export function wasmHashOf(executable) {
+  return executable.switch() === xdr.ContractExecutableType.contractExecutableWasm()
+    ? executable.wasmHash().toString("hex")
+    : null;
+}
+
 // ---- Network reads --------------------------------------------------------
 
-const server = new rpc.Server(RPC_URL, { allowHttp: RPC_URL.startsWith("http://") });
+const server = new rpc.Server(RPC_URL, { allowHttp: RPC_URL.startsWith("http://"), timeout: TIMEOUT_MS });
 const registry = new Contract(CONTRACT_ID);
+// Only the origin is printed: a provider's RPC URL may carry an API key in its path or query.
+const RPC_ORIGIN = new URL(RPC_URL).origin;
+
+/** Names the RPC in a transport error, so a failure says which endpoint it came from. */
+function viaRpc(promise) {
+  return promise.catch((e) => {
+    throw new Error(`RPC ${RPC_ORIGIN}: ${e instanceof Error ? e.message : e}`);
+  });
+}
 
 /** Simulates one call; { value } on success, { error } when the contract or host fails. */
 async function simulate(method, ...args) {
@@ -103,7 +122,7 @@ async function simulate(method, ...args) {
     .addOperation(registry.call(method, ...args.map((a) => nativeToScVal(a, { type: "string" }))))
     .setTimeout(30)
     .build();
-  const sim = await server.simulateTransaction(tx);
+  const sim = await viaRpc(server.simulateTransaction(tx));
   if (rpc.Api.isSimulationError(sim)) return { error: sim.error };
   return { value: scValToNative(sim.result.retval) };
 }
@@ -112,7 +131,7 @@ async function simulate(method, ...args) {
 async function findNodeId(docId) {
   let url = `${EXPERT}/contract-data/${CONTRACT_ID}?limit=200&order=asc`;
   for (;;) {
-    const res = await fetch(url);
+    const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (!res.ok) throw new Error(`stellar.expert ${res.status} for ${url}`);
     const body = await res.json();
     const records = body._embedded?.records ?? [];
@@ -124,20 +143,17 @@ async function findNodeId(docId) {
         // The instance and other non-vector keys.
       }
     }
-    if (records.length < 200) return null;
-    url = `https://api.stellar.expert${body._links.next.href}`;
+    const next = body._links?.next?.href;
+    if (records.length < 200 || !next) return null;
+    url = `https://api.stellar.expert${next}`;
   }
 }
 
 /** The instance entry's executable WASM hash and the ledger it was last changed in. */
 async function readInstance() {
-  const { entries, latestLedger } = await server.getLedgerEntries(registry.getFootprint());
+  const { entries, latestLedger } = await viaRpc(server.getLedgerEntries(registry.getFootprint()));
   if (!entries.length) throw new Error(`no instance entry for ${CONTRACT_ID}`);
-  const executable = entries[0].val.contractData().val().instance().executable();
-  const wasmHash =
-    executable.switch() === xdr.ContractExecutableType.contractExecutableWasm()
-      ? executable.wasmHash().toString("hex")
-      : null;
+  const wasmHash = wasmHashOf(entries[0].val.contractData().val().instance().executable());
   return { wasmHash, lastModifiedLedger: entries[0].lastModifiedLedgerSeq, latestLedger };
 }
 
@@ -149,14 +165,27 @@ async function main() {
   };
   const docId = opt("--doc") || KNOWN_DOC;
   const jsonPath = opt("--json");
+  const expectWasm = opt("--expect-wasm")?.toLowerCase();
   const checks = [];
+
+  // Testnet only: refuse before any contract read if the config or the RPC says otherwise.
+  const network = await viaRpc(server.getNetwork());
+  if (PASSPHRASE !== Networks.TESTNET || network.passphrase !== PASSPHRASE) {
+    throw new Error(`not testnet: configured "${PASSPHRASE}", RPC ${RPC_ORIGIN} serves "${network.passphrase}"`);
+  }
+  checks.push(check("RPC network is testnet", true, network.passphrase));
 
   const doc = await simulate("get_document", docId);
   checks.push(check(`get_document(${docId}) succeeds`, !doc.error, doc.error ?? "ok"));
   if (!doc.error) checks.push(...checkDocument(doc.value));
 
-  const nodeId = opt("--node") || (await findNodeId(docId));
-  checks.push(check(`a node id of ${docId} is known`, nodeId, nodeId ?? "none found"));
+  const skipHint = "(pass --node <id> to skip the lookup)";
+  const nodeId =
+    opt("--node") ||
+    (await findNodeId(docId).catch((e) => {
+      throw new Error(`stellar.expert: ${e instanceof Error ? e.message : e} ${skipHint}`);
+    }));
+  checks.push(check(`a node id of ${docId} is known`, nodeId, nodeId ?? `none found ${skipHint}`));
   let node = {};
   if (nodeId) {
     node = await simulate("get_node", docId, nodeId);
@@ -176,13 +205,16 @@ async function main() {
 
   const instance = await readInstance();
   checks.push(check("instance executable is a WASM hash", instance.wasmHash, instance.wasmHash ?? "not a WASM executable"));
-  const latest = await server.getLatestLedger();
+  if (expectWasm) {
+    checks.push(check(`wasm hash equals --expect-wasm ${expectWasm}`, instance.wasmHash === expectWasm, instance.wasmHash));
+  }
+  const latest = await viaRpc(server.getLatestLedger());
 
   const pass = checks.every((c) => c.ok);
   const report = {
     result: pass ? "PASS" : "FAIL",
     checkedAt: new Date().toISOString(),
-    rpcUrl: RPC_URL,
+    rpcUrl: RPC_ORIGIN,
     networkPassphrase: PASSPHRASE,
     contractId: CONTRACT_ID,
     wasmHash: instance.wasmHash,
@@ -198,7 +230,7 @@ async function main() {
 
   console.log(`DoqtriRegistry gate: ${report.result}`);
   console.log(`  contract       ${CONTRACT_ID}`);
-  console.log(`  rpc            ${RPC_URL}`);
+  console.log(`  rpc            ${RPC_ORIGIN}`);
   console.log(`  wasm hash      ${instance.wasmHash}`);
   console.log(`  instance last modified in ledger ${instance.lastModifiedLedger}; latest ledger ${latest.sequence}`);
   for (const c of checks) console.log(`  ${c.ok ? "PASS" : "FAIL"}  ${c.name}: ${c.detail}`);

@@ -1,12 +1,12 @@
 {
   "result": "PASS",
-  "checkedAt": "2026-12-03T02:46:36.893Z",
+  "checkedAt": "2026-12-03T02:52:10.525Z",
   "rpcUrl": "https://soroban-testnet.stellar.org",
   "networkPassphrase": "Test SDF Network ; September 2015",
   "contractId": "CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ",
   "wasmHash": "ac258c879ef2220de79f8429e0cbc0beea5741215b2f64ca7260f50b37dfd82c",
   "instanceLastModifiedLedger": 5461228,
-  "latestLedger": 6048469,
+  "latestLedger": 6048536,
   "docId": "1ddab12a-1b57-49c6-8a32-558ca51deeec",
   "nodeId": "root",
   "document": {
@@ -25,6 +25,11 @@
     "updated_at": "1792377797"
   },
   "checks": [
+    {
+      "name": "RPC network is testnet",
+      "ok": true,
+      "detail": "Test SDF Network ; September 2015"
+    },
     {
       "name": "get_document(1ddab12a-1b57-49c6-8a32-558ca51deeec) succeeds",
       "ok": true,
@@ -86,12 +91,17 @@
       "detail": "1792377797"
     },
     {
-      "name": "get_document(d34a987e-8383-4194-90a4-dcf222fd36fd) fails with DocumentNotFound (#2)",
+      "name": "get_document(c3072abd-3efc-42e7-b44e-a1fb0761b095) fails with DocumentNotFound (#2)",
       "ok": true,
       "detail": "HostError: Error(Contract, #2)"
     },
     {
       "name": "instance executable is a WASM hash",
+      "ok": true,
+      "detail": "ac258c879ef2220de79f8429e0cbc0beea5741215b2f64ca7260f50b37dfd82c"
+    },
+    {
+      "name": "wasm hash equals --expect-wasm ac258c879ef2220de79f8429e0cbc0beea5741215b2f64ca7260f50b37dfd82c",
       "ok": true,
       "detail": "ac258c879ef2220de79f8429e0cbc0beea5741215b2f64ca7260f50b37dfd82c"
     }
