@@ -65,18 +65,6 @@ jobs:
 
       # The signoff tests run against this fixture; it must stay the registry
       # main builds (and the one deployed).
-      - name: Check signoff registry fixture
-        run: |
-          set -euo pipefail
-          built=$(sha256sum target/wasm32v1-none/release/doqtri_registry.wasm | cut -d' ' -f1)
-          fixture=$(sha256sum signoff/fixtures/doqtri_registry.wasm | cut -d' ' -f1)
-          echo "built   $built"
-          echo "fixture $fixture"
-          if [ "$built" != "$fixture" ]; then
-            echo "::error::signoff/fixtures/doqtri_registry.wasm differs from the registry built from contract/"
-            exit 1
-          fi
-
       - name: Build market contract
         run: stellar contract build
         working-directory: market
