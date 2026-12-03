@@ -190,3 +190,13 @@ describe("a signed-out visitor at a vault page (WP-1.7, DOQ-69)", () => {
     expect(getRedirectUrl(await visit("/reset-password"))).toBe(`${ORIGIN}/`);
   });
 });
+
+describe("a signed-in visitor sent back from sign-in (WP-1.7, DOQ-69)", () => {
+  beforeEach(() => {
+    state.user = { id: "00000000-0000-4000-8000-000000000003" };
+  });
+
+  it("lands on the vault page in ?next=", async () => {
+    expect(getRedirectUrl(await visit("/login?next=%2Fvault%2Ftemplates"))).toBe(`${ORIGIN}/vault/templates`);
+  });
+});
