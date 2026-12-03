@@ -11,8 +11,10 @@ be reached from this code.
 
 **No admin, no upgrade, no import.** The contract has no admin key, no
 `upgrade` entrypoint and no import or migration entrypoint. Once it is
-deployed, nobody, Doqtri included, can change its code or its records. The
-registry id is set once by the constructor and can't be changed.
+deployed, nobody, Doqtri included, can change its code, change or delete a
+recorded attestation, or sign as a reviewer without that reviewer's key. The
+registry id is set once by the constructor and can't be changed. Who may name
+reviewers follows the registry, though: see [Trust](#trust).
 
 MIT licensed, like the rest of this repository.
 
@@ -26,7 +28,7 @@ MIT licensed, like the rest of this repository.
 | `remove_reviewer(doc_id: String, reviewer: Address) -> Result<(), Error>` | document owner | Removes `reviewer`; their past attestations stay |
 | `get_reviewers(doc_id: String) -> Vec<Reviewer>` | anyone | Current reviewers, in the order they were named |
 | `attest(doc_id: String, version: u32, reviewer: Address, note_hash: BytesN<32>) -> Result<(), Error>` | `reviewer` | Records the reviewer's acceptance of `version` |
-| `get_attestations(doc_id: String) -> Vec<Attestation>` | anyone | Every attestation on the document, in signing order |
+| `get_attestations(doc_id: String, version: u32) -> Vec<Attestation>` | anyone | Every attestation on one version, in signing order |
 | `get_attestation(doc_id: String, version: u32, reviewer: Address) -> Option<Attestation>` | anyone | One reviewer's attestation of one version |
 
 ```rust
@@ -38,16 +40,24 @@ pub struct Reviewer {
 }
 
 pub struct Attestation {
-    pub version: u32,          // the registry's u32 document version
+    pub version: u32,                     // the registry's u32 document version
     pub reviewer: Address,
-    pub note_hash: BytesN<32>, // hash of the reviewer's note, kept off-chain
-    pub ledger: u32,           // ledger sequence when signed
-    pub timestamp: u64,        // ledger timestamp when signed
+    pub note_hash: BytesN<32>,            // hash of the reviewer's note, kept off-chain
+    pub content_hash: Option<BytesN<32>>, // see below
+    pub ledger: u32,                      // ledger sequence when signed
+    pub timestamp: u64,                   // ledger timestamp when signed
 }
 ```
 
-The getters return an empty list (or `None`) for a document with no
-reviewers or attestations. They don't call the registry.
+`content_hash` is the registry's content hash for the document, copied when
+the attested version is the registry's current version at signing. For an
+older version it is `None`. The registry keeps only the latest hash, so the
+contract has no hash for an earlier version to copy. An auditor matches an
+older version to its hash from the registry's history (its events and
+transactions).
+
+The getters return an empty list (or `None`) when nothing is recorded. They
+don't call the registry.
 
 ## Auth rules
 
@@ -57,12 +67,26 @@ reviewers or attestations. They don't call the registry.
   not the owner stored on the document. So the workspace owner names and
   removes reviewers for workspace documents. The document's original owner
   can't, unless they also own the workspace. When a workspace changes owner,
-  the new owner takes over this right.
+  the new owner takes over this right and the old owner loses it.
 - **Attestations** are signed by the reviewer named in the call. The reviewer
   must be on the document's list at that moment.
 - Owners and reviewers can be classic `G…` accounts or smart-wallet `C…`
   contract accounts. Both go through `require_auth`. A contract account
   answers through its own `__check_auth`.
+
+## Trust
+
+The right to name and remove reviewers follows the registry's answer for
+`owner`. Anyone who can change that answer can name reviewers:
+
+- a workspace transfer (`transfer_workspace`) hands it to the new workspace
+  owner;
+- the registry's admin can reassign a workspace's owner with
+  `admin_reassign_owner`, or change the registry's code with `upgrade`.
+
+None of these can sign as a reviewer, and nothing can change or delete an
+attestation once it is recorded. A wrongly named reviewer can still sign,
+but their attestation shows who named them and when (`added_by`, `added_at`).
 
 ## Rules
 
@@ -71,12 +95,15 @@ reviewers or attestations. They don't call the registry.
 - Removing an address that is not on the list is an error (`NotReviewer`).
 - Removing a reviewer never deletes their attestations. A removed reviewer
   can't sign new ones. If they are named again, they get a new `Reviewer`
-  record.
+  record, but they still can't attest a version they already attested.
 - `version` must be at least 1 and at most the registry's current version for
   the document. A missing document gives `DocumentNotFound`.
 - Attestations are **write-once** per (doc_id, version, reviewer). A second
   `attest` for the same three gives `AlreadyAttested`, and the first record is
-  kept. The same reviewer can attest other versions.
+  kept. The same reviewer can attest any number of other versions.
+- The registry's document is decoded as a map. Only `owner`, `version` and
+  `content_hash` are read, so a registry upgrade that adds fields doesn't
+  break this contract. A missing `owner` or `version` aborts the call.
 
 ## Storage and limits
 
@@ -84,30 +111,34 @@ reviewers or attestations. They don't call the registry.
 | --- | --- | --- | --- |
 | `Registry` | instance | registry contract id | set once |
 | `Reviewers(doc_id)` | persistent | `Vec<Reviewer>` | `MAX_REVIEWERS` = 20 per document |
-| `Attestations(doc_id)` | persistent | `Vec<Attestation>`, signing order | `MAX_ATTESTATIONS` = 100 per document, all versions together |
+| `Attestation(doc_id, version, reviewer)` | persistent | `Attestation`, written once | none |
+| `VersionAttestors(doc_id, version)` | persistent | `Vec<Address>`, signing order | `MAX_ATTESTATIONS_PER_VERSION` = 50 per version |
 
-Each document's attestations are one entry. `get_attestations` reads them in a
-single call, and the write-once check scans that list. At 100 records the
-entry is about 21 KB of XDR (measured). Past 100, `attest` gives
-`TooManyAttestations`. The contract can't be upgraded, so these limits are
-permanent.
+There is no cap per document: each version has its own index. Write-once
+rules out duplicates in an index. Removing reviewers and naming new ones
+could still grow it past 20, so it is capped at 50. A 51st attestation of one
+version gives `TooManyAttestations`. `get_attestations` reads the index plus
+one entry per attestor, so at most 51 entries. The contract can't be
+upgraded, so these limits are permanent.
 
-**TTL.** Every write extends the written entry and the contract instance with
-threshold 30 days and extend-to 90 days (`DAY_IN_LEDGERS` = 17280), as the
-registry does. `attest` also extends the document's reviewer list, since it
-relies on it. Entries that nobody writes for 90 days need an external
-`extend` to stay live, the same as registry entries.
+**TTL.** Every write extends the written entries and the contract instance
+with threshold 30 days and extend-to 90 days (`DAY_IN_LEDGERS` = 17280), as
+the registry does. `attest` also extends the document's reviewer list, since
+it relies on it. An attestation is written once and never again, so its
+entry, like every entry nobody writes for 90 days, needs an external `extend`
+to stay live, the same as registry entries.
 
 ## Events
 
-The first topic is always `"signoff"`. The registry uses `"doqtri"` and
-`"doqtri_ws"`, so an indexer can tell the three apart.
+Topics are `("signoff", action, doc_id)`. The registry's first topics are
+`"doqtri"` and `"doqtri_ws"`, so an indexer can tell the three apart, and can
+filter on a document.
 
 | Topics | Value |
 | --- | --- |
-| `("signoff", "add")` | `(doc_id: String, reviewer: Address, owner: Address)` |
-| `("signoff", "remove")` | `(doc_id: String, reviewer: Address, owner: Address)` |
-| `("signoff", "attest")` | `(doc_id: String, version: u32, reviewer: Address, note_hash: BytesN<32>)` |
+| `("signoff", "add", doc_id: String)` | `(reviewer: Address, owner: Address)` |
+| `("signoff", "remove", doc_id: String)` | `(reviewer: Address, owner: Address)` |
+| `("signoff", "attest", doc_id: String)` | `(version: u32, reviewer: Address, note_hash: BytesN<32>)` |
 
 ## Errors
 
@@ -119,10 +150,10 @@ The first topic is always `"signoff"`. The registry uses `"doqtri"` and
 | 4 | `TooManyReviewers` | The list already has 20 reviewers |
 | 5 | `InvalidVersion` | `attest` with version 0 or above the current version |
 | 6 | `AlreadyAttested` | This reviewer already attested this version |
-| 7 | `TooManyAttestations` | The document already has 100 attestations |
+| 7 | `TooManyAttestations` | This version already has 50 attestations |
 
 A missing signature fails in the host's auth check, not with one of these
-codes. Any other registry failure aborts the call.
+codes. Any other registry error aborts the call; it is not passed through.
 
 ## Build and test
 
@@ -134,8 +165,12 @@ cd signoff && stellar contract build
 
 The tests run against `fixtures/doqtri_registry.wasm`. That file is `contract/`
 built from main, and it is byte for byte the registry WASM deployed on testnet
-(sha256 `ac258c87…d82c`). A test checks the hash. The tests cover the
-workspace-owner rule, `G…` and `C…` signers, and a full flow that leaves every
+(sha256 `ac258c87…d82c`). A test checks the hash, and CI checks that the
+registry it builds from `contract/` still matches the fixture. The tests cover
+the workspace-owner rule and workspace transfer, `G…` and `C…` signers, a stub
+registry with an extra document field, and a full flow that leaves every
 registry ledger entry unchanged.
 
-Deployment is a separate step and is not part of this crate.
+Deployment is a separate step and is not part of this crate. Each deployment
+is bound to one registry and can't be changed, so mainnet needs its own
+DoqtriSignoff deployment, bound to the final mainnet registry.
