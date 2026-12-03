@@ -39,6 +39,7 @@ describe("previewAssembled", () => {
       estimatedTotal: BigInt(1_059_830),
       maxAuthorized: BigInt(1_059_830),
       sponsored: false,
+      relay: false,
     });
   });
 
@@ -52,6 +53,15 @@ describe("previewAssembled", () => {
   it("a sponsored passkey write: same estimate, nothing authorised by the user", async () => {
     const preview = await fees.previewAssembled(assembledAnchor(), feeStatsServer(), { sponsored: true });
     expect(preview).toMatchObject({ sponsored: true, maxAuthorized: BigInt(0), estimatedTotal: BigInt(1_059_830) });
+  });
+
+  it("never estimates the inclusion fee below the 100-stroop base fee", async () => {
+    const lowStats = { sorobanInclusionFee: { ...recorded.feeStats.sorobanInclusionFee, p50: "10" } };
+    const preview = await fees.previewAssembled(assembledAnchor("400"), feeStatsServer(lowStats));
+    expect(preview?.inclusionFeeStroops).toBe(BigInt(100));
+    expect(fees.feePreview({ minResourceFee: "5", inclusionBid: BigInt(0), maxAuthorized: BigInt(5) }).inclusionFeeStroops).toBe(
+      BigInt(100),
+    );
   });
 
   it("falls back to the bid when fee stats can't be read", async () => {
@@ -68,13 +78,19 @@ describe("previewAssembled", () => {
 describe("feePreview for a user-paid passkey write", () => {
   it("adds the relay's fixed inclusion fee, ignores fee stats, and authorises the signed cap", () => {
     expect(
-      fees.feePreview({ minResourceFee: "1059730", inclusionBid: BigInt(1_000), maxAuthorized: BigInt(5_000_000_000) }),
+      fees.feePreview({
+        minResourceFee: "1059730",
+        inclusionBid: BigInt(1_000),
+        maxAuthorized: BigInt(5_000_000_000),
+        relay: true,
+      }),
     ).toEqual({
       resourceFeeStroops: BigInt(1_059_730),
       inclusionFeeStroops: BigInt(1_000),
       estimatedTotal: BigInt(1_060_730),
       maxAuthorized: BigInt(5_000_000_000),
       sponsored: false,
+      relay: true,
     });
   });
 });
@@ -115,25 +131,35 @@ describe("formatFeeXlm", () => {
 });
 
 describe("confirmFee", () => {
-  const preview = { resourceFeeStroops: BigInt(1), inclusionFeeStroops: BigInt(1), estimatedTotal: BigInt(2), maxAuthorized: BigInt(2), sponsored: false };
+  const preview = {
+    resourceFeeStroops: BigInt(1),
+    inclusionFeeStroops: BigInt(1),
+    estimatedTotal: BigInt(2),
+    maxAuthorized: BigInt(2),
+    sponsored: false,
+    relay: false,
+  };
 
   it("lets the write through with no host mounted", async () => {
     await expect(fees.confirmFee(preview)).resolves.toBeUndefined();
   });
 
-  it("asks the host, and a cancel is USER_REJECTED with nothing sent", async () => {
+  it("asks the host, and a cancel is FEE_DECLINED (not the wallet's USER_REJECTED)", async () => {
     const host = vi.fn(async () => false);
     fees.setFeeConfirmer(host);
-    await expect(fees.confirmFee(preview)).rejects.toMatchObject({ code: "USER_REJECTED", message: fees.FEE_DECLINED });
+    const cancelled = await fees.confirmFee(preview).catch((e: unknown) => e);
+    expect(cancelled).toMatchObject({ code: "FEE_DECLINED", message: "Cancelled before signing this step." });
+    expect(fees.isFeeDeclined(cancelled)).toBe(true);
     expect(host).toHaveBeenCalledWith(preview);
     fees.setFeeConfirmer(async () => true);
     await expect(fees.confirmFee(preview)).resolves.toBeUndefined();
   });
 
-  it("asks nothing without a preview", async () => {
+  it("asks nothing without a preview, or for a sponsored write", async () => {
     const host = vi.fn(async () => false);
     fees.setFeeConfirmer(host);
     await fees.confirmFee(null);
+    await fees.confirmFee({ ...preview, sponsored: true, maxAuthorized: BigInt(0) });
     expect(host).not.toHaveBeenCalled();
   });
 });

@@ -136,6 +136,7 @@ describe("payAndRelay (user-paid)", () => {
         estimatedTotal: BigInt(1_060_730),
         maxAuthorized: MAX_USER_FEE_STROOPS,
         sponsored: false,
+        relay: true,
       },
     ]);
     // The forward() draft was already simulated before DOQ-67; the preview reuses it.
@@ -145,18 +146,17 @@ describe("payAndRelay (user-paid)", () => {
 
   it("a cancel stops before signing and sends nothing", async () => {
     answer(false);
-    await expect(passkey.payAndRelay(anchorTx(), wallet)).rejects.toMatchObject({ code: "USER_REJECTED" });
+    await expect(passkey.payAndRelay(anchorTx(), wallet)).rejects.toMatchObject({ code: "FEE_DECLINED" });
     expect(state.log).toEqual(["fee"]);
     expect(relay).not.toHaveBeenCalled();
   });
 });
 
 describe("signAndRelay (sponsored)", () => {
-  it("says Doqtri pays, from the client's own simulation, before the passkey prompt", async () => {
-    answer(true);
+  it("has no fee step (the user pays nothing) and simulates nothing more", async () => {
+    answer(false);
     expect(await passkey.signAndRelay(anchorTx(), wallet)).toBe("sponsored-hash");
-    expect(state.log).toEqual(["fee", "passkey"]);
-    expect(shown[0]).toMatchObject({ sponsored: true, maxAuthorized: BigInt(0), resourceFeeStroops: BigInt(1_059_730) });
+    expect(state.log).toEqual(["passkey"]);
     expect(state.simulations).toBe(0);
   });
 });

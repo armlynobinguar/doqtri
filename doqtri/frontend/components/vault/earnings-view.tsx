@@ -31,6 +31,7 @@ import { TokenIcon } from "@/components/brand/token-icon";
 import { marketToken } from "@/lib/stellar/market-config";
 import { TemplateMarket } from "@/lib/stellar/market-client";
 import { formatAmount, parseAmount, shortAddress, type EarningsSummary, type EarningsTemplate } from "@/lib/market";
+import { isFeeDeclined } from "@/lib/stellar/fee-preview";
 
 type Load =
   | { kind: "loading" }
@@ -249,7 +250,8 @@ function TemplateCard({ template: t, onChanged }: { template: EarningsTemplate; 
       });
       await onChanged();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The change could not be made.");
+      // Cancelling the fee step isn't a failure: nothing was signed.
+      if (!isFeeDeclined(e)) setError(e instanceof Error ? e.message : "The change could not be made.");
     } finally {
       setStep(null);
       void wallet.refreshBalance();

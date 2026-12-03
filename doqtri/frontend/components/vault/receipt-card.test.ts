@@ -48,8 +48,14 @@ describe("ReceiptCard", () => {
     );
     expect(render({ txHash, kind: "node", nodeId: "h1" })).toContain("fee charged: unavailable");
     expect(render({ txHash, pending: true, kind: "update" })).toContain("fee: once confirmed");
+    expect(render({ txHash, pending: true, kind: "update", feeStroops: BigInt(1_060_730) })).toContain(
+      "fee: 0.106073 XLM once confirmed",
+    );
     expect(render({ txHash, version: 3, kind: "done", sponsored: true, feeStroops: BigInt(98_765) })).toContain(
-      "fee: sponsored by Doqtri (0.0098765 XLM)",
+      "Sponsored by Doqtri (0.0098765 XLM)",
+    );
+    expect(render({ txHash, kind: "node", nodeId: "h1", sponsored: true, estimatedFeeStroops: BigInt(98_765) })).toContain(
+      "Sponsored by Doqtri (≈ 0.0098765 XLM)",
     );
   });
 

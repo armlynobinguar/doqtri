@@ -49,6 +49,7 @@ import { ReportTemplateDialog } from "@/components/vault/report-template-dialog"
 import { EarningsView } from "@/components/vault/earnings-view";
 import { createFromTemplate } from "@/lib/template-notes";
 import { useActiveWorkspace } from "@/components/vault/workspace-context";
+import { isFeeDeclined } from "@/lib/stellar/fee-preview";
 
 /** Rough label width at the preview's 11px type, for laying out columns. */
 function labelWidth(label: string): number {
@@ -751,7 +752,8 @@ function TipCreator({ template }: { template: CommunityTemplate }) {
         action: { label: "View tx", onClick: () => window.open(expertTxUrl(txHash), "_blank", "noopener,noreferrer") },
       });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "The tip could not be sent.");
+      if (isFeeDeclined(error)) toast.info(error.message);
+      else toast.error(error instanceof Error ? error.message : "The tip could not be sent.");
     } finally {
       setSending(false);
       void wallet.refreshBalance();

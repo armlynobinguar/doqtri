@@ -3,7 +3,7 @@
  * (WP-4.8, DOQ-67). See docs/sprint-2/fee-preview.md.
  *
  * Every number comes from a simulation the write already ran: the generated
- * client's own (Freighter writes, sponsored passkey writes) or payAndRelay's
+ * client's own (Freighter writes, sponsored passkey receipts) or payAndRelay's
  * (user-paid passkey writes). Nothing here simulates. The only extra network
  * read is getFeeStats, cached for 30 s.
  *
@@ -24,11 +24,16 @@ export type FeePreview = {
   estimatedTotal: bigint;
   /** The most the signer authorises: the tx's fee field, or the fee cap a passkey wallet signs. 0 when sponsored. */
   maxAuthorized: bigint;
-  /** Doqtri pays (passkey writes through Channels); the user pays nothing. */
+  /** Doqtri pays (passkey writes through Channels); the user pays nothing, so no confirm step. */
   sponsored: boolean;
+  /** The relay charges it (user-paid passkey write); maxAuthorized is Doqtri's signed safety cap. */
+  relay: boolean;
 };
 
 type FeeStats = Pick<rpc.Api.GetFeeStatsResponse, "sorobanInclusionFee">;
+
+/** The network's base inclusion fee per operation, in stroops. */
+const MIN_INCLUSION_FEE = BigInt(100);
 
 /** Builds a preview from a simulation's minResourceFee. Pure. */
 export function feePreview({
@@ -37,6 +42,7 @@ export function feePreview({
   maxAuthorized,
   feeStats = null,
   sponsored = false,
+  relay = false,
 }: {
   minResourceFee: string | bigint;
   /** What the transaction bids (or, for the relay, the fixed inclusion fee it charges). */
@@ -45,17 +51,21 @@ export function feePreview({
   /** Leave out where the inclusion fee is fixed rather than bid (the user-paid relay). */
   feeStats?: FeeStats | null;
   sponsored?: boolean;
+  relay?: boolean;
 }): FeePreview {
   const resourceFeeStroops = BigInt(minResourceFee);
   const median = feeStats ? BigInt(feeStats.sorobanInclusionFee.p50) : null;
   // Without surge pricing a transaction pays the going rate, not its whole bid.
-  const inclusionFeeStroops = median !== null && median < inclusionBid ? median : inclusionBid;
+  const expected = median !== null && median < inclusionBid ? median : inclusionBid;
+  // Never below the network's base fee, whatever the stats or the bid say.
+  const inclusionFeeStroops = expected < MIN_INCLUSION_FEE ? MIN_INCLUSION_FEE : expected;
   return {
     resourceFeeStroops,
     inclusionFeeStroops,
     estimatedTotal: resourceFeeStroops + inclusionFeeStroops,
     maxAuthorized: sponsored ? BigInt(0) : maxAuthorized,
     sponsored,
+    relay,
   };
 }
 
@@ -118,14 +128,20 @@ export function setFeeConfirmer(next: FeeConfirmer | null): void {
   confirmer = next;
 }
 
-export const FEE_DECLINED = "Cancelled. Nothing was signed or sent.";
+export const FEE_DECLINED = "Cancelled before signing this step.";
 
 /**
  * Shows `preview` and waits for the user. Call it after simulating and before
- * the wallet or passkey prompt. Throws USER_REJECTED when they cancel; a
- * no-op with no preview or no mounted host.
+ * the wallet or passkey prompt. Throws a FEE_DECLINED DoqtriError when they
+ * cancel (not USER_REJECTED, which is the wallet refusing). A no-op with no
+ * preview, a sponsored one (the user pays nothing), or no mounted host.
  */
 export async function confirmFee(preview: FeePreview | null): Promise<void> {
-  if (!preview || !confirmer) return;
-  if (!(await confirmer(preview))) throw new DoqtriError("USER_REJECTED", FEE_DECLINED);
+  if (!preview || preview.sponsored || !confirmer) return;
+  if (!(await confirmer(preview))) throw new DoqtriError("FEE_DECLINED", FEE_DECLINED);
+}
+
+/** Whether `error` is the user cancelling the fee step: callers say so quietly (toast.info), not as a failure. */
+export function isFeeDeclined(error: unknown): error is DoqtriError {
+  return error instanceof DoqtriError && error.code === "FEE_DECLINED";
 }

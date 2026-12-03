@@ -58,6 +58,7 @@ import {
 } from "@/lib/workspace-members";
 import { ReadSequence } from "@/lib/read-sequence";
 import { mayHaveLanded, supabaseWriteError, WRITE_TIMEOUT_MS, writeFailureMessage } from "@/lib/write-outcome";
+import { isFeeDeclined } from "@/lib/stellar/fee-preview";
 
 /** A workspace the user belongs to, for the picker. */
 export type WorkspaceChoice = { id: string; name: string; personal: boolean; role: WorkspaceRole; former?: boolean };
@@ -249,7 +250,8 @@ export function MembersView({
       await task();
       if (done) toast.success(done);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : `${name} failed`);
+      if (isFeeDeclined(error)) toast.info(error.message);
+      else toast.error(error instanceof Error ? error.message : `${name} failed`);
     } finally {
       setBusy(null);
     }

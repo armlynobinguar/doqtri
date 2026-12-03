@@ -37,7 +37,7 @@ import { parseChainWorkspace, type ChainWorkspace } from "@/lib/stellar/workspac
 import { assertBalanceCovers, getAccountBalance, type AccountBalance } from "@/lib/stellar/horizon";
 import { DoqtriError, mapWalletError, workspaceContractError } from "@/lib/stellar/errors";
 import { announceAnchored } from "@/lib/stellar/anchored";
-import { actualFeeFromResult, confirmFee, previewAssembled } from "@/lib/stellar/fee-preview";
+import { actualFeeFromResult, confirmFee, isFeeDeclined, previewAssembled } from "@/lib/stellar/fee-preview";
 
 export type ChainDocument = {
   version: number;
@@ -54,7 +54,8 @@ export type ChainDocument = {
  */
 export type WorkspaceAssignment =
   | { status: "assigned"; txHash?: string }
-  | { status: "unassigned"; reason: string };
+  /** `cancelled`: the user cancelled the assignment's fee step; the write before it landed. */
+  | { status: "unassigned"; reason: string; cancelled?: true };
 
 /** What a registry write leaves behind for the UI to show as a receipt. */
 export type WriteReceipt = {
@@ -77,6 +78,8 @@ export type WriteReceipt = {
   feeStroops?: bigint;
   /** Doqtri paid the fee (a passkey write through Channels). */
   sponsored?: true;
+  /** For a sponsored write: what the simulation put the fee at, shown when the charge can't be read. */
+  estimatedFeeStroops?: bigint;
 };
 
 /**
@@ -290,11 +293,15 @@ async function send<T>(
   const wallet = passkeyWalletFor(source);
   if (USER_PAYS_FEES) {
     const paid = await payAndRelay(tx, wallet);
-    if (paid.pending) return { txHash: paid.hash, pending: true };
+    // A pending write is charged this too if it lands.
+    if (paid.pending) return { txHash: paid.hash, pending: true, feeStroops: paid.feeStroops };
     // What the user paid is the relay's fee_amount, not the network fee its channel paid.
     return { ...(await withVersion(paid.hash, hasVersion)), feeStroops: paid.feeStroops };
   }
-  return { ...(await withVersion(await signAndRelay(tx, wallet), hasVersion)), sponsored: true };
+  // Sponsored: no fee step (the user pays nothing); the receipt says what Doqtri paid.
+  const estimate = previewAssembled(tx, new rpc.Server(RPC_URL), { sponsored: true }).catch(() => null);
+  const receipt = await withVersion(await signAndRelay(tx, wallet), hasVersion);
+  return { ...receipt, sponsored: true, estimatedFeeStroops: (await estimate)?.estimatedTotal };
 }
 
 /** A relayed write's receipt, with the version (and network fee) it returned when there is one. */
@@ -761,6 +768,7 @@ export const DoqtriRegistry = {
     try {
       assigned = await DoqtriRegistry.assignDocument(source, docId, target.workspaceId);
     } catch (e) {
+      if (isFeeDeclined(e)) return { status: "unassigned", reason: "Workspace assignment cancelled.", cancelled: true };
       return { status: "unassigned", reason: mapWalletError(e).message };
     }
     const after = await DoqtriRegistry.readDocWorkspace(docId).catch(() => undefined);

@@ -294,7 +294,7 @@ describe("a paid write the relay answered 202 for (DOQ-5)", () => {
     state.results.get_document = [chainDoc(wallet)];
     state.results.update_document = [2];
     const receipt = await DoqtriRegistry.updateDocument(wallet, docId, contentHash);
-    expect(receipt).toEqual({ txHash: "tx-1", pending: true });
+    expect(receipt).toEqual({ txHash: "tx-1", pending: true, feeStroops: BigInt(1_060_730) });
   });
 
   it("leaves a pending team write's workspace alone: the ledger can't place it yet", async () => {
@@ -303,7 +303,7 @@ describe("a paid write the relay answered 202 for (DOQ-5)", () => {
     state.results.anchor_as = [1];
     const receipt = await DoqtriRegistry.anchor(wallet, docId, contentHash, done, team);
     expect(called()).toEqual(["anchor_as"]);
-    expect(receipt).toEqual({ txHash: "tx-1", pending: true });
+    expect(receipt).toEqual({ txHash: "tx-1", pending: true, feeStroops: BigInt(1_060_730) });
   });
 });
 

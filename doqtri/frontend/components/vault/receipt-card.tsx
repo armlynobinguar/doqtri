@@ -41,12 +41,17 @@ function receiptLabel(receipt: Receipt): string {
   }
 }
 
-/** The fee actually charged (DOQ-67); a pending write has no charge to read yet. */
+/** The fee actually charged (DOQ-67); a pending write is charged only once it lands. */
 function feeLine(receipt: Receipt): string {
-  const xlm = receipt.feeStroops == null ? null : `${formatFeeXlm(receipt.feeStroops)} XLM`;
-  if (receipt.sponsored) return xlm ? `fee: sponsored by Doqtri (${xlm})` : "fee: sponsored by Doqtri";
-  if (xlm) return `fee charged: ${xlm}`;
-  return receipt.pending ? "fee: once confirmed" : "fee charged: unavailable";
+  const xlm = (stroops?: bigint) => (stroops == null ? null : `${formatFeeXlm(stroops)} XLM`);
+  const charged = xlm(receipt.feeStroops);
+  if (receipt.sponsored) {
+    if (charged) return `Sponsored by Doqtri (${charged})`;
+    const estimate = xlm(receipt.estimatedFeeStroops);
+    return estimate ? `Sponsored by Doqtri (≈ ${estimate})` : "Sponsored by Doqtri";
+  }
+  if (receipt.pending) return charged ? `fee: ${charged} once confirmed` : "fee: once confirmed";
+  return charged ? `fee charged: ${charged}` : "fee charged: unavailable";
 }
 
 export function ReceiptCard({ receipt, onCopyHash }: { receipt: Receipt; onCopyHash: (hash: string) => void }) {
