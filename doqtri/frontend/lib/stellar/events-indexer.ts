@@ -34,7 +34,7 @@ export type ChainEventRow = {
   value_xdr: string;
   doc_id: string | null;
   workspace_id: string | null;
-  decoded: Record<string, string> | null;
+  decoded: Record<string, string | number> | null;
 };
 
 /** Registry always; DoqtriSignoff only once it is deployed (DOQ-59). */
@@ -97,7 +97,29 @@ function decodeRegistry(topic0: string | null, action: string | null, topic: xdr
   return UNKNOWN;
 }
 
-/** One RPC event as a row. Signoff shapes are not fixed yet: topics and raw XDR only (DOQ-62). */
+/** The audit page's doc id shape (app/d/[docId]). */
+const DOC_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/**
+ * DoqtriSignoff (DOQ-58): topics ("signoff", action, doc_id), value
+ * add/remove (reviewer, owner), attest (version, reviewer, note_hash).
+ * Another shape stays raw: kind signoff, doc_id null.
+ */
+function decodeSignoff(action: string | null, topic: xdr.ScVal[], value: unknown): Decoded {
+  const raw: Decoded = { ...UNKNOWN, kind: "signoff" };
+  const docId = topic.length === 3 ? native(topic[2]) : null;
+  if (!isString(docId) || !DOC_ID.test(docId) || !Array.isArray(value)) return raw;
+  if ((action === "add" || action === "remove") && value.length === 2 && value.every(isString)) {
+    return { kind: "signoff", doc_id: docId, workspace_id: null, decoded: { reviewer: value[0], owner: value[1] } };
+  }
+  const [version, reviewer, noteHash] = value;
+  if (action === "attest" && value.length === 3 && typeof version === "number" && isString(reviewer) && Buffer.isBuffer(noteHash) && noteHash.length === 32) {
+    return { kind: "signoff", doc_id: docId, workspace_id: null, decoded: { version, reviewer, note_hash: noteHash.toString("hex") } };
+  }
+  return raw;
+}
+
+/** One RPC event as a row, decoded where its shape is known; raw XDR always kept. */
 export function decodeEvent(event: rpc.Api.EventResponse, kind: ContractKind): ChainEventRow {
   const topicSymbols = event.topic.map(symbol);
   const [topic0, action = null] = topicSymbols;
@@ -105,7 +127,7 @@ export function decodeEvent(event: rpc.Api.EventResponse, kind: ContractKind): C
     kind === "registry"
       ? decodeRegistry(topic0, action, event.topic, native(event.value))
       : topic0 === "signoff"
-        ? { ...UNKNOWN, kind: "signoff" as const }
+        ? decodeSignoff(action, event.topic, native(event.value))
         : UNKNOWN;
   return {
     event_id: event.id,
@@ -151,7 +173,13 @@ export type EventsStore = {
   ingest(contractId: string, page: IngestPage): Promise<number | null>;
 };
 
-export type IndexOptions = { pageLimit?: number; maxPages?: number };
+export type IndexOptions = {
+  pageLimit?: number;
+  maxPages?: number;
+  /** Stop before a page once Date.now() (or `now()`) reaches this. */
+  deadline?: number;
+  now?: () => number;
+};
 
 export type ContractRun = {
   contractId: string;
@@ -174,35 +202,56 @@ export type ContractRun = {
 const PAGE_LIMIT = 200;
 const MAX_PAGES = 20;
 
+/**
+ * pg_net gives up on the route after 60 s, so a run stops starting pages
+ * after 45 s (the cursor is saved per page), and one RPC call waits 10 s at
+ * most.
+ */
+const RUN_BUDGET_MS = 45_000;
+const RPC_TIMEOUT_MS = 10_000;
+
+/**
+ * The RPC's oldest ledger moves on as ledgers close; start a little inside
+ * it so the first request is not refused as out of range (as history.ts).
+ */
+const OLDEST_LEDGER_MARGIN = 10;
+
 export async function indexContract(
   server: EventsRpc,
   store: EventsStore,
   contract: IndexedContract,
-  oldestLedger: number,
-  { pageLimit = PAGE_LIMIT, maxPages = MAX_PAGES }: IndexOptions = {},
+  { pageLimit = PAGE_LIMIT, maxPages = MAX_PAGES, deadline = Infinity, now = Date.now }: IndexOptions = {},
 ): Promise<ContractRun> {
   const { contractId, kind } = contract;
   const saved = await store.readCursor(contractId);
-  // Cursor gone from the RPC's window: restart at its oldest ledger and say so.
+  const { oldestLedger } = await server.getHealth();
+  const startLedger = oldestLedger + OLDEST_LEDGER_MARGIN;
+  // Cursor gone from the RPC's window: restart inside it and say so.
   const gap = saved !== null && oldestLedger > saved.lastLedger;
   if (gap) {
     console.warn(
-      `[chain/events] ${contractId}: indexed through ledger ${saved.lastLedger}, but the RPC keeps only from ${oldestLedger}; restarting there, events in between are not indexed`,
+      `[chain/events] ${contractId}: indexed through ledger ${saved.lastLedger}, but the RPC keeps only from ${oldestLedger}; restarting at ${startLedger}, events in between are not indexed`,
     );
   }
   const run: ContractRun = { contractId, kind, stored: 0, pages: 0, lastLedger: saved?.lastLedger ?? null, caughtUp: false, gap, superseded: false };
   let expected = saved?.cursor ?? null;
-  let firstLedgerCovered = saved && !gap ? null : oldestLedger;
+  let firstLedgerCovered = saved && !gap ? null : startLedger;
   let from = saved && !gap ? saved.cursor : null;
   const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: [contractId] }];
 
-  while (run.pages < maxPages) {
+  while (run.pages < maxPages && now() < deadline) {
     const page = from
       ? await server.getEvents({ cursor: from, filters, limit: pageLimit })
-      : await server.getEvents({ startLedger: oldestLedger, filters, limit: pageLimit });
+      : await server.getEvents({ startLedger, filters, limit: pageLimit });
     run.pages++;
-    const lastLedger = Math.min(cursorLedger(page.cursor) ?? page.latestLedger, page.latestLedger);
-    const events = page.events.filter((e) => e.inSuccessfulContractCall).map((e) => decodeEvent(e, kind));
+    const pageLedger = page.cursor ? cursorLedger(page.cursor) : null;
+    if (pageLedger === null) throw new Error(`getEvents returned an unreadable cursor ${JSON.stringify(page.cursor)}`);
+    const lastLedger = Math.min(pageLedger, page.latestLedger);
+    // Current RPCs leave the flag out (successful calls only); only an explicit false marks a failed call.
+    const events = page.events.filter((e) => e.inSuccessfulContractCall !== false).map((e) => decodeEvent(e, kind));
+    for (const e of events) {
+      if (e.kind === "unknown") console.warn(`[chain/events] ${contractId}: event at ledger ${e.ledger} has an unknown shape, stored raw`);
+    }
     const stored = await store.ingest(contractId, { expectedCursor: expected, cursor: page.cursor, lastLedger, firstLedgerCovered, events });
     if (stored === null) {
       run.superseded = true;
@@ -252,19 +301,32 @@ export function supabaseEventsStore(admin: SupabaseClient): EventsStore {
  * One run over every indexed contract. A contract that fails is logged and
  * reported as `{ error }`, and the others still run; it never throws for one.
  */
+function rpcServer(): EventsRpc {
+  const server = new rpc.Server(RPC_URL);
+  // rpc.Server ignores its own `timeout` option; its HTTP client honours this.
+  server.httpClient.defaults.timeout = RPC_TIMEOUT_MS;
+  return server;
+}
+
 export async function runEventsIndexer(
   admin: SupabaseClient,
-  { server = new rpc.Server(RPC_URL), store = supabaseEventsStore(admin), contracts = indexedContracts(), ...options }: IndexOptions & {
+  {
+    server = rpcServer(),
+    store = supabaseEventsStore(admin),
+    contracts = indexedContracts(),
+    now = Date.now,
+    deadline = now() + RUN_BUDGET_MS,
+    ...options
+  }: IndexOptions & {
     server?: EventsRpc;
     store?: EventsStore;
     contracts?: IndexedContract[];
   } = {},
 ): Promise<(ContractRun | { contractId: string; kind: ContractKind; error: string })[]> {
-  const { oldestLedger } = await server.getHealth();
   const runs = [];
   for (const contract of contracts) {
     try {
-      runs.push(await indexContract(server, store, contract, oldestLedger, options));
+      runs.push(await indexContract(server, store, contract, { ...options, now, deadline }));
     } catch (error) {
       logError(`[chain/events] ${contract.contractId} not indexed`, error);
       runs.push({ ...contract, error: "not indexed" });
@@ -276,28 +338,49 @@ export async function runEventsIndexer(
 export type DocChainEvent = Pick<ChainEventRow, "event_id" | "ledger" | "ledger_closed_at" | "tx_hash" | "kind" | "action" | "doc_id" | "workspace_id" | "decoded">;
 
 export type DocEvents = {
+  /** Oldest first, at most DOC_EVENTS_PAGE; see `truncated`. */
   events: DocChainEvent[];
   /** First ledger of the unbroken indexed run; null before the indexer has run. */
   firstLedgerCovered: number | null;
-  /** Indexed through this ledger; later events are not here yet. */
+  /**
+   * Indexed through this ledger; later events are not here yet. Compare it
+   * with the RPC's latest ledger to judge how stale the copy is.
+   */
   lastLedger: number | null;
-  /** False whenever the document's history may predate firstLedgerCovered. */
+  /** When the indexer last moved the cursor (ISO), or null. */
+  updatedAt: string | null;
+  /**
+   * False whenever the document's history may predate firstLedgerCovered,
+   * or an event of an unknown shape was stored since its register event.
+   */
   complete: boolean;
+  /** More events follow: ask again with afterLedger = the last event's ledger. */
+  truncated: boolean;
 };
+
+/** chain_doc_events() returns at most this many events per call. */
+export const DOC_EVENTS_PAGE = 500;
 
 /**
  * One registry document's indexed events, oldest first, through
  * chain_doc_events() (callable by anon too). Null for a malformed doc id.
- * Not wired into the audit page yet: DOQ-62 and version history use it.
+ * `afterLedger` pages: only events after that ledger. Not wired into the
+ * audit page yet: DOQ-62 and version history use it.
  */
-export async function getDocEvents(client: SupabaseClient, docId: string): Promise<DocEvents | null> {
-  const { data, error } = await client.rpc("chain_doc_events", { p_contract_id: CONTRACT_ID, p_doc_id: docId });
+export async function getDocEvents(client: SupabaseClient, docId: string, afterLedger?: number): Promise<DocEvents | null> {
+  const { data, error } = await client.rpc("chain_doc_events", {
+    p_contract_id: CONTRACT_ID,
+    p_doc_id: docId,
+    p_after_ledger: afterLedger ?? null,
+  });
   if (error) throw new Error(`chain_doc_events: ${error.message}`);
   if (!data) return null;
   return {
     events: data.events,
     firstLedgerCovered: data.first_ledger_covered,
     lastLedger: data.last_ledger,
+    updatedAt: data.updated_at,
     complete: data.complete === true,
+    truncated: data.truncated === true,
   };
 }

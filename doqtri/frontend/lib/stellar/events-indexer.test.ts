@@ -87,10 +87,26 @@ describe("decodeEvent: registry", () => {
 });
 
 describe("decodeEvent: signoff", () => {
-  it("keeps topics and raw XDR only", () => {
-    const row = decodeEvent(event([sym("signoff"), sym("signed"), addr(A)], vec(str("doc-1"), str("h0"))), "signoff");
-    expect(row).toMatchObject({ kind: "signoff", action: "signed", doc_id: null, workspace_id: null, decoded: null, topic_symbols: ["signoff", "signed", null] });
+  const hash = Buffer.alloc(32, 7);
+  const so = (action: string, value: xdr.ScVal, docTopic: xdr.ScVal = str("doc-1")) =>
+    decodeEvent(event([sym("signoff"), sym(action), docTopic], value), "signoff");
+
+  it.each(["add", "remove"])("%s: topic doc_id, value (reviewer, owner)", (action) => {
+    const row = so(action, vec(addr(A), addr(B)));
+    expect(row).toMatchObject({ kind: "signoff", action, doc_id: "doc-1", workspace_id: null, decoded: { reviewer: A, owner: B }, topic_symbols: ["signoff", action, null] });
     expect(row.topic_xdr).toHaveLength(3);
+  });
+
+  it("attest: value (version, reviewer, note_hash)", () => {
+    const row = so("attest", vec(nativeToScVal(3, { type: "u32" }), addr(A), xdr.ScVal.scvBytes(hash)));
+    expect(row).toMatchObject({ kind: "signoff", action: "attest", doc_id: "doc-1", decoded: { version: 3, reviewer: A, note_hash: hash.toString("hex") } });
+  });
+
+  it("another shape stays raw, with no doc_id", () => {
+    expect(so("signed", vec(addr(A), addr(B)))).toMatchObject({ kind: "signoff", action: "signed", doc_id: null, decoded: null });
+    expect(so("add", vec(addr(A)))).toMatchObject({ kind: "signoff", doc_id: null, decoded: null });
+    expect(so("add", vec(addr(A), addr(B)), str("bad id%"))).toMatchObject({ kind: "signoff", doc_id: null });
+    expect(so("attest", vec(nativeToScVal(3, { type: "u32" }), addr(A), xdr.ScVal.scvBytes(Buffer.alloc(31))))).toMatchObject({ doc_id: null, decoded: null });
   });
 
   it("does not read registry shapes from the signoff contract", () => {
@@ -152,22 +168,32 @@ const registry = { contractId: REGISTRY, kind: "registry" as const };
 const doc = (id: string, ledger: number) => event([sym("doqtri"), sym("update")], str(id), ledger);
 
 describe("indexContract", () => {
-  it("first run starts at the oldest retained ledger and records it as covered", async () => {
+  it("first run starts 10 ledgers inside the oldest retained one and records that as covered", async () => {
     const { store, cursors } = memoryStore();
-    const server = fakeRpc([{ events: [doc("d1", 60)], cursor: cursorAt(500), latestLedger: 500 }]);
-    const run = await indexContract(server, store, registry, 50);
-    expect(server.getEvents).toHaveBeenCalledWith({ startLedger: 50, filters: [{ type: "contract", contractIds: [REGISTRY] }], limit: 200 });
+    const server = fakeRpc([{ events: [doc("d1", 70)], cursor: cursorAt(500), latestLedger: 500 }]);
+    const run = await indexContract(server, store, registry);
+    expect(server.getEvents).toHaveBeenCalledWith({ startLedger: 60, filters: [{ type: "contract", contractIds: [REGISTRY] }], limit: 200 });
     expect(run).toMatchObject({ stored: 1, pages: 1, caughtUp: true, gap: false, lastLedger: 500 });
-    expect(cursors.get(REGISTRY)).toEqual({ cursor: cursorAt(500), lastLedger: 500, firstLedgerCovered: 50 });
+    expect(cursors.get(REGISTRY)).toEqual({ cursor: cursorAt(500), lastLedger: 500, firstLedgerCovered: 60 });
+  });
+
+  it("a startLedger the RPC refuses as out of range stores nothing; the next run starts from fresh health", async () => {
+    const { store, cursors } = memoryStore();
+    await expect(indexContract(fakeRpc([new Error("startLedger must be between the oldest ledger: 65 and the latest ledger: 500")]), store, registry)).rejects.toThrow(/startLedger/);
+    expect(cursors.size).toBe(0);
+    const server = fakeRpc([{ events: [], cursor: cursorAt(500), latestLedger: 500 }], 65);
+    await indexContract(server, store, registry);
+    expect(server.getEvents).toHaveBeenCalledWith(expect.objectContaining({ startLedger: 75 }));
+    expect(cursors.get(REGISTRY)?.firstLedgerCovered).toBe(75);
   });
 
   it("resumes from the stored cursor and keeps first_ledger_covered", async () => {
-    const { store, cursors, pages } = memoryStore({ cursor: cursorAt(300), lastLedger: 300, firstLedgerCovered: 50 });
+    const { store, cursors, pages } = memoryStore({ cursor: cursorAt(300), lastLedger: 300, firstLedgerCovered: 60 });
     const server = fakeRpc([{ events: [doc("d1", 320)], cursor: cursorAt(500), latestLedger: 500 }]);
-    await indexContract(server, store, registry, 50);
+    await indexContract(server, store, registry);
     expect(server.getEvents).toHaveBeenCalledWith(expect.objectContaining({ cursor: cursorAt(300) }));
     expect(pages[0]).toMatchObject({ expectedCursor: cursorAt(300), firstLedgerCovered: null });
-    expect(cursors.get(REGISTRY)?.firstLedgerCovered).toBe(50);
+    expect(cursors.get(REGISTRY)?.firstLedgerCovered).toBe(60);
   });
 
   it("pages through empty 10,000-ledger windows and full pages until caught up", async () => {
@@ -178,9 +204,9 @@ describe("indexContract", () => {
       { events: full, cursor: full[1].id, latestLedger: 500 },
       { events: [doc("d9", 130)], cursor: cursorAt(500), latestLedger: 500 },
     ]);
-    const run = await indexContract(server, store, registry, 50, { pageLimit: 2 });
+    const run = await indexContract(server, store, registry, { pageLimit: 2 });
     expect(run).toMatchObject({ pages: 3, stored: 3, caughtUp: true });
-    expect(server.getEvents.mock.calls.map(([r]) => ("cursor" in r ? r.cursor : r.startLedger))).toEqual([50, cursorAt(100), full[1].id]);
+    expect(server.getEvents.mock.calls.map(([r]) => ("cursor" in r ? r.cursor : r.startLedger))).toEqual([60, cursorAt(100), full[1].id]);
     expect(events.size).toBe(3);
     expect(cursors.get(REGISTRY)?.cursor).toBe(cursorAt(500));
   });
@@ -191,61 +217,97 @@ describe("indexContract", () => {
       { events: [], cursor: cursorAt(100), latestLedger: 500 },
       { events: [], cursor: cursorAt(200), latestLedger: 500 },
     ]);
-    expect(await indexContract(server, store, registry, 50, { maxPages: 2 })).toMatchObject({ pages: 2, caughtUp: false, lastLedger: 200 });
+    expect(await indexContract(server, store, registry, { maxPages: 2 })).toMatchObject({ pages: 2, caughtUp: false, lastLedger: 200 });
+  });
+
+  it("stops at the time budget with the cursor of the last page saved", async () => {
+    const { store, cursors } = memoryStore();
+    const server = fakeRpc([
+      { events: [], cursor: cursorAt(100), latestLedger: 500 },
+      { events: [], cursor: cursorAt(200), latestLedger: 500 },
+      { events: [], cursor: cursorAt(300), latestLedger: 500 },
+    ]);
+    let clock = 0;
+    const now = () => (clock += 20_000);
+    const run = await indexContract(server, store, registry, { deadline: 45_000, now });
+    expect(run).toMatchObject({ pages: 2, caughtUp: false, lastLedger: 200 });
+    expect(cursors.get(REGISTRY)?.cursor).toBe(cursorAt(200));
   });
 
   it("a re-run over the same events stores nothing twice", async () => {
     const { store, events } = memoryStore();
-    const e = doc("d1", 60);
-    await indexContract(fakeRpc([{ events: [e], cursor: cursorAt(500), latestLedger: 500 }]), store, registry, 50);
-    const again = await indexContract(fakeRpc([{ events: [e], cursor: cursorAt(510), latestLedger: 510 }]), store, registry, 50);
+    const e = doc("d1", 70);
+    await indexContract(fakeRpc([{ events: [e], cursor: cursorAt(500), latestLedger: 500 }]), store, registry);
+    const again = await indexContract(fakeRpc([{ events: [e], cursor: cursorAt(510), latestLedger: 510 }]), store, registry);
     expect(again.stored).toBe(0);
     expect(events.size).toBe(1);
   });
 
   it("an RPC error leaves the cursor where the last stored page put it", async () => {
-    const { store, cursors } = memoryStore({ cursor: cursorAt(300), lastLedger: 300, firstLedgerCovered: 50 });
+    const { store, cursors } = memoryStore({ cursor: cursorAt(300), lastLedger: 300, firstLedgerCovered: 60 });
     const server = fakeRpc([{ events: [], cursor: cursorAt(310), latestLedger: 500 }, new Error("503")]);
-    await expect(indexContract(server, store, registry, 50)).rejects.toThrow("503");
-    expect(cursors.get(REGISTRY)).toEqual({ cursor: cursorAt(310), lastLedger: 310, firstLedgerCovered: 50 });
+    await expect(indexContract(server, store, registry)).rejects.toThrow("503");
+    expect(cursors.get(REGISTRY)).toEqual({ cursor: cursorAt(310), lastLedger: 310, firstLedgerCovered: 60 });
 
-    const failsFirst = memoryStore({ cursor: cursorAt(300), lastLedger: 300, firstLedgerCovered: 50 });
-    await expect(indexContract(fakeRpc([new Error("503")]), failsFirst.store, registry, 50)).rejects.toThrow("503");
+    const failsFirst = memoryStore({ cursor: cursorAt(300), lastLedger: 300, firstLedgerCovered: 60 });
+    await expect(indexContract(fakeRpc([new Error("503")]), failsFirst.store, registry)).rejects.toThrow("503");
     expect(failsFirst.cursors.get(REGISTRY)?.cursor).toBe(cursorAt(300));
   });
 
-  it("skips events from failed contract calls", async () => {
-    const { store, events } = memoryStore();
-    await indexContract(fakeRpc([{ events: [event([sym("doqtri"), sym("update")], str("d1"), 60, false)], cursor: cursorAt(500), latestLedger: 500 }]), store, registry, 50);
-    expect(events.size).toBe(0);
+  it.each(["", "not-a-cursor"])("an unreadable cursor (%j) throws and leaves the cursor unchanged", async (cursor) => {
+    const { store, cursors, pages } = memoryStore({ cursor: cursorAt(300), lastLedger: 300, firstLedgerCovered: 60 });
+    await expect(indexContract(fakeRpc([{ events: [doc("d1", 320)], cursor, latestLedger: 500 }]), store, registry)).rejects.toThrow(/unreadable cursor/);
+    expect(pages).toHaveLength(0);
+    expect(cursors.get(REGISTRY)?.cursor).toBe(cursorAt(300));
   });
 
-  it("restarts at the oldest ledger after a gap and moves first_ledger_covered up", async () => {
+  it("skips only events explicitly from failed calls; a missing flag counts as successful", async () => {
+    const { store, events } = memoryStore();
+    const failed = event([sym("doqtri"), sym("update")], str("d1"), 70, false);
+    const unflagged = { ...doc("d2", 70), inSuccessfulContractCall: undefined as unknown as boolean };
+    await indexContract(fakeRpc([{ events: [failed, unflagged], cursor: cursorAt(500), latestLedger: 500 }]), store, registry);
+    expect([...events.keys()]).toEqual([unflagged.id]);
+  });
+
+  it("warns with contract and ledger only for an event of unknown shape", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { store, events } = memoryStore();
+    const odd = event([sym("doqtri"), sym("update")], nativeToScVal(7, { type: "u32" }), 70);
+    await indexContract(fakeRpc([{ events: [odd], cursor: cursorAt(500), latestLedger: 500 }]), store, registry);
+    expect(events.size).toBe(1);
+    expect(warn).toHaveBeenCalledWith(`[chain/events] ${REGISTRY}: event at ledger 70 has an unknown shape, stored raw`);
+    warn.mockRestore();
+  });
+
+  it("restarts 10 ledgers inside the oldest after a gap and moves first_ledger_covered up", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { store, cursors, pages } = memoryStore({ cursor: cursorAt(40), lastLedger: 40, firstLedgerCovered: 10 });
-    const server = fakeRpc([
-      { events: [], cursor: cursorAt(200), latestLedger: 500 },
-      { events: [], cursor: cursorAt(500), latestLedger: 500 },
-    ]);
-    const run = await indexContract(server, store, registry, 80);
+    const server = fakeRpc(
+      [
+        { events: [], cursor: cursorAt(200), latestLedger: 500 },
+        { events: [], cursor: cursorAt(500), latestLedger: 500 },
+      ],
+      80,
+    );
+    const run = await indexContract(server, store, registry);
     expect(run.gap).toBe(true);
-    expect(server.getEvents.mock.calls.map(([r]) => ("cursor" in r ? r.cursor : r.startLedger))).toEqual([80, cursorAt(200)]);
-    expect(pages[0]).toMatchObject({ expectedCursor: cursorAt(40), firstLedgerCovered: 80 });
-    expect(cursors.get(REGISTRY)).toEqual({ cursor: cursorAt(500), lastLedger: 500, firstLedgerCovered: 80 });
+    expect(server.getEvents.mock.calls.map(([r]) => ("cursor" in r ? r.cursor : r.startLedger))).toEqual([90, cursorAt(200)]);
+    expect(pages[0]).toMatchObject({ expectedCursor: cursorAt(40), firstLedgerCovered: 90 });
+    expect(cursors.get(REGISTRY)).toEqual({ cursor: cursorAt(500), lastLedger: 500, firstLedgerCovered: 90 });
     expect(warn).toHaveBeenCalledWith(expect.stringMatching(/not indexed/));
     warn.mockRestore();
   });
 
   it("stops when another run moved the cursor first", async () => {
-    const { store, cursors } = memoryStore({ cursor: cursorAt(300), lastLedger: 300, firstLedgerCovered: 50 });
+    const { store, cursors } = memoryStore({ cursor: cursorAt(300), lastLedger: 300, firstLedgerCovered: 60 });
     const server = fakeRpc([{ events: [doc("d1", 320)], cursor: cursorAt(400), latestLedger: 500 }]);
     const readCursor = store.readCursor;
     store.readCursor = async (id) => {
       const saved = await readCursor(id);
-      cursors.set(REGISTRY, { cursor: cursorAt(350), lastLedger: 350, firstLedgerCovered: 50 });
+      cursors.set(REGISTRY, { cursor: cursorAt(350), lastLedger: 350, firstLedgerCovered: 60 });
       return saved;
     };
-    expect(await indexContract(server, store, registry, 50)).toMatchObject({ superseded: true, stored: 0 });
+    expect(await indexContract(server, store, registry)).toMatchObject({ superseded: true, stored: 0 });
     expect(cursors.get(REGISTRY)?.cursor).toBe(cursorAt(350));
   });
 });
@@ -270,7 +332,7 @@ describe("runEventsIndexer", () => {
     expect(indexedContracts()).toEqual([expect.objectContaining({ kind: "registry" }), { contractId: SIGNOFF, kind: "signoff" }]);
   });
 
-  it("a contract that fails is reported and the next still runs", async () => {
+  it("a contract that fails is reported, the next still runs, and each reads health itself", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const { store } = memoryStore();
     const server = fakeRpc([new Error("boom"), { events: [], cursor: cursorAt(500), latestLedger: 500 }]);
@@ -283,6 +345,20 @@ describe("runEventsIndexer", () => {
       { contractId: REGISTRY, kind: "registry", error: "not indexed" },
       expect.objectContaining({ contractId: SIGNOFF, caughtUp: true }),
     ]);
+    expect(server.getHealth).toHaveBeenCalledTimes(2);
     error.mockRestore();
+  });
+
+  it("shares one time budget across contracts", async () => {
+    const { store } = memoryStore();
+    const server = fakeRpc([{ events: [], cursor: cursorAt(100), latestLedger: 500 }]);
+    let clock = 0;
+    const runs = await runEventsIndexer({} as never, {
+      server,
+      store,
+      contracts: [registry, { contractId: SIGNOFF, kind: "signoff" }],
+      now: () => (clock += 30_000),
+    });
+    expect(runs.map((r) => ("pages" in r ? r.pages : r.error))).toEqual([1, 0]);
   });
 });
