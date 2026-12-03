@@ -185,4 +185,8 @@ describe("a signed-out visitor at a vault page (WP-1.7, DOQ-69)", () => {
     expect(getRedirectUrl(await visit("/admin/ops"))).toBe(`${ORIGIN}/`);
     expect(getRedirectUrl(await visit("/admin/referrals/payouts"))).toBe(`${ORIGIN}/`);
   });
+
+  it("still goes to the landing from /reset-password", async () => {
+    expect(getRedirectUrl(await visit("/reset-password"))).toBe(`${ORIGIN}/`);
+  });
 });
