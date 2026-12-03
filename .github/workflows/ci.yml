@@ -28,7 +28,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Run unit tests
-        run: cargo test -p doqtri-registry -p doqtri-market
+        run: cargo test -p doqtri-registry -p doqtri-market -p doqtri-signoff
 
   build:
     name: Build WASM
@@ -67,6 +67,10 @@ jobs:
         run: stellar contract build
         working-directory: market
 
+      - name: Build signoff contract
+        run: stellar contract build
+        working-directory: signoff
+
       - name: Upload WASM artifact
         uses: actions/upload-artifact@v4
         with:
@@ -79,6 +83,13 @@ jobs:
         with:
           name: doqtri-market-wasm
           path: target/wasm32v1-none/release/doqtri_market.wasm
+          if-no-files-found: error
+
+      - name: Upload signoff WASM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: doqtri-signoff-wasm
+          path: target/wasm32v1-none/release/doqtri_signoff.wasm
           if-no-files-found: error
 
   fee-forwarder:
