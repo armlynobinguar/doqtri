@@ -43,6 +43,9 @@ const network = (byId: Record<string, number | "fail">, fees: Record<string, num
 
 beforeEach(() => resetFeeCache());
 
+/** DoqtriSignoff's testnet deployment (signoff/DEPLOYMENTS.md). */
+const SIGNOFF = "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD";
+
 /** site-stats read with NEXT_PUBLIC_SIGNOFF_CONTRACT_ID set to `id`; config reads it at import. */
 async function withSignoff(id: string) {
   vi.stubEnv("NEXT_PUBLIC_SIGNOFF_CONTRACT_ID", id);
@@ -59,6 +62,11 @@ describe("DoqtriSignoff in the stats (DOQ-68)", () => {
   it("is left out while NEXT_PUBLIC_SIGNOFF_CONTRACT_ID is unset", async () => {
     const { statsContracts: contracts } = await withSignoff("");
     expect(contracts().map((c) => c.label)).not.toContain("DoqtriSignoff");
+  });
+
+  it("is listed last once it is deployed", async () => {
+    const { statsContracts: contracts } = await withSignoff(SIGNOFF);
+    expect(contracts().at(-1)).toEqual({ id: SIGNOFF, label: "DoqtriSignoff" });
   });
 });
 
