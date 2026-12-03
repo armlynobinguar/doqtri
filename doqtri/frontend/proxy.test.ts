@@ -163,4 +163,10 @@ describe("a signed-out visitor at a vault page (WP-1.7, DOQ-69)", () => {
   it("is sent from /vault/templates to sign in, then back", async () => {
     expect(getRedirectUrl(await visit("/vault/templates"))).toBe(`${ORIGIN}/login?next=%2Fvault%2Ftemplates`);
   });
+
+  it("keeps the page's query in ?next=", async () => {
+    expect(getRedirectUrl(await visit("/vault/abc-123/mindmap?focus=h2"))).toBe(
+      `${ORIGIN}/login?next=%2Fvault%2Fabc-123%2Fmindmap%3Ffocus%3Dh2`,
+    );
+  });
 });
