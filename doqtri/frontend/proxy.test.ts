@@ -169,4 +169,9 @@ describe("a signed-out visitor at a vault page (WP-1.7, DOQ-69)", () => {
       `${ORIGIN}/login?next=%2Fvault%2Fabc-123%2Fmindmap%3Ffocus%3Dh2`,
     );
   });
+
+  // The vault is sign-in's default, so no ?next= is needed.
+  it("is sent from /vault to plain sign-in", async () => {
+    expect(getRedirectUrl(await visit("/vault"))).toBe(`${ORIGIN}/login`);
+  });
 });
