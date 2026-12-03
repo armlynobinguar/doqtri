@@ -10,7 +10,7 @@
  * Contract errors are read from the simulation and reported before any
  * wallet prompt opens.
  */
-import { StrKey, type contract } from "@stellar/stellar-sdk";
+import { rpc, StrKey, type contract } from "@stellar/stellar-sdk";
 import { Buffer, Client } from "@/lib/bindings/doqtri-market";
 import { MARKET_CONTRACT_ID, NETWORK_PASSPHRASE, RPC_URL } from "@/lib/stellar/config";
 import { hexToBytes32 } from "@/lib/stellar/hash";
@@ -23,6 +23,7 @@ import { assertCanPay, assertFunded, getAccountBalance, trustlineState } from "@
 import { tokenBalance } from "@/lib/stellar/wallet-balance";
 import { buySplit, formatAmount } from "@/lib/market";
 import { DoqtriError, mapWalletError } from "@/lib/stellar/errors";
+import { confirmFee, previewAssembled } from "@/lib/stellar/fee-preview";
 
 const MESSAGES: Record<string, string> = {
   TemplateExists: "This template is already listed.",
@@ -80,6 +81,7 @@ async function send(
   assertSimulates(tx);
   if (!isSmartWallet(source)) {
     await assertCanPay(source, Number(tx.built?.fee ?? 0) + Number(spendsXlm));
+    await confirmFee(await previewAssembled(tx, new rpc.Server(RPC_URL)));
     const sent = await tx.signAndSend();
     const txHash = sent.sendTransactionResponse?.hash;
     if (!txHash) throw new DoqtriError("SEND_FAILED", "No transaction hash");

@@ -76,6 +76,13 @@ export const DOQTRI_RELAYER: string | null = RELAYER_OVERRIDE ?? RELAYERS[NETWOR
 /** The native XLM token contract on this network: what users pay fees in. */
 export const NATIVE_XLM = Asset.native().contractId(NETWORK_PASSPHRASE);
 
+/**
+ * The relay's inclusion fee bid per paid write, in stroops (0.0001 XLM). A
+ * user-paid write is charged its resource fee plus exactly this; the fee
+ * preview (fee-preview.ts) adds the same.
+ */
+export const RELAY_INCLUSION_FEE_STROOPS = 1_000;
+
 /** Whether email users pay their own anchoring fees on this network. */
 export const USER_PAYS_FEES = FEE_FORWARDER !== null && DOQTRI_RELAYER !== null;
 

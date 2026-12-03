@@ -244,6 +244,8 @@ describe("submitPaidWrite from a leased channel", () => {
     const result = await submit(chain, pool);
 
     expect(chain.simulated.every((s) => s.source === channel.publicKey())).toBe(true);
+    // Measure, then charge (DOQ-13). DOQ-67 left this server code untouched; this only pins the count.
+    expect(chain.simulated).toHaveLength(2);
     expect(chain.submitted).toHaveLength(1);
     const { tx } = chain.submitted[0];
     expect(tx.source).toBe(channel.publicKey());
