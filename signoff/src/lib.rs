@@ -62,11 +62,9 @@ pub enum DataKey {
     Registry,
     /// doc_id -> Vec<Reviewer>, at most `MAX_REVIEWERS`.
     Reviewers(String),
-    /// (doc_id, version, reviewer) -> Attestation, written once.
-    Attestation(String, u32, Address),
-    /// (doc_id, version) -> Vec<Address> of reviewers who attested it, in
-    /// signing order, at most `MAX_ATTESTATIONS_PER_VERSION`.
-    VersionAttestors(String, u32),
+    /// (doc_id, version) -> Vec<Attestation>, in signing order, at most
+    /// `MAX_ATTESTATIONS_PER_VERSION`; each record is written once.
+    Attestations(String, u32),
 }
 
 /// The one registry function this contract calls. Declaring only this read
@@ -84,8 +82,8 @@ const REGISTRY_DOCUMENT_NOT_FOUND: u32 = 2;
 /// Most reviewers one document lists, so its entry stays small.
 pub const MAX_REVIEWERS: u32 = 20;
 
-/// Most attestations one version holds, so `get_attestations` stays one
-/// bounded call. Reviewers can be removed and others named, so the reviewer
+/// Most attestations one version holds, so its entry, which `get_attestations`
+/// reads whole, stays small. Reviewers can be removed and others named, so the reviewer
 /// cap alone doesn't bound it.
 pub const MAX_ATTESTATIONS_PER_VERSION: u32 = 50;
 
@@ -143,6 +141,13 @@ fn reviewers(env: &Env, doc_id: &String) -> Vec<Reviewer> {
     env.storage()
         .persistent()
         .get(&DataKey::Reviewers(doc_id.clone()))
+        .unwrap_or_else(|| Vec::new(env))
+}
+
+fn attestations(env: &Env, key: &DataKey) -> Vec<Attestation> {
+    env.storage()
+        .persistent()
+        .get(key)
         .unwrap_or_else(|| Vec::new(env))
 }
 
@@ -229,21 +234,15 @@ impl DoqtriSignoff {
         if position(&reviewers(&env, &doc_id), &reviewer).is_none() {
             return Err(Error::NotReviewer);
         }
-        let key = DataKey::Attestation(doc_id.clone(), version, reviewer.clone());
-        if env.storage().persistent().has(&key) {
+        let key = DataKey::Attestations(doc_id.clone(), version);
+        let mut list = attestations(&env, &key);
+        if list.iter().any(|a| a.reviewer == reviewer) {
             return Err(Error::AlreadyAttested);
         }
-        let index_key = DataKey::VersionAttestors(doc_id.clone(), version);
-        let mut attestors: Vec<Address> = env
-            .storage()
-            .persistent()
-            .get(&index_key)
-            .unwrap_or_else(|| Vec::new(&env));
-        if attestors.len() >= MAX_ATTESTATIONS_PER_VERSION {
+        if list.len() >= MAX_ATTESTATIONS_PER_VERSION {
             return Err(Error::TooManyAttestations);
         }
-        attestors.push_back(reviewer.clone());
-        let attestation = Attestation {
+        list.push_back(Attestation {
             version,
             reviewer: reviewer.clone(),
             note_hash: note_hash.clone(),
@@ -254,9 +253,8 @@ impl DoqtriSignoff {
             },
             ledger: env.ledger().sequence(),
             timestamp: env.ledger().timestamp(),
-        };
-        persist(&env, &key, &attestation);
-        persist(&env, &index_key, &attestors);
+        });
+        persist(&env, &key, &list);
         // The reviewer list was just relied on; keep it alive with its document's sign-offs.
         env.storage().persistent().extend_ttl(
             &DataKey::Reviewers(doc_id.clone()),
@@ -272,17 +270,7 @@ impl DoqtriSignoff {
 
     /// Every attestation on one version of the document, in signing order.
     pub fn get_attestations(env: Env, doc_id: String, version: u32) -> Vec<Attestation> {
-        let store = env.storage().persistent();
-        let attestors: Vec<Address> = store
-            .get(&DataKey::VersionAttestors(doc_id.clone(), version))
-            .unwrap_or_else(|| Vec::new(&env));
-        let mut out = Vec::new(&env);
-        for reviewer in attestors.iter() {
-            if let Some(a) = store.get(&DataKey::Attestation(doc_id.clone(), version, reviewer)) {
-                out.push_back(a);
-            }
-        }
-        out
+        attestations(&env, &DataKey::Attestations(doc_id, version))
     }
 
     /// One reviewer's attestation of one version, if signed.
@@ -292,9 +280,9 @@ impl DoqtriSignoff {
         version: u32,
         reviewer: Address,
     ) -> Option<Attestation> {
-        env.storage()
-            .persistent()
-            .get(&DataKey::Attestation(doc_id, version, reviewer))
+        attestations(&env, &DataKey::Attestations(doc_id, version))
+            .iter()
+            .find(|a| a.reviewer == reviewer)
     }
 }
 

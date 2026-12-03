@@ -111,22 +111,23 @@ but their attestation shows who named them and when (`added_by`, `added_at`).
 | --- | --- | --- | --- |
 | `Registry` | instance | registry contract id | set once |
 | `Reviewers(doc_id)` | persistent | `Vec<Reviewer>` | `MAX_REVIEWERS` = 20 per document |
-| `Attestation(doc_id, version, reviewer)` | persistent | `Attestation`, written once | none |
-| `VersionAttestors(doc_id, version)` | persistent | `Vec<Address>`, signing order | `MAX_ATTESTATIONS_PER_VERSION` = 50 per version |
+| `Attestations(doc_id, version)` | persistent | `Vec<Attestation>`, signing order, each record written once | `MAX_ATTESTATIONS_PER_VERSION` = 50 per version |
 
-There is no cap per document: each version has its own index. Write-once
-rules out duplicates in an index. Removing reviewers and naming new ones
-could still grow it past 20, so it is capped at 50. A 51st attestation of one
-version gives `TooManyAttestations`. `get_attestations` reads the index plus
-one entry per attestor, so at most 51 entries. The contract can't be
-upgraded, so these limits are permanent.
+There is no cap per document: each version has its own entry. Write-once
+rules out a reviewer appearing twice in one version. Removing reviewers and
+naming new ones could still grow a version past 20, so it is capped at 50. A
+51st attestation of one version gives `TooManyAttestations`.
+`get_attestations` is a single read of that entry. `get_attestation` and the
+write-once check scan it. At 50 records the entry is about 11.6 KB of XDR
+(measured: about 230 bytes per record). The contract can't be upgraded, so
+these limits are permanent.
 
 **TTL.** Every write extends the written entries and the contract instance
 with threshold 30 days and extend-to 90 days (`DAY_IN_LEDGERS` = 17280), as
 the registry does. `attest` also extends the document's reviewer list, since
-it relies on it. An attestation is written once and never again, so its
-entry, like every entry nobody writes for 90 days, needs an external `extend`
-to stay live, the same as registry entries.
+it relies on it. A version's attestation entry is only written when someone
+attests that version. Like every entry nobody writes for 90 days, it then
+needs an external `extend` to stay live, the same as registry entries.
 
 ## Events
 

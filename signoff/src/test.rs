@@ -380,10 +380,13 @@ fn attestations_per_version_are_capped() {
         t.client.attest(&t.plan(), &1, &r, &hash(&env, 9));
         t.client.remove_reviewer(&t.plan(), &r);
     }
-    assert_eq!(
-        t.client.get_attestations(&t.plan(), &1).len(),
-        MAX_ATTESTATIONS_PER_VERSION
-    );
+    let full = t.client.get_attestations(&t.plan(), &1);
+    assert_eq!(full.len(), MAX_ATTESTATIONS_PER_VERSION);
+    {
+        use soroban_sdk::xdr::ToXdr;
+        // About 11.6 KB measured; keep the whole-entry read small.
+        assert!(full.to_xdr(&env).len() < 16 * 1024);
+    }
     t.client.add_reviewer(&t.plan(), &t.reviewer);
     assert_eq!(
         t.client
@@ -609,8 +612,7 @@ fn writes_extend_ttl() {
     let t = setup(&env);
     t.client.add_reviewer(&t.plan(), &t.reviewer);
     let reviewers_key = DataKey::Reviewers(t.plan());
-    let attestation_key = DataKey::Attestation(t.plan(), 1, t.reviewer.clone());
-    let index_key = DataKey::VersionAttestors(t.plan(), 1);
+    let attestations_key = DataKey::Attestations(t.plan(), 1);
     let ttl = |key: &DataKey| env.as_contract(&t.id, || env.storage().persistent().get_ttl(key));
     let instance_ttl = || env.as_contract(&t.id, || env.storage().instance().get_ttl());
     assert_eq!(ttl(&reviewers_key), TTL_EXTEND);
@@ -625,8 +627,7 @@ fn writes_extend_ttl() {
         .with_mut(|l| l.sequence_number += DAY_IN_LEDGERS * 61);
     assert!(ttl(&reviewers_key) < TTL_THRESHOLD);
     t.client.attest(&t.plan(), &1, &t.reviewer, &hash(&env, 9));
-    assert_eq!(ttl(&attestation_key), TTL_EXTEND);
-    assert_eq!(ttl(&index_key), TTL_EXTEND);
+    assert_eq!(ttl(&attestations_key), TTL_EXTEND);
     assert_eq!(ttl(&reviewers_key), TTL_EXTEND);
     assert_eq!(instance_ttl(), TTL_EXTEND);
 }
