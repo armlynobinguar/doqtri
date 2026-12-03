@@ -213,7 +213,8 @@ test.describe("email auth", () => {
     await page.goto("/vault/profile");
     await page.getByTestId("profile-log-out").click();
     await page.waitForURL((url) => url.pathname === "/");
+    // Signed out, the vault now asks to sign in again (DOQ-69).
     await page.goto("/vault");
-    await expect(page).toHaveURL((url) => url.pathname === "/");
+    await expect(page).toHaveURL((url) => url.pathname === "/login");
   });
 });
