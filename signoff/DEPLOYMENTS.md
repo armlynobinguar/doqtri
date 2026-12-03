@@ -54,6 +54,17 @@ stellar contract deploy --wasm-hash 99738baa94faf95cdfc7f7b373fdb21e9db76e475ad7
   last modified in ledger 5461228, latest ledger 6052444. That is the hash in
   `docs/sprint-2/gate.md`.
 
+### Owner steps
+
+- **Vercel staging:** set `NEXT_PUBLIC_SIGNOFF_CONTRACT_ID=CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD`,
+  then redeploy. It is a `NEXT_PUBLIC_` variable, so it only takes effect in a new build.
+- **Vercel prod:** the same, only while prod runs on testnet. Leave it unset on
+  mainnet: a mainnet app needs its own DoqtriSignoff deployed against the
+  mainnet registry.
+- Once set, stellar.toml lists the contract and the events indexer
+  (`GET /api/chain/jobs`) starts storing DoqtriSignoff events.
+- Optional: push a `signoff-v0.1.0` tag to run the release workflow below.
+
 ### Build workflow
 
 `.github/workflows/signoff-release.yml` runs Stellar Expert's
@@ -70,7 +81,8 @@ root `Cargo.lock` and release profile. The same command, run locally with CLI
 **Its hash will not match this deployment.** The workflow always adds
 `--meta source_repo=github:<owner>/<repo>` to the build, which writes a custom
 section into the WASM. Run locally with the same rustc and CLI 27, that alone
-changes the hash to `349cca0f…3dc3`. The workflow also uses its own stellar CLI
+changes the hash to `349cca0f…3dc3`. It also builds with `--optimize`, which
+changes the hash again. The workflow also uses its own stellar CLI
 (28.1.0 at the pinned commit) and the latest stable Rust on Linux x86-64; the
 registry fixture already showed a GitHub Actions build differing from the local
 one (`9edf7fba…` vs `ac258c87…`). So the release page will show the source and

@@ -1,7 +1,7 @@
 /**
  * Auto-generated from doqtri_signoff.wasm via `stellar contract bindings typescript`.
  * Regenerate: cd signoff && stellar contract build, then
- * stellar contract bindings typescript --wasm target/wasm32v1-none/release/doqtri_signoff.wasm --output-dir <tmp> --overwrite
+ * stellar contract bindings typescript --wasm ../target/wasm32v1-none/release/doqtri_signoff.wasm --output-dir <tmp> --overwrite
  * and refresh this file (same shape as doqtri-market.ts): the spec entries
  * verbatim, the types and the method declarations as generated.
  *
