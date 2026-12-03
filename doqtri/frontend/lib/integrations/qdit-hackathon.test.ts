@@ -8,6 +8,7 @@ import {
   HACKATHON_LIMITS,
   serializeGlobalMindmap,
   validateHackathonSnapshot,
+  withMindmapUrl,
   type HackathonNote,
   type HackathonSnapshot,
 } from "./qdit-hackathon";
@@ -129,6 +130,44 @@ describe("serializeGlobalMindmap", () => {
     const notes = docs.map((d) => note(d.id, { title: d.title }));
     expect(() => validateHackathonSnapshot(snapshot({ notes, global_mindmap: global }))).not.toThrow();
   });
+
+  describe("hidden nodes (DOQ-54)", () => {
+    const all = serializeGlobalMindmap(docs);
+
+    it("leaves out each hidden node and every link touching it, and nothing else", () => {
+      const hidden = new Set(["concept:escrow", `doc:${C}`]);
+      const { nodes, links } = serializeGlobalMindmap(docs, hidden);
+      expect(nodes.map((n) => n.id)).toEqual(all.nodes.map((n) => n.id).filter((id) => !hidden.has(id)));
+      expect(links).toEqual(all.links.filter((l) => !hidden.has(l.source) && !hidden.has(l.target)));
+      expect(links.length).toBeLessThan(all.links.length);
+      // Unhidden nodes are unchanged, doc_ids included.
+      const byId = Object.fromEntries(all.nodes.map((n) => [n.id, n]));
+      for (const node of nodes) expect(node).toEqual(byId[node.id]);
+    });
+
+    it("matches hidden ids before they are shortened, as the style keys them", () => {
+      const long = "x".repeat(200);
+      const shown = serializeGlobalMindmap([doc(A, "Plan", long)]);
+      const concept = shown.nodes.find((n) => n.kind === "concept")!;
+      expect(concept.id).toMatch(/^c:/);
+      const hidden = serializeGlobalMindmap([doc(A, "Plan", long)], new Set([`concept:${long}`]));
+      expect(hidden.nodes.map((n) => n.id)).toEqual([`doc:${A}`]);
+      expect(hidden.links).toEqual([]);
+    });
+
+    it("is stable, and still passes every contract check and count", () => {
+      const hidden = new Set(["concept:budget"]);
+      const once = JSON.stringify(serializeGlobalMindmap(docs, hidden));
+      expect(JSON.stringify(serializeGlobalMindmap([...docs].reverse(), hidden))).toBe(once);
+      const notes = docs.map((d) => note(d.id, { title: d.title }));
+      expect(() => validateHackathonSnapshot(snapshot({ notes, global_mindmap: serializeGlobalMindmap(docs, hidden) }))).not.toThrow();
+    });
+
+    it("hides nothing for an empty set or an id that is not on the map", () => {
+      expect(serializeGlobalMindmap(docs, new Set())).toEqual(all);
+      expect(serializeGlobalMindmap(docs, new Set(["concept:nowhere"]))).toEqual(all);
+    });
+  });
 });
 
 describe("validateHackathonSnapshot", () => {
@@ -240,6 +279,69 @@ describe("validateHackathonSnapshot", () => {
     const deep = snapshot();
     deep.global_mindmap.nodes[0].depth = -1;
     expect(refusal(() => validateHackathonSnapshot(deep)).field).toBe("global_mindmap.nodes[0].depth");
+  });
+});
+
+describe("mindmap_url (WP-4.7, DOQ-53, QDIT-66)", () => {
+  const URL_OK = "https://www.doqtri.xyz/m/AbCdEfGhIjKlMnOpQrStUvWxYz012345";
+
+  it("is optional: a snapshot without it is valid, as before", () => {
+    const value = snapshot();
+    expect("mindmap_url" in value).toBe(false);
+    expect(() => validateHackathonSnapshot(value)).not.toThrow();
+  });
+
+  it("is a top-level key when present, sent as is", () => {
+    const value = snapshot({ mindmap_url: URL_OK });
+    expect(JSON.parse(validateHackathonSnapshot(value)).mindmap_url).toBe(URL_OK);
+  });
+
+  it.each([
+    ["http", "http://www.doqtri.xyz/m/AbCdEfGhIjKlMnOpQrStUvWxYz012345"],
+    ["a query", `${URL_OK}?x=1`],
+    ["a fragment", `${URL_OK}#top`],
+    ["a trailing slash", `${URL_OK}/`],
+    ["a short token", "https://www.doqtri.xyz/m/short"],
+    ["another path", "https://www.doqtri.xyz/d/AbCdEfGhIjKlMnOpQrStUvWxYz012345"],
+    ["empty", ""],
+    ["a number", 42],
+  ])("refuses %s", (_name, value) => {
+    const error = refusal(() => validateHackathonSnapshot(snapshot({ mindmap_url: value as string })));
+    expect(error.field).toBe("mindmap_url");
+    expect(error.problem).toBe("invalid");
+  });
+
+  it("takes null as no link, as the contract does", () => {
+    expect(() => validateHackathonSnapshot(snapshot({ mindmap_url: null }))).not.toThrow();
+  });
+
+  it("refuses the port and case forms qdit refuses byte for byte", () => {
+    for (const value of [
+      "https://www.doqtri.xyz:443/m/AbCdEfGhIjKlMnOpQrStUvWxYz012345",
+      "https://WWW.DOQTRI.XYZ/m/AbCdEfGhIjKlMnOpQrStUvWxYz012345",
+    ]) {
+      expect(refusal(() => validateHackathonSnapshot(snapshot({ mindmap_url: value }))).field).toBe("mindmap_url");
+    }
+  });
+
+  it("still refuses any other unknown top-level key", () => {
+    const value = { ...snapshot(), mindmap: URL_OK } as unknown as HackathonSnapshot;
+    expect(refusal(() => validateHackathonSnapshot(value))).toMatchObject({ field: "mindmap", problem: "unknown_field" });
+  });
+
+  it("withMindmapUrl adds it and serializes once more, leaving the input as it was", () => {
+    const base = snapshot();
+    const { snapshot: linked, body } = withMindmapUrl(base, URL_OK);
+    expect(linked).toEqual({ ...base, mindmap_url: URL_OK });
+    expect(body).toBe(JSON.stringify(linked));
+    expect(JSON.parse(body).snapshot_id).toBe(base.snapshot_id);
+    expect("mindmap_url" in base).toBe(false);
+  });
+
+  it("withMindmapUrl refuses a bad link", () => {
+    expect(refusal(() => withMindmapUrl(snapshot(), "http://x.test/m/AbCdEfGhIjKlMnOpQrStUvWxYz012345")).field).toBe(
+      "mindmap_url",
+    );
   });
 });
 
@@ -360,6 +462,20 @@ describe("buildHackathonSnapshot", () => {
     // Every note reaches the shared Escrow concept, so it is a hub of all three.
     const escrow = built.global_mindmap.nodes.find((n) => n.id === "concept:escrow")!;
     expect(escrow).toMatchObject({ kind: "hub", doc_ids: [A, B, C] });
+  });
+
+  it("leaves the sender's hidden nodes out of global_mindmap, and so out of the body (DOQ-54)", async () => {
+    const supabase = fakeSupabase({ documents: [row(A, "Payroll", { mindmap: stored })], ingests: [] });
+    const args = { supabase, sourceClient: supabase, workspaceId: WS, hackathonSlug: "h" };
+    const shown = await buildHackathonSnapshot(args);
+    expect(shown.snapshot.global_mindmap.nodes.map((n) => n.id)).toContain("concept:escrow");
+    const hidden = await buildHackathonSnapshot({ ...args, hiddenNodeIds: new Set(["concept:escrow"]) });
+    expect(hidden.snapshot.global_mindmap.nodes.map((n) => n.id)).not.toContain("concept:escrow");
+    expect(hidden.snapshot.global_mindmap.links.some((l) => l.source === "concept:escrow" || l.target === "concept:escrow")).toBe(false);
+    expect(hidden.body).toBe(JSON.stringify(hidden.snapshot));
+    expect(hidden.body).not.toContain("concept:escrow");
+    // The note itself is unchanged: hiding is a mindmap setting.
+    expect(hidden.snapshot.notes).toEqual(shown.snapshot.notes);
   });
 
   it("makes a new snapshot_id each time", async () => {

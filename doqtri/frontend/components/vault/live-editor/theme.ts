@@ -257,7 +257,6 @@ export const editorTheme = EditorView.theme({
   "@media (prefers-reduced-motion: reduce)": {
     ".cm-panel.cm-search .cm-button": { transition: "none" },
   },
-
   // The `[[` list: the vault's floating glass panel.
   ".cm-tooltip.cm-wikilink-suggest": {
     width: "300px",

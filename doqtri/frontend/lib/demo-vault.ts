@@ -1,4 +1,4 @@
-import { TEMPLATES, templateMarkdown } from "@/lib/templates";
+import { TEMPLATES } from "@/lib/templates";
 
 /**
  * The public demo vault at /demo: a fixed, read-only set of notes anyone can
@@ -11,7 +11,7 @@ export type DemoNote = {
   title: string;
   /** One line for the explorer. */
   description: string;
-  /** Full note markdown, including its `# Title` line, as a vault note stores it. */
+  /** The note's text as a vault note stores it: its title is not part of it (D-121). */
   markdown: string;
 };
 
@@ -22,6 +22,7 @@ const DEMO_TEMPLATE_IDS = [
   "grant-proposal",
   "sprint-plan",
   "hackathon-project",
+  "freelancer-payments",
   "incident-postmortem",
 ] as const;
 
@@ -29,9 +30,7 @@ const WELCOME: DemoNote = {
   id: "welcome",
   title: "Welcome to Doqtri",
   description: "What this demo shows and how a real vault works.",
-  markdown: `# Welcome to Doqtri
-
-This is a read-only demo vault. Open any note on the left: its headings become the mindmap beside it, exactly as they do in your own vault.
+  markdown: `This is a read-only demo vault. Open any note on the left: its headings become the mindmap beside it, exactly as they do in your own vault.
 
 ## Write the plan
 Notes are plain markdown, written in the editor or imported from PDF and DOCX.
@@ -66,15 +65,24 @@ Varial and other Stellar wallets sign in with a signed challenge.
 
 export const DEMO_NOTES: readonly DemoNote[] = [
   WELCOME,
-  ...DEMO_TEMPLATE_IDS.map((id) => {
+  ...DEMO_TEMPLATE_IDS.flatMap((id) => {
     const template = TEMPLATES.find((t) => t.id === id);
     if (!template) throw new Error(`Demo vault: unknown template "${id}"`);
-    return {
-      id: template.id,
-      title: template.title,
-      description: template.description,
-      markdown: templateMarkdown(template),
-    };
+    // A template's linked notes follow it, so its [[links]] resolve in the demo too.
+    return [
+      {
+        id: template.id,
+        title: template.title,
+        description: template.description,
+        markdown: template.body,
+      },
+      ...(template.linkedNotes ?? []).map((note, i) => ({
+        id: `${template.id}-${i + 1}`,
+        title: note.title,
+        description: `Linked note of ${template.title}.`,
+        markdown: note.body,
+      })),
+    ];
   }),
 ];
 

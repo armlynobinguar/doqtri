@@ -15,7 +15,6 @@ import { QuickSwitcher } from "@/components/vault/quick-switcher";
 import { UploadDialog, type RetryTarget } from "@/components/vault/upload-dialog";
 import { DeleteNoteDialog } from "@/components/vault/delete-note-dialog";
 import { RenameNoteDialog } from "@/components/vault/rename-note-dialog";
-import { OpenNoteProvider, useOpenNoteSlot } from "@/components/vault/open-note";
 import { SettingsDialog } from "@/components/vault/settings-dialog";
 import type { AccountPage } from "@/components/vault/account-menu";
 import type { NoteTemplate } from "@/lib/templates";
@@ -34,9 +33,9 @@ import { createBlankNote } from "@/lib/create-note";
 import { deleteNote, DeleteNoteError } from "@/lib/delete-note";
 import { renameNote } from "@/lib/rename-note";
 import { isNoAnswer, NoResponseError, REQUEST_TIMEOUT_MS } from "@/lib/no-response";
-import { isTitleTaken } from "@/lib/title";
+import { renameRefusal } from "@/lib/title";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import { anchoredDocIds } from "@/lib/stellar/anchored";
+import { anchoredDocIds, onAnchored } from "@/lib/stellar/anchored";
 import type { FailedImport, NoteSummary, VaultIdentity } from "@/lib/types";
 import type { WorkspaceChoice } from "@/lib/workspace-scope";
 import { ActiveWorkspaceProvider, useActiveWorkspace } from "@/components/vault/workspace-context";
@@ -50,9 +49,12 @@ import {
 } from "@/components/vault/navigation";
 import {
   NoteOverlayProvider,
+  RenameNoteProvider,
   isNotePending,
   overlayNotes,
   useNoteOverlayState,
+  NoteChangePendingError,
+  type RenameNote,
 } from "@/components/vault/note-overlay";
 
 export function VaultShell({
@@ -233,6 +235,9 @@ function VaultShellInner({
   // only the ledger knows. One batched read covers the whole vault; the string
   // key keeps it from re-running when the layout hands back an equal list.
   const noteIdKey = notes.map((note) => note.id).join(",");
+  // Notes a confirmed write anchored in this tab. A batched read that started
+  // before the write lands without them, so they are added back to it.
+  const anchoredHere = useRef(new Set<string>());
   useEffect(() => {
     const ids = noteIdKey ? noteIdKey.split(",") : [];
     let cancelled = false;
@@ -240,6 +245,7 @@ function VaultShellInner({
       try {
         // An empty vault resolves to an empty set without touching the RPC.
         const found = await anchoredDocIds(ids);
+        for (const id of anchoredHere.current) if (ids.includes(id)) found.add(id);
         if (!cancelled) setAnchored(found);
       } catch {
         // Ledger unreachable: leave the rows deletable rather than locking the
@@ -251,6 +257,41 @@ function VaultShellInner({
       cancelled = true;
     };
   }, [noteIdKey]);
+
+  // Anchoring a note leaves the note list as it was, so the read above never
+  // re-runs for it. A confirmed write moves the row into "On-chain" at once; a
+  // pending one (DOQ-5) is re-read from the ledger until it lands.
+  useEffect(() => {
+    let disposed = false;
+    const timers = new Set<ReturnType<typeof setTimeout>>();
+    const add = (docId: string) => {
+      if (disposed) return;
+      anchoredHere.current.add(docId);
+      // Null means the ledger could not be read: one known row would make every
+      // other note look off-chain, so the list stays whole.
+      setAnchored((prev) => (prev == null || prev.has(docId) ? prev : new Set(prev).add(docId)));
+    };
+    const recheck = (docId: string, delays: number[]) => {
+      const [delay, ...rest] = delays;
+      if (disposed || delay === undefined) return;
+      const timer = setTimeout(() => {
+        timers.delete(timer);
+        anchoredDocIds([docId])
+          .then((found) => (found.has(docId) ? add(docId) : recheck(docId, rest)))
+          .catch(() => recheck(docId, rest));
+      }, delay);
+      timers.add(timer);
+    };
+    const unsubscribe = onAnchored(({ docId, pending }) => {
+      if (pending) recheck(docId, [5_000, 15_000, 45_000]);
+      else add(docId);
+    });
+    return () => {
+      disposed = true;
+      unsubscribe();
+      for (const timer of timers) clearTimeout(timer);
+    };
+  }, []);
 
   const handleDeleteNote = useCallback(
     (note: NoteSummary) => {
@@ -288,16 +329,22 @@ function VaultShellInner({
     [activeId, navigate, run],
   );
 
-  // A title another note already has is refused here, before any request,
-  // with the route's own rule and wording; the dialog shows the throw beside
-  // the field. Anything the server refuses later comes back as a toast, since
-  // the dialog has closed by then. The note open in the editor is renamed
-  // through it (DOQ-35), since the rename may rewrite its title heading.
-  const openNote = useOpenNoteSlot();
-  const handleRenameNote = useCallback(
-    (note: NoteSummary, title: string) => {
+  // A title another note already has, or one that is not one line, is
+  // refused here, before any request, with the route's own rules and
+  // wording; the dialog and the title bar show the throw beside the field. Anything the server refuses later comes back as a toast, since
+  // the dialog has closed by then. The open note's title bar renames through
+  // this too (D-121), so its rename shows everywhere the same way. Only the
+  // title changes: the note's text, open in an editor or not, is left alone.
+  const handleRenameNote = useCallback<RenameNote>(
+    (note, title) => {
+      // One change per note at a time: the explorer's row waits for it, and so
+      // must the title bar, or two renames could land in either order.
+      if (isNotePending(latest.current.overlay, note.id)) {
+        throw new NoteChangePendingError(`“${note.title}” is still being changed. Try again in a moment.`);
+      }
       const others = shownNotes.filter((other) => other.id !== note.id).map((other) => other.title);
-      if (isTitleTaken(title, others)) throw new Error(`Another note is already called “${title}”`);
+      const refused = renameRefusal(title, others);
+      if (refused) throw new Error(refused);
 
       const retry = {
         action: {
@@ -321,7 +368,7 @@ function VaultShellInner({
       run(
         { kind: "rename", id: note.id, title, previousTitle: note.title },
         async () => {
-          await openNote.rename(note.id, (session) => renameNote(note.id, title, session));
+          await renameNote(note.id, title);
         },
         (error) => {
           if (error instanceof NoResponseError) {
@@ -332,7 +379,7 @@ function VaultShellInner({
         },
       );
     },
-    [openNote, run, shownNotes],
+    [run, shownNotes],
   );
 
   const handleDismissImport = useCallback(
@@ -493,7 +540,7 @@ function VaultShellInner({
             )}
 
             <ResizablePanel id="main" className="relative min-h-0">
-              <OpenNoteProvider slot={openNote}>{children}</OpenNoteProvider>
+              <RenameNoteProvider value={handleRenameNote}>{children}</RenameNoteProvider>
               <NavigationOverlay />
             </ResizablePanel>
           </ResizablePanelGroup>

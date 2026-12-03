@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { deleteNote, noteEditor, seedNote, uniqueTitle } from "./helpers";
+import { deleteNote, editableEditor, editorHasFocus, noteEditor, readNote, seedNote, uniqueTitle } from "./helpers";
 
 /*
  * The vault's compact layout (below `lg`). Runs under the `mobile` project, on
@@ -161,5 +161,59 @@ test.describe("mobile vault", () => {
     const tabs = page.getByRole("navigation", { name: "Primary" });
     await expect(tabs.locator('[aria-current="page"]')).toHaveCount(0);
     await expectNoHorizontalScroll(page);
+  });
+});
+
+/*
+ * The title bar on the phone layout (D-121): above the text in the Note view,
+ * and its rename shows in the top bar and the Map view's mindmap at once.
+ */
+test.describe("mobile: the title bar renames the note", () => {
+  let id: string | undefined;
+
+  test.beforeEach(async ({ page }) => {
+    // See "mobile vault": the dev indicator covers the bottom-left corner.
+    await page.addInitScript(() => {
+      document.addEventListener("DOMContentLoaded", () => {
+        const style = document.createElement("style");
+        style.textContent = "nextjs-portal { display: none !important; }";
+        document.head.appendChild(style);
+      });
+    });
+  });
+
+  test.afterEach(async () => {
+    if (id) await deleteNote(id);
+    id = undefined;
+  });
+
+  test("Done renames: the top bar and the mindmap follow, the text does not", async ({ page }) => {
+    const title = uniqueTitle("Phone Plan");
+    const text = "## Scope\n\nFirst line.\n";
+    id = await seedNote(title, text);
+    await page.goto(`/vault/${id}`);
+    await editableEditor(page);
+
+    const bar = page.getByRole("textbox", { name: "Note title" });
+    await expect(bar).toHaveValue(title);
+    await expect(bar).not.toHaveAttribute("readonly");
+    const renamed = uniqueTitle("Phone Roadmap");
+    await bar.tap();
+    await bar.fill(renamed);
+    await bar.press("Enter");
+
+    // The top bar names the note by its new title at once, and the caret is in the text.
+    await expect(page.getByRole("heading", { level: 1, name: renamed, exact: true })).toBeVisible();
+    await expect.poll(() => editorHasFocus(page)).toBe(true);
+    await expect.poll(async () => readNote(id!), { timeout: 15_000 }).toEqual({ title: renamed, markdown: text });
+
+    await page.getByRole("tab", { name: "Map" }).tap();
+    await page.getByTestId("right-panel").getByRole("tab", { name: "Mindmap" }).tap();
+    const mindmap = page.getByTestId("right-panel").getByTestId("mindmap");
+    await expect(mindmap.getByRole("paragraph").first()).toHaveText(renamed);
+    await expect(mindmap.locator(":scope > ul > li > span")).toHaveText(["Scope"]);
+    await page.getByRole("tab", { name: "Note" }).tap();
+    await expect(noteEditor(page)).toBeVisible();
+    await expect(bar).toHaveValue(renamed);
   });
 });

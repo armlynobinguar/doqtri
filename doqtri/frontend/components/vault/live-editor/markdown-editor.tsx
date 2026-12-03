@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Compartment, EditorState, Transaction, type Extension } from "@codemirror/state";
 import { drawSelection, dropCursor, EditorView, keymap, placeholder as placeholderText } from "@codemirror/view";
 import { history, historyKeymap, redoDepth, undoDepth } from "@codemirror/commands";
@@ -141,6 +141,10 @@ function statsReporter(emit: (stats: EditorStats) => void, current: () => Editor
  * (a reload, a regenerate) replaces it. There is no rich-text model to drift
  * from what is saved and hashed.
  *
+ * The note's title is not part of the text (D-121): `header` is where the
+ * caller shows it, between the toolbar and the text, and every line of the
+ * text, the first included, is the note's own.
+ *
  * Three views of the same text: Source (the raw markdown everywhere), Live
  * (the default above) and Reading (everything rendered, no caret, links open
  * on a plain click). A note that cannot be edited always reads as Live does
@@ -160,6 +164,7 @@ export default function MarkdownEditor({
   autoHeight = false,
   onOpenNote,
   onStats,
+  header,
 }: {
   value: string;
   onChange: (markdown: string) => void;
@@ -181,6 +186,11 @@ export default function MarkdownEditor({
   onOpenNote?: (title: string) => void;
   /** Characters, caret position and selection counts, for the status bar. */
   onStats?: (stats: EditorStats) => void;
+  /**
+   * Shown above the text, below the toolbar: the note's title bar. Given a
+   * function that puts the caret at the start of the text and focuses it.
+   */
+  header?: (focusText: () => void) => ReactNode;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -346,6 +356,8 @@ export default function MarkdownEditor({
       if (event.key !== "Escape") return;
       const target = event.target instanceof Element ? event.target : null;
       if (target && target !== document.body && !rootRef.current?.contains(target)) return;
+      // The title bar's own Escape puts the title back (NoteTitleBar).
+      if (target?.closest("[data-note-title]")) return;
       // The link list shows as a tooltip only while it has notes to offer.
       if (searchPanelOpen(view.state) || view.dom.querySelector(".cm-tooltip-autocomplete")) return;
       setFullscreen(false);
@@ -441,6 +453,11 @@ export default function MarkdownEditor({
           onFullscreenChange={setFullscreen}
         />
       )}
+      {header?.(() => {
+        if (!view) return;
+        view.dispatch({ selection: { anchor: 0 }, scrollIntoView: true });
+        view.focus();
+      })}
       <div ref={hostRef} className={cn(!autoHeight && "min-h-0 flex-1")} data-testid="note-editor" />
     </div>
   );

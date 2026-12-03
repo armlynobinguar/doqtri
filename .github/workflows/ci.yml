@@ -126,6 +126,29 @@ jobs:
           path: fee-forwarder/target/wasm32v1-none/release/doqtri_fee_forwarder.wasm
           if-no-files-found: error
 
+  keeper:
+    name: Keeper unit tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: keeper
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: keeper/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Unit tests
+        run: npm test
+
   app:
     name: App build + unit tests
     runs-on: ubuntu-latest

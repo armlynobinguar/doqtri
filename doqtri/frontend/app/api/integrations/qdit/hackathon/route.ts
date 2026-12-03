@@ -11,7 +11,17 @@ import {
   qditServerSetup,
   type QditHackathonSnapshotReceipt,
 } from "@/lib/integrations/qdit-client";
-import { buildHackathonSnapshot, HackathonSnapshotError } from "@/lib/integrations/qdit-hackathon";
+import { buildHackathonSnapshot, HackathonSnapshotError, withMindmapUrl } from "@/lib/integrations/qdit-hackathon";
+import { loadMindmapStyle } from "@/lib/load-mindmap-style";
+import { MINDMAP_SHARE_COPY, mindmapShareUrl } from "@/lib/mindmap-share";
+import {
+  hiddenNodeIds,
+  insertMindmapShare,
+  newShareToken,
+  revokeMindmapShareAsServer,
+  shareStyle,
+} from "@/lib/mindmap-share-server";
+import { SITE_URL } from "@/lib/site-url";
 import {
   HACKATHON_SEND_COPY as COPY,
   hackathonUrl,
@@ -38,7 +48,25 @@ import { isUuid, readBody } from "@/lib/integrations/qdit-route-context";
  * One snapshot, so one snapshot_id, per request (one press of Send). Nothing
  * here retries; the client's own 401 refresh resends the same bytes.
  *
- * Answers `{ ok: true, note_count, submission_state, qdit_url, warnings }`,
+ * Each press also makes one public read-only link to the global mindmap as
+ * sent (WP-4.7, DOQ-53): the share row (graph and the sender's `global`
+ * style, under a new token) is stored first, then `mindmap_url` goes into the
+ * snapshot before it is serialized, so the bytes qdit hashes, and any resend
+ * of them, carry that one link. A push qdit definitely refused revokes the
+ * link again, so no link qdit never got stays live; a push that got no
+ * answer (QDIT_UNCERTAIN) keeps it, since qdit may have stored it (DOQ-54),
+ * and the dialog lists it with Revoke. Where no link can be made (the site is
+ * not https, or the row could not be stored) the snapshot goes without one,
+ * as before, and a warning says so.
+ *
+ * The link names its hackathon, so it expires 24 hours after that
+ * hackathon's grades are released (DOQ-54, the `hackathon.released`
+ * webhook). Nodes the sender hid in their `global` style are left out of the
+ * snapshot, and so of the stored link, with their links (DOQ-54): the style
+ * is read before the snapshot is built, and a send whose style cannot be
+ * read is refused rather than sending what they hid.
+ *
+ * Answers `{ ok: true, note_count, submission_state, qdit_url, mindmap_url, warnings }`,
  * or `{ ok: false, code, message }` with a sentence for the dialog. Never
  * logs note content.
  */
@@ -49,8 +77,29 @@ const reply = (status: number, body: HackathonSendResponse, headers: Record<stri
 const refuse = (status: number, code: HackathonSendCode, message: string, headers?: Record<string, string>) =>
   reply(status, { ok: false, code, message }, headers);
 
-/** The answer for a failed push; `qditUrl` is the hackathon's page in qdit. */
-function pushFailure(error: unknown, qditUrl: string | null): NextResponse {
+/** Whether qdit refused only the `mindmap_url` field as unknown: a qdit before contract v1.4.0. */
+function refusedOnlyTheLinkField(error: unknown): boolean {
+  return (
+    error instanceof QditHackathonSnapshotError &&
+    error.refusal === "invalid_snapshot" &&
+    error.status === 400 &&
+    error.fields.length === 1 &&
+    error.fields[0] === "mindmap_url" &&
+    error.fieldProblems.mindmap_url === "unknown field"
+  );
+}
+
+/** No answer from qdit (QDIT_UNCERTAIN): it may have stored the snapshot. */
+function noAnswer(error: unknown): boolean {
+  return error instanceof QditError && (error.kind === "network" || error.kind === "timeout");
+}
+
+/**
+ * The answer for a failed push; `qditUrl` is the hackathon's page in qdit.
+ * `linkKept`: no answer left this press's mindmap link live, and the message
+ * says where to revoke it.
+ */
+function pushFailure(error: unknown, qditUrl: string | null, linkKept = false): NextResponse {
   if (error instanceof QditHackathonSnapshotError) {
     switch (error.refusal) {
       case "hackathon_closed":
@@ -90,11 +139,12 @@ function pushFailure(error: unknown, qditUrl: string | null): NextResponse {
         error.retryAfterSeconds !== null ? { "Retry-After": String(error.retryAfterSeconds) } : undefined,
       );
     }
-    if (error.kind === "network" || error.kind === "timeout") {
+    if (noAnswer(error)) {
       // No answer: qdit may have stored it. Nothing retries here, and a new
       // press sends a new snapshot_id, so the user checks qdit first.
       console.error(`[qdit-hackathon] push got no answer: kind=${error.kind}`);
-      return reply(502, { ok: false, code: "QDIT_UNCERTAIN", message: COPY.uncertain, qdit_url: qditUrl });
+      const message = linkKept ? `${COPY.uncertain} ${MINDMAP_SHARE_COPY.keptAfterNoAnswer}` : COPY.uncertain;
+      return reply(502, { ok: false, code: "QDIT_UNCERTAIN", message, qdit_url: qditUrl });
     }
     // Kind, status and request id only: qdit's text is not logged.
     console.error(
@@ -152,6 +202,14 @@ export async function POST(request: Request) {
     return refuse(409, "QDIT_NOT_CONNECTED", new QditNotConnectedError(connection?.status ?? "none").message);
   }
 
+  // The sender's global style: what they hid is left out (DOQ-54), and the
+  // link shows the map in their look.
+  const saved = await loadMindmapStyle(supabase, user.id, "global");
+  if (!saved.loaded) {
+    console.error("[qdit-hackathon] the sender's global mindmap style could not be read");
+    return refuse(500, "FAILED", COPY.failed);
+  }
+
   let built: Awaited<ReturnType<typeof buildHackathonSnapshot>>;
   try {
     built = await buildHackathonSnapshot({
@@ -159,6 +217,7 @@ export async function POST(request: Request) {
       sourceClient: createSupabaseAdminClient(),
       workspaceId: workspace.id,
       hackathonSlug: slug,
+      hiddenNodeIds: hiddenNodeIds(saved.style),
     });
   } catch (error) {
     if (error instanceof HackathonSnapshotError) {
@@ -171,14 +230,69 @@ export async function POST(request: Request) {
     return refuse(500, "FAILED", COPY.failed);
   }
 
+  // The public link. Its row is written before the link goes into the body,
+  // so qdit can never hold a link that leads nowhere.
+  let sendBody = built.body;
+  let mindmapUrl: string | null = null;
+  let shareId: string | null = null;
+  const warnings = [...built.warnings];
+  const token = newShareToken();
+  const url = mindmapShareUrl(SITE_URL, token);
+  if (url) {
+    try {
+      const sourceClient = createSupabaseAdminClient();
+      const linked = withMindmapUrl(built.snapshot, url);
+      shareId = await insertMindmapShare(sourceClient, {
+        token,
+        workspaceId: workspace.id,
+        createdBy: user.id,
+        snapshotId: built.snapshot.snapshot_id,
+        hackathonSlug: slug,
+        graph: built.snapshot.global_mindmap,
+        style: shareStyle(saved.style, built.snapshot.global_mindmap),
+      });
+      sendBody = linked.body;
+      mindmapUrl = url;
+    } catch (error) {
+      // Sent without a link rather than not at all: the images in qdit are
+      // still the entry's required proof (QDIT-66).
+      console.error(
+        `[qdit-hackathon] no mindmap link: ${error instanceof HackathonSnapshotError ? error.field : (error as Error).message}`,
+      );
+      warnings.push(MINDMAP_SHARE_COPY.noLink);
+    }
+  } else {
+    warnings.push(MINDMAP_SHARE_COPY.noLink);
+  }
+
+  const client = createQditClient(user.id, { config: setup.config, store: setup.store });
   let receipt: QditHackathonSnapshotReceipt;
   try {
-    receipt = await createQditClient(user.id, { config: setup.config, store: setup.store }).pushHackathonSnapshot(
-      projectId,
-      built.body,
-    );
+    try {
+      receipt = await client.pushHackathonSnapshot(projectId, sendBody);
+    } catch (error) {
+      // A qdit older than contract v1.4.0 refuses the field itself, with
+      // exactly 400 {"mindmap_url": "unknown field"}. A 400 stores nothing,
+      // so the same snapshot goes again without it (the contract's MAY,
+      // section 8): the bytes the builder made first, same snapshot_id.
+      if (!shareId || !refusedOnlyTheLinkField(error)) throw error;
+      console.warn("[qdit-hackathon] qdit does not take mindmap_url yet; sending without it");
+      const revoked = await revokeMindmapShareAsServer(createSupabaseAdminClient(), shareId);
+      if (!revoked) console.error("[qdit-hackathon] the unsent mindmap link could not be revoked");
+      shareId = null;
+      mindmapUrl = null;
+      warnings.push(MINDMAP_SHARE_COPY.noLink);
+      receipt = await client.pushHackathonSnapshot(projectId, built.body);
+    }
   } catch (error) {
-    return pushFailure(error, hackathonUrl(origin, slug));
+    // A definite refusal revokes, so no link qdit never got stays live
+    // (DOQ-53). No answer (QDIT_UNCERTAIN) keeps it (DOQ-54): qdit may have
+    // stored the snapshot, and with it the link. The dialog lists it with
+    // Revoke, and it expires with the hackathon either way.
+    if (shareId && !noAnswer(error) && !(await revokeMindmapShareAsServer(createSupabaseAdminClient(), shareId))) {
+      console.error("[qdit-hackathon] the failed push's mindmap link could not be revoked");
+    }
+    return pushFailure(error, hackathonUrl(origin, slug), shareId !== null && noAnswer(error));
   }
 
   return reply(200, {
@@ -186,6 +300,7 @@ export async function POST(request: Request) {
     note_count: receipt.note_count,
     submission_state: receipt.submission_state,
     qdit_url: hackathonUrl(origin, slug),
-    warnings: built.warnings,
+    mindmap_url: mindmapUrl,
+    warnings,
   });
 }
