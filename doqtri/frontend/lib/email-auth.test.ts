@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { confirmUrl, safeNextPath, signUpProblem, withNext } from "./email-auth";
+import { confirmUrl, safeNextPath, signInDescription, signUpProblem, withNext } from "./email-auth";
 
 describe("email sign-up checks", () => {
   it("accepts a normal email and a long enough password", () => {
@@ -37,5 +37,19 @@ describe("post-confirmation redirect", () => {
     expect(confirmUrl("https://doqtri.app", "/reset-password")).toBe(
       "https://doqtri.app/auth/confirm?next=%2Freset-password",
     );
+  });
+});
+
+describe("the sign-in card's line of context (DOQ-69)", () => {
+  it("says where sign-in returns a visitor sent from a vault page", () => {
+    expect(signInDescription("/vault/abc-123")).toMatch(/straight back/);
+    expect(signInDescription("/vault/templates?tab=community")).toMatch(/straight back/);
+  });
+
+  it("keeps the usual line for the vault itself and any other page", () => {
+    const usual = "Sign in to open your notes, graph, and mindmap.";
+    expect(signInDescription("/vault")).toBe(usual);
+    expect(signInDescription("/promo")).toBe(usual);
+    expect(signInDescription("/vaulted")).toBe(usual);
   });
 });
