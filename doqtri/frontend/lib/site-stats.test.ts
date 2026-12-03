@@ -68,6 +68,14 @@ describe("DoqtriSignoff in the stats (DOQ-68)", () => {
     const { statsContracts: contracts } = await withSignoff(SIGNOFF);
     expect(contracts().at(-1)).toEqual({ id: SIGNOFF, label: "DoqtriSignoff" });
   });
+
+  // config.ts treats a value that is not a contract address (C…) as unset.
+  it("is left out when the id is not a contract address", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { statsContracts: contracts } = await withSignoff("GATIH76SLMO4USROC7KTUCNMBTBRSTGBVHCMNXLGEZRK4CKEFP5SLM2X");
+    expect(contracts().map((c) => c.label)).not.toContain("DoqtriSignoff");
+    warn.mockRestore();
+  });
 });
 
 describe("site stats", () => {
