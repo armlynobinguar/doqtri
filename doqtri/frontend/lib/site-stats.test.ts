@@ -86,6 +86,19 @@ describe("DoqtriSignoff in the stats (DOQ-68)", () => {
     expect(stats.contracts.at(-1)).toMatchObject({ label: "DoqtriSignoff", invocations: 5 });
     expect(stats.contracts.at(-1)?.url).toContain(`/contract/${SIGNOFF}`);
   });
+
+  it("is part of the fee sample, so sign-off fees count toward the average", async () => {
+    const site = await withSignoff(SIGNOFF);
+    site.resetFeeCache();
+    const asked: string[][] = [];
+    const events: RecentContractTxs = async (ids) => {
+      asked.push(ids);
+      return [HASH(9)];
+    };
+    const sample = await site.measureFee(fakeAdmin(0, 0, []), network({}, { [HASH(9)]: 1_000_000 }), events);
+    expect(asked[0]).toContain(SIGNOFF);
+    expect(sample).toMatchObject({ sample: 1, source: "contracts" });
+  });
 });
 
 describe("site stats", () => {
