@@ -9,6 +9,7 @@ const RAW = {
   SOROBAN_RPC_URL: process.env.NEXT_PUBLIC_SOROBAN_RPC_URL,
   CONTRACT_ID: process.env.NEXT_PUBLIC_CONTRACT_ID,
   MARKET_CONTRACT_ID: process.env.NEXT_PUBLIC_MARKET_CONTRACT_ID,
+  SIGNOFF_CONTRACT_ID: process.env.NEXT_PUBLIC_SIGNOFF_CONTRACT_ID,
   HORIZON_URL: process.env.NEXT_PUBLIC_HORIZON_URL,
   EXPERT_NETWORK: process.env.NEXT_PUBLIC_EXPERT_NETWORK,
   LAB_NETWORK: process.env.NEXT_PUBLIC_LAB_NETWORK,
@@ -17,7 +18,7 @@ const RAW = {
 } as const;
 
 /** Dashboard values often arrive wrapped in quotes or with a stray newline. */
-function clean(raw: string | undefined): string {
+export function clean(raw: string | undefined): string {
   return raw?.trim().replace(/^["']|["']$/g, "") ?? "";
 }
 
@@ -126,6 +127,12 @@ const TESTNET_MARKET_CONTRACT = "CA6YPRXQ2IFGACBFLKWEFETGLZ2C5R7DG5TTBKTTP4AVYOF
  * it, a missing id switches the marketplace off instead of failing the app.
  */
 export const MARKET_CONTRACT_ID: string | null = env("MARKET_CONTRACT_ID", "") || (IS_MAINNET ? null : TESTNET_MARKET_CONTRACT);
+
+/**
+ * The DoqtriSignoff contract (WP-4.8), or null until it is deployed. It has no
+ * testnet default yet; the stellar.toml lists it once this is set.
+ */
+export const SIGNOFF_CONTRACT_ID: string | null = env("SIGNOFF_CONTRACT_ID", "") || null;
 
 export const HORIZON_URL = env(
   "HORIZON_URL",

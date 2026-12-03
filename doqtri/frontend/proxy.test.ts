@@ -136,3 +136,13 @@ describe("the public link status endpoint (WP-4.7, DOQ-54)", () => {
     expect(state.rpcCalls).toEqual([["mindmap_share_live", { p_token: "ExpiredLinkToken_0123456789" }]]);
   });
 });
+
+describe("the SEP-1 stellar.toml (WP-4.8, DOQ-60)", () => {
+  it("is never run through the proxy, so a signed-out wallet is never redirected", () => {
+    expect(unstable_doesMiddlewareMatch({ config, url: "/.well-known/stellar.toml" })).toBe(false);
+  });
+
+  it("while a page that merely looks like it still is", () => {
+    expect(unstable_doesMiddlewareMatch({ config, url: "/vault/.well-known" })).toBe(true);
+  });
+});

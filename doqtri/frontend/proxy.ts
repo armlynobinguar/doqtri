@@ -123,8 +123,10 @@ export const config = {
   // (POST /api/mindmap-links/status, WP-4.7, DOQ-54) is one of those: it takes
   // no session, so the proxy must never redirect it, and proxy.test.ts pins
   // that the matcher leaves it alone. An expired link is a 404 at /m/<token>
-  // through mindmap_share_live() above, like a revoked one.
+  // through mindmap_share_live() above, like a revoked one. /.well-known/
+  // (the SEP-1 stellar.toml, WP-4.8, DOQ-60) is for wallets and crawlers that
+  // never sign in, so the proxy leaves it alone too.
   matcher: [
-    "/((?!_next/static|_next/image|api/|favicon.ico|opengraph-image|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|api/|\\.well-known/|favicon.ico|opengraph-image|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };
