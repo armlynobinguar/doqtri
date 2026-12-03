@@ -22,6 +22,7 @@ import { isReadyToSync, type GitHubItem, type Suggestion } from "@/lib/github/st
 import { GITHUB_LINK_COLUMNS, linkableNodes, withoutLink } from "@/lib/node-links";
 import { ReadSequence } from "@/lib/read-sequence";
 import { mayHaveLanded, supabaseWriteError, WRITE_TIMEOUT_MS, writeFailureMessage } from "@/lib/write-outcome";
+import { isFeeDeclined } from "@/lib/stellar/fee-preview";
 
 type Node = { id: string; label: string };
 
@@ -279,6 +280,10 @@ export function GitHubLinks({
       // Once, for the last write: each one retried the same assignment.
       if (last) reportWorkspaceAssignment(last);
     } catch (e) {
+      if (isFeeDeclined(e)) {
+        toast.info(done > 0 ? `${done} of ${ready.length} synced, the rest cancelled.` : e.message);
+        return;
+      }
       if (e instanceof DoqtriError && e.code === "NOT_FUNDED") void wallet.refreshBalance();
       const message = e instanceof Error ? e.message : "Sync failed";
       toast.error(done > 0 ? `${message} (${done} of ${ready.length} synced)` : message);

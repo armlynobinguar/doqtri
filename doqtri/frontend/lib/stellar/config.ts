@@ -1,3 +1,5 @@
+import { StrKey } from "@stellar/stellar-sdk";
+
 /**
  * Next.js only inlines statically-written `process.env.NEXT_PUBLIC_*` reads into
  * the client bundle — a dynamic `process.env[name]` lookup is left untouched and
@@ -130,9 +132,17 @@ export const MARKET_CONTRACT_ID: string | null = env("MARKET_CONTRACT_ID", "") |
 
 /**
  * The DoqtriSignoff contract (WP-4.8), or null until it is deployed. It has no
- * testnet default yet; the stellar.toml lists it once this is set.
+ * testnet default yet; the stellar.toml lists it once this is set. A value
+ * that is not a contract address (C…) counts as unset, with one warning, so
+ * nothing indexes or advertises it.
  */
-export const SIGNOFF_CONTRACT_ID: string | null = env("SIGNOFF_CONTRACT_ID", "") || null;
+export const SIGNOFF_CONTRACT_ID: string | null = (() => {
+  const id = env("SIGNOFF_CONTRACT_ID", "");
+  if (!id) return null;
+  if (StrKey.isValidContract(id)) return id;
+  console.warn("NEXT_PUBLIC_SIGNOFF_CONTRACT_ID is not a contract address (C…); DoqtriSignoff is treated as not deployed.");
+  return null;
+})();
 
 export const HORIZON_URL = env(
   "HORIZON_URL",

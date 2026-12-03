@@ -7,6 +7,7 @@ import { getActiveWorkspace } from "@/lib/active-workspace";
 import { VaultShell } from "@/components/vault/vault-shell";
 import { PreferencesSync } from "@/components/vault/preferences";
 import { ReferralClaim } from "@/components/vault/referral-claim";
+import { FeeConfirmHost } from "@/components/vault/fee-confirm";
 import { REFERRAL_COOKIE } from "@/lib/referral";
 import { loadFailedImports } from "@/lib/ingest/failed";
 import { walletAddressFromEmail } from "@/lib/wallet-address";
@@ -84,6 +85,7 @@ export default async function VaultLayout({
     <>
       <PreferencesSync account={user.user_metadata?.preferences ?? null} />
       {hasReferral && <ReferralClaim />}
+      <FeeConfirmHost />
       <VaultShell
         notes={notes}
         failedImports={failedImports}

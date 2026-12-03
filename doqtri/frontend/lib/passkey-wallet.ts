@@ -21,6 +21,7 @@ import {
   type contract,
 } from "@stellar/stellar-sdk";
 import { formatXlm, xlmBalanceStroops } from "@/lib/stellar/wallet-balance";
+import { confirmFee, feePreview } from "@/lib/stellar/fee-preview";
 import { Buffer } from "buffer";
 import type { WalletPasskey } from "@/lib/types";
 import { HORIZON_URL, NETWORK_PASSPHRASE, RPC_URL } from "@/lib/stellar/config";
@@ -30,6 +31,7 @@ import {
   INDEXER_PATH,
   MAX_USER_FEE_STROOPS,
   NATIVE_XLM,
+  RELAY_INCLUSION_FEE_STROOPS,
   RELAY_PATH,
   SMART_ACCOUNT_WASM_HASH,
   THRESHOLD_POLICY,
@@ -445,6 +447,18 @@ export async function payAndRelay<T>(
       Address.fromScAddress(entry.credentials().address().address()).toString() === wallet.address,
   );
   if (!walletEntry) throw new Error("This write doesn't need your wallet's approval.");
+
+  // The relay charges the resource fee it measures plus its fixed inclusion
+  // fee, never above maxFee. This simulation has no passkey signature yet, so
+  // the relay's measure comes out somewhat higher (DOQ-67).
+  await confirmFee(
+    feePreview({
+      minResourceFee: simulation.minResourceFee,
+      inclusionBid: BigInt(RELAY_INCLUSION_FEE_STROOPS),
+      maxAuthorized: maxFee,
+      relay: true,
+    }),
+  );
 
   const k = await kit();
   await connectWith(k, wallet);

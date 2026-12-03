@@ -35,7 +35,9 @@ export async function loadWriteTarget(docId: string): Promise<WriteTarget | null
  * write by its on-chain owner retries the assignment.
  */
 export function reportWorkspaceAssignment(receipt: Pick<WriteReceipt, "workspace">): void {
-  if (receipt.workspace?.status === "unassigned") {
+  if (receipt.workspace?.status === "unassigned" && receipt.workspace.cancelled) {
+    toast.info("Note saved on-chain; workspace assignment cancelled.");
+  } else if (receipt.workspace?.status === "unassigned") {
     toast.warning(`Saved on-chain, but not shared with the workspace yet: ${receipt.workspace.reason}`);
   }
 }

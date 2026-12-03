@@ -1,0 +1,62 @@
+{
+  "note": "Recorded from public Stellar testnet RPC on 2026-12-03: getFeeStats, simulateTransaction of a registry anchor (new doc, no nodes) and one successful contract call from getTransactions.",
+  "feeStats": {
+    "sorobanInclusionFee": {
+      "max": "200",
+      "min": "100",
+      "mode": "100",
+      "p10": "100",
+      "p20": "100",
+      "p30": "100",
+      "p40": "100",
+      "p50": "100",
+      "p60": "100",
+      "p70": "100",
+      "p80": "100",
+      "p90": "100",
+      "p95": "100",
+      "p99": "200",
+      "transactionCount": "584",
+      "ledgerCount": 50
+    },
+    "inclusionFee": {
+      "max": "200",
+      "min": "100",
+      "mode": "100",
+      "p10": "100",
+      "p20": "100",
+      "p30": "100",
+      "p40": "100",
+      "p50": "100",
+      "p60": "100",
+      "p70": "100",
+      "p80": "100",
+      "p90": "100",
+      "p95": "200",
+      "p99": "200",
+      "transactionCount": "33",
+      "ledgerCount": 10
+    },
+    "latestLedger": 6050210
+  },
+  "anchorTxXdr": "AAAAAgAAAACx3m13Vl5nPeSKGYdr7gRVygGEQeUij6eTPSM5SFaCEwAAAGQAAAAAAAAAZQAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAGAAAAAAAAAABhIHQRYMmwBiSY+YdsLbk6Rl7Toyy1AiuJ5jYZdtiPl8AAAAGYW5jaG9yAAAAAAAEAAAAEgAAAAAAAAAAsd5td1ZeZz3kihmHa+4EVcoBhEHlIo+nkz0jOUhWghMAAAAOAAAAIWZlZS1wcmV2aWV3LWZpeHR1cmUtMTc5NjI3NDY5OTQ0NgAAAAAAAA0AAAAgq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6sAAAAQAAAAAQAAAAAAAAAAAAAAAAAAAAA=",
+  "anchorSimulation": {
+    "transactionData": "AAAAAAAAAAMAAAAGAAAAAYSB0EWDJsAYkmPmHbC25OkZe06MstQIrieY2GXbYj5fAAAAEAAAAAEAAAACAAAADwAAAAxEb2NXb3Jrc3BhY2UAAAAOAAAAIWZlZS1wcmV2aWV3LWZpeHR1cmUtMTc5NjI3NDY5OTQ0NgAAAAAAAAEAAAAGAAAAAYSB0EWDJsAYkmPmHbC25OkZe06MstQIrieY2GXbYj5fAAAAFAAAAAEAAAAHrCWMh57yIg3nn4Qp4MvAvupXQSFbL2TKcmD1Czff2CwAAAABAAAABgAAAAGEgdBFgybAGJJj5h2wtuTpGXtOjLLUCK4nmNhl22I+XwAAABAAAAABAAAAAgAAAA8AAAADRG9jAAAAAA4AAAAhZmVlLXByZXZpZXctZml4dHVyZS0xNzk2Mjc0Njk5NDQ2AAAAAAAAAQALefIAAAAAAAABVAAAAAAAECuS",
+    "minResourceFee": "1059730",
+    "results": [
+      {
+        "auth": [
+          "AAAAAAAAAAAAAAABhIHQRYMmwBiSY+YdsLbk6Rl7Toyy1AiuJ5jYZdtiPl8AAAAGYW5jaG9yAAAAAAAEAAAAEgAAAAAAAAAAsd5td1ZeZz3kihmHa+4EVcoBhEHlIo+nkz0jOUhWghMAAAAOAAAAIWZlZS1wcmV2aWV3LWZpeHR1cmUtMTc5NjI3NDY5OTQ0NgAAAAAAAA0AAAAgq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6sAAAAQAAAAAQAAAAAAAAAA"
+        ],
+        "xdr": "AAAAAwAAAAE="
+      }
+    ],
+    "latestLedger": 6050210
+  },
+  "getTransaction": {
+    "status": "SUCCESS",
+    "txHash": "0d516c63371cc65331897d9199e708b0d40bb242486a02d170b0d445acc9665c",
+    "ledger": 6050160,
+    "resultXdr": "AAAAAAAAVlQAAAAAAAAAAQAAAAAAAAAYAAAAANVG8KBmrRkez3Yrd4IszV44EDx8/l/gw9+/WERqjmPIAAAAAA=="
+  }
+}

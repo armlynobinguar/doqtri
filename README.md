@@ -430,6 +430,7 @@ doqtri/                          # git repo root
 │   └── image/                   # brand assets
 ├── contract/                    # Soroban DoqtriRegistry
 ├── market/                      # Soroban TemplateMarket (template sales + royalties)
+├── signoff/                     # Soroban DoqtriSignoff (reviewer attestations, reads the registry)
 ├── fee-forwarder/               # Soroban FeeForwarder for passkey-wallet fees
 ├── docs/                        # user testing, wallet integration, screenshots
 ├── .github/workflows/ci.yml
@@ -442,8 +443,8 @@ See also [`doqtri/README.md`](./doqtri/README.md) and [`doqtri/SPEC.md`](./doqtr
 
 GitHub Actions (`.github/workflows/ci.yml`) runs four jobs:
 
-1. **Contract tests:** `cargo test -p doqtri-registry -p doqtri-market`
-2. **Build WASM:** `stellar contract build` for both contracts, uploaded as artifacts
+1. **Contract tests:** `cargo test -p doqtri-registry -p doqtri-market -p doqtri-signoff`
+2. **Build WASM:** `stellar contract build` for the registry, market and signoff contracts, uploaded as artifacts
 3. **App build + unit tests:** lint, Vitest and `next build`
 4. **E2E (Playwright):** signs in and drives the vault against Supabase; runs on pushes to `main`
 

@@ -42,6 +42,23 @@ describe("ReceiptCard", () => {
     expect(html).toContain(">v2<");
   });
 
+  it("shows the fee actually charged, or says it is unavailable (DOQ-67)", () => {
+    expect(render({ txHash, version: 2, kind: "update", feeStroops: BigInt(1_060_730) })).toContain(
+      "fee charged: 0.106073 XLM",
+    );
+    expect(render({ txHash, kind: "node", nodeId: "h1" })).toContain("fee charged: unavailable");
+    expect(render({ txHash, pending: true, kind: "update" })).toContain("fee: once confirmed");
+    expect(render({ txHash, pending: true, kind: "update", feeStroops: BigInt(1_060_730) })).toContain(
+      "fee: 0.106073 XLM once confirmed",
+    );
+    expect(render({ txHash, version: 3, kind: "done", sponsored: true, feeStroops: BigInt(98_765) })).toContain(
+      "Sponsored by Doqtri (0.0098765 XLM)",
+    );
+    expect(render({ txHash, kind: "node", nodeId: "h1", sponsored: true, estimatedFeeStroops: BigInt(98_765) })).toContain(
+      "Sponsored by Doqtri (≈ 0.0098765 XLM)",
+    );
+  });
+
   it("announces a pending write as information, never as an error", () => {
     toasts.length = 0;
     announceWrite({ txHash, pending: true }, "Saved & registered as v1");
