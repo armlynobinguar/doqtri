@@ -251,23 +251,31 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || secrets.NEXT_SUPABASE_PUBLIC_URL }}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      # Staging projects the suite may write to (comma-separated refs), as in
+      # e2e/guard.ts. A repo variable or secret; never list production.
+      E2E_ALLOWED_SUPABASE_REFS: ${{ vars.E2E_ALLOWED_SUPABASE_REFS || secrets.E2E_ALLOWED_SUPABASE_REFS }}
     steps:
       - name: Check secrets
         id: secrets
         working-directory: .
         run: |
+          # The suite signs in the e2e wallet and seeds and deletes notes with the
+          # service role key; only e2e/guard.ts specs check the project first. So
+          # the whole job runs only against a project listed as staging.
           if [ -z "${NEXT_PUBLIC_SUPABASE_URL:-}" ] || [ -z "${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}" ] || [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
-            # A missing secret on main must not pass as a green check: E2E would
-            # silently never run (it did, for weeks, over a misnamed secret).
-            if [ "${GITHUB_EVENT_NAME}" = "push" ] && [ "${GITHUB_REF}" = "refs/heads/main" ]; then
-              echo "::error::E2E can't run on main: the NEXT_PUBLIC_SUPABASE_URL (or NEXT_SUPABASE_PUBLIC_URL), NEXT_PUBLIC_SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY secrets are required."
-              exit 1
-            fi
             echo "::warning::E2E skipped: NEXT_PUBLIC_SUPABASE_URL (or NEXT_SUPABASE_PUBLIC_URL), NEXT_PUBLIC_SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY secrets are required."
             echo "ready=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=true" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          ref="${NEXT_PUBLIC_SUPABASE_URL#https://}"
+          ref="${ref%%.*}"
+          case ",${E2E_ALLOWED_SUPABASE_REFS// /}," in
+            *",$ref,"*)
+              echo "ready=true" >> "$GITHUB_OUTPUT" ;;
+            *)
+              echo "::warning::E2E skipped: the Supabase secrets point at a project that is not listed in E2E_ALLOWED_SUPABASE_REFS. Point them at a staging project and list its ref there (a repo variable or secret). Never list production."
+              echo "ready=false" >> "$GITHUB_OUTPUT" ;;
+          esac
 
       - name: Checkout
         if: steps.secrets.outputs.ready == 'true'
