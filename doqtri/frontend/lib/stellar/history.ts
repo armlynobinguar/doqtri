@@ -649,8 +649,16 @@ export function signedWriteTransactions(events: readonly RegistryEvent[], docId:
 /** Bounds one page view's event scan: RPC pages of up to 1000 events. */
 const EVENT_PAGE = 1000;
 const MAX_EVENT_PAGES = 12;
-/** The event window is read in this many slices, newest first. */
+/** The event window is read in at least this many slices, newest first. */
 const EVENT_SLICES = 4;
+/**
+ * At most this many ledgers per slice. Testnet's RPC scans about 10,000
+ * ledgers per getEvents request and past that answers an empty page with
+ * the cursor moved on, which a slice takes as its end (seen live, DOQ-76):
+ * four slices over a week-long window (~120,000 ledgers) then missed every
+ * event but the oldest slice's first 10,000 ledgers, the newest included.
+ */
+export const MAX_SLICE_LEDGERS = 9_000;
 
 /** A registry event with the ledger it closed in. */
 export type LedgerEvent = RegistryEvent & { ledger: number };
@@ -697,13 +705,19 @@ function cursorLedger(cursor: string): number {
 export async function scanRegistryEvents(
   server: EventSource,
   filters: rpc.Api.EventFilter[],
-  { pageLimit = EVENT_PAGE, maxPages = MAX_EVENT_PAGES, slices = EVENT_SLICES } = {},
+  options: { pageLimit?: number; maxPages?: number; slices?: number } = {},
 ): Promise<{ events: LedgerEvent[]; complete: boolean }> {
   const { oldestLedger, latestLedger } = await server.getHealth();
   // The window's oldest ledger moves on as ledgers close; start a little
   // inside it so the first request is not refused as out of range.
   const first = oldestLedger + 10;
   const last = latestLedger + 1;
+  // Unless the caller chose, enough slices that none is wider than one
+  // request reads (MAX_SLICE_LEDGERS), and pages to read each of them.
+  const needed = Math.ceil((last - first) / MAX_SLICE_LEDGERS);
+  const pageLimit = options.pageLimit ?? EVENT_PAGE;
+  const slices = options.slices ?? Math.max(EVENT_SLICES, needed);
+  const maxPages = options.maxPages ?? Math.max(MAX_EVENT_PAGES, slices + 4);
   const span = Math.max(1, Math.ceil((last - first) / slices));
   const events: LedgerEvent[] = [];
   let pages = 0;
