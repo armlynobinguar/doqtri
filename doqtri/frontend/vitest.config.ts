@@ -26,6 +26,10 @@ export default defineConfig({
       "app/*.test.ts",
       // The proxy's routing decisions, with Supabase mocked.
       "proxy.test.ts",
+      // Which routes may be framed (DOQ-72).
+      "next.config.test.ts",
+      // The embeddable proof card (/embed/d/<docId>), with its loader mocked.
+      "app/embed/**/*.test.ts",
       "components/**/*.test.ts",
       "scripts/**/*.test.ts",
       // The e2e qdit stub, checked against doqtri's real client (no network beyond localhost).
