@@ -2,6 +2,9 @@ import { loadPublicHeadings } from "@/lib/audit/public-headings";
 import { DoqtriRegistry, type ChainDocument } from "@/lib/stellar/contract-client";
 import { IS_MAINNET } from "@/lib/stellar/config";
 import { getDocumentHistory, type DocumentHistory } from "@/lib/stellar/history";
+import { loadSignedBy } from "@/lib/signoff/progress";
+import { botAddress } from "@/lib/github/bot-address";
+import { botLabel } from "@/lib/github/bot-label";
 
 /*
  * One document's public state in a few numbers (WP-4.8, DOQ-72): what the
@@ -38,6 +41,18 @@ export type AnchoredSummary = {
   title: string | null;
   /** Null when the history (and so the statuses) could not be read. */
   nodes: NodeCounts | null;
+  /**
+   * How many reviewers signed off on the current version on DoqtriSignoff
+   * (DOQ-75), read from the chain; null when the contract isn't configured
+   * or couldn't be read.
+   */
+  signedOffBy: number | null;
+  /**
+   * Nodes whose latest status the Doqtri GitHub bot signed (DOQ-76): the
+   * ledger's signer is the bot and its tool github-bot. 0 when none, or
+   * when no bot is configured.
+   */
+  autoVerified: number;
 };
 
 export type AuditSummary =
@@ -80,6 +95,8 @@ export function summarize(
   history: DocumentHistory | null,
   labels: Map<string, string> | null,
   network: AnchoredSummary["network"] = NETWORK,
+  signedOffBy: number | null = null,
+  bot: string | null = null,
 ): AnchoredSummary {
   const current = history && !history.incomplete ? history.versions.find((v) => v.version === doc.version) : undefined;
   const title = labels?.get("root")?.trim() || null;
@@ -93,6 +110,8 @@ export function summarize(
     txHash: current?.txHash ?? null,
     title,
     nodes: history ? countNodes(history) : null,
+    signedOffBy,
+    autoVerified: history ? history.nodes.filter((node) => botLabel(node, bot) !== null).length : 0,
   };
 }
 
@@ -110,11 +129,13 @@ export async function loadAuditSummary(docId: string): Promise<AuditSummary> {
     return { state: "unreachable", docId };
   }
   if (!doc) return { state: "not-anchored", docId };
-  const [history, labels] = await Promise.all([
+  const [history, labels, signedBy] = await Promise.all([
     getDocumentHistory(docId).catch(() => null),
     loadPublicHeadings(docId, doc.contentHash).catch(() => null),
+    loadSignedBy(docId, [doc.version]).catch(() => null),
   ]);
-  return summarize(docId, doc, history, labels);
+  const signed = signedBy?.get(doc.version);
+  return summarize(docId, doc, history, labels, NETWORK, signed ? signed.length : null, botAddress());
 }
 
 /** "3 of 8 nodes verified", or null when there is nothing to count. */

@@ -9,8 +9,10 @@
  * without a link.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { SIGNOFF_CONTRACT_ID } from "@/lib/stellar/config";
-import { getDocEvents, type DocChainEvent } from "@/lib/stellar/events-indexer";
+import { nativeToScVal, rpc, xdr } from "@stellar/stellar-sdk";
+import { RPC_URL, SIGNOFF_CONTRACT_ID } from "@/lib/stellar/config";
+import { decodeEvent, getDocEvents, type DocChainEvent } from "@/lib/stellar/events-indexer";
+import { scanRegistryEvents, type EventSource } from "@/lib/stellar/history";
 import { DoqtriSignoff, type SignoffAttestation, type SignoffReviewer } from "@/lib/stellar/signoff-client";
 
 /**
@@ -60,6 +62,42 @@ export function withTxHashes(
 }
 
 /**
+ * This note's DoqtriSignoff events still in the RPC's window (about a
+ * week), decoded like the indexer's rows (DOQ-75). Used for the links when
+ * the indexer has none (not configured, not caught up), so a fresh sign-off
+ * links to its transaction at once. Topics are ("signoff", action, doc_id).
+ */
+export async function rpcSignoffEvents(
+  docId: string,
+  contractId: string,
+  server: EventSource = new rpc.Server(RPC_URL) as unknown as EventSource,
+): Promise<DocChainEvent[]> {
+  const filters: rpc.Api.EventFilter[] = [
+    {
+      type: "contract",
+      contractIds: [contractId],
+      topics: [[xdr.ScVal.scvSymbol("signoff").toXDR("base64"), "*", nativeToScVal(docId, { type: "string" }).toXDR("base64")]],
+    },
+  ];
+  // The scan sizes its slices to what one RPC request reads (MAX_SLICE_LEDGERS).
+  const { events } = await scanRegistryEvents(server, filters);
+  return events
+    .map((e) => decodeEvent(e as unknown as rpc.Api.EventResponse, "signoff"))
+    .filter((row) => row.doc_id === docId)
+    .map(({ event_id, ledger, ledger_closed_at, tx_hash, kind, action, doc_id, workspace_id, decoded }) => ({
+      event_id,
+      ledger,
+      ledger_closed_at,
+      tx_hash,
+      kind,
+      action,
+      doc_id,
+      workspace_id,
+      decoded,
+    }));
+}
+
+/**
  * Everything the page shows; only call it with SIGNOFF_CONTRACT_ID set.
  * Throws when the reviewer list can't be read. A version whose attestations
  * can't be read is left out and listed in `unreadVersions`; an unreachable
@@ -80,7 +118,12 @@ export async function loadAuditSignoff(client: () => SupabaseClient, docId: stri
     Promise.allSettled(versions.map((v) => DoqtriSignoff.getAttestations(docId, v))),
   ]);
   const read = perVersion.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
-  const linked = withTxHashes(reviewers, read, events);
+  let linked = withTxHashes(reviewers, read, events);
+  // Anything the indexer couldn't link is looked up in the RPC's own window.
+  if ([...linked.reviewers, ...linked.attestations].some((entry) => entry.txHash === null)) {
+    const recent = await rpcSignoffEvents(docId, contractId).catch(() => []);
+    if (recent.length) linked = withTxHashes(reviewers, read, [...events, ...recent]);
+  }
   return {
     reviewers: linked.reviewers,
     versions: versions

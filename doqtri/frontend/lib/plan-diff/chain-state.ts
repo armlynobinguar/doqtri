@@ -25,6 +25,8 @@ export type ChainNodeState = {
   docVersion: number;
   tool: string;
   artifactRef: string;
+  /** The wallet that signed it, when history could read it (DOQ-76 labels the GitHub bot's). */
+  signer?: string | null;
 };
 
 /** Node id -> its latest status as of `version`, in the order nodes first appeared. */
@@ -39,6 +41,7 @@ export function chainStateAt(nodeEvents: readonly ChainNodeEvent[], version: num
       docVersion: event.docVersion,
       tool: event.tool,
       artifactRef: event.artifactRef,
+      signer: event.signer,
     });
   }
   return state;

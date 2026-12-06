@@ -131,6 +131,36 @@ async function write(
   }
 }
 
+/** The contract's spec, for encoding and decoding without a network (DOQ-75). */
+function spec() {
+  // The spec doesn't depend on which deployment it is; any id will do.
+  return new Client({
+    contractId: SIGNOFF_CONTRACT_ID || "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD",
+    networkPassphrase: NETWORK_PASSPHRASE,
+    rpcUrl: RPC_URL,
+  }).spec;
+}
+
+/** `get_reviewers`'s return value (base64 XDR), decoded as the reads do. */
+export function decodeReviewers(retvalXdr: string): SignoffReviewer[] {
+  return (spec().funcResToNative("get_reviewers", retvalXdr) as Reviewer[]).map(toReviewer);
+}
+
+/** `get_attestations`'s return value (base64 XDR), decoded as the reads do. */
+export function decodeAttestations(retvalXdr: string): SignoffAttestation[] {
+  return (spec().funcResToNative("get_attestations", retvalXdr) as Attestation[]).map(toAttestation);
+}
+
+/** The arguments `attest` sends, as ScVals in call order. */
+export function encodeAttestArgs(docId: string, version: number, reviewer: string, noteHashHex: string) {
+  return spec().funcArgsToScVals("attest", {
+    doc_id: docId,
+    version,
+    reviewer,
+    note_hash: Buffer.from(hexToBytes32(noteHashHex)),
+  });
+}
+
 export const DoqtriSignoff = {
   /** The note's current reviewers, in the order they were named. Throws on transport errors. */
   async getReviewers(docId: string): Promise<SignoffReviewer[]> {

@@ -95,10 +95,14 @@ async function load(ref: GitHubRef, token: string | undefined): Promise<GitHubIt
   };
 }
 
-export async function fetchGitHubItem(ref: GitHubRef): Promise<FetchResult> {
+/**
+ * `fresh` skips the cache: the webhook (DOQ-76) reads a PR right after
+ * GitHub said it changed, when a cached copy would be the old state.
+ */
+export async function fetchGitHubItem(ref: GitHubRef, { fresh = false }: { fresh?: boolean } = {}): Promise<FetchResult> {
   const key = `${ref.repo.toLowerCase()}#${ref.number}`;
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.result;
+  if (!fresh && hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.result;
 
   let result: FetchResult;
   try {
@@ -124,4 +128,18 @@ export async function fetchGitHubItem(ref: GitHubRef): Promise<FetchResult> {
   // Failures are cached too, briefly, so a broken link cannot hammer the API.
   cache.set(key, { at: Date.now(), result });
   return result;
+}
+
+/**
+ * The pull requests a commit belongs to (GitHub's "list pull requests
+ * associated with a commit"), for a `status` delivery, which names only the
+ * commit. Empty when none, or when GitHub can't be read.
+ */
+export async function fetchPullsForCommit(repo: string, sha: string): Promise<number[]> {
+  try {
+    const pulls = await getJson<{ number: number }[]>(`/repos/${repo}/commits/${sha}/pulls?per_page=20`, process.env.GITHUB_TOKEN || undefined);
+    return pulls.map((p) => p.number).filter((n) => Number.isSafeInteger(n) && n > 0);
+  } catch {
+    return [];
+  }
 }

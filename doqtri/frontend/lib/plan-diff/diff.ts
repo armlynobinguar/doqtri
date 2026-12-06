@@ -40,6 +40,8 @@ export type PlanNode = {
   status: string | null;
   /** The transaction that set that status. */
   statusTx?: string | null;
+  /** Who and what set it, from the ledger: for the GitHub bot's label (DOQ-76). */
+  statusBy?: { tool: string; signer: string | null; artifactRef: string } | null;
 };
 
 export type PlanSnapshot = {

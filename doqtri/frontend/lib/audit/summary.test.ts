@@ -56,6 +56,20 @@ describe("summarize", () => {
     expect(summary.nodes?.verified).toBe(1);
   });
 
+  it("carries the chain's sign-off count for the current version, null when unknown (DOQ-75)", () => {
+    expect(summarize("doc-1", DOC, null, null, "testnet", 2).signedOffBy).toBe(2);
+    expect(summarize("doc-1", DOC, null, null).signedOffBy).toBeNull();
+  });
+
+  it("counts the latest statuses the GitHub bot signed, and only those (DOQ-76)", () => {
+    const BOT = "GBOT".padEnd(56, "X");
+    const pr = "https://github.com/acme/rocket/pull/12";
+    const bySelf = { ...node("h0", "Verified"), tool: "github-bot", artifactRef: pr, signer: BOT };
+    const byOwner = { ...node("h1", "Verified"), tool: "github-bot", artifactRef: pr };
+    expect(summarize("doc-1", DOC, history([bySelf, byOwner]), null, "testnet", null, BOT).autoVerified).toBe(1);
+    expect(summarize("doc-1", DOC, history([bySelf]), null, "testnet", null, null).autoVerified).toBe(0);
+  });
+
   it("names no transaction when the history is incomplete", () => {
     expect(summarize("doc-1", DOC, history([], { incomplete: true }), null).txHash).toBeNull();
   });

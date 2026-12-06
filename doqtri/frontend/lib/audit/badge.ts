@@ -41,6 +41,10 @@ export function badgeFor(summary: AuditSummary): Badge {
       const allVerified = nodes != null && nodes.total > 0 && nodes.verified === nodes.total;
       const parts = [`v${summary.version}`];
       if (nodes && nodes.total > 0) parts.push(`${nodes.verified}/${nodes.total} verified`);
+      // DOQ-75: reviewers who signed this version on DoqtriSignoff.
+      if (summary.signedOffBy) parts.push(`signed off by ${summary.signedOffBy}`);
+      // DOQ-76: statuses the Doqtri GitHub bot signed, so a reader knows which came from CI.
+      if (summary.autoVerified) parts.push(`${summary.autoVerified} auto-verified by GitHub`);
       if (summary.network === "testnet") parts.push("testnet");
       return {
         label: allVerified ? "Verified on Stellar" : "Anchored on Stellar",

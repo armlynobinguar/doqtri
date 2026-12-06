@@ -12,6 +12,7 @@
  */
 import { Address, hash, Keypair, nativeToScVal, scValToBigInt, StrKey, xdr } from "@stellar/stellar-sdk";
 import { roleAtLeast, type WorkspaceRole } from "@/lib/workspace-roles";
+import { botAddress } from "@/lib/github/bot-address";
 
 export class RelayRejection extends Error {
   constructor(
@@ -618,6 +619,11 @@ export async function authorizeRegistryWrite(
   if (write.fn === "create_workspace" && workspace.personal) {
     throw new RelayRejection("A personal workspace isn't created on-chain. Create a team workspace to share signing.");
   }
+  // DOQ-76: a workspace admin may make the Doqtri GitHub bot an editor, so
+  // GitHub can move its notes' nodes to Built and Verified. The bot has no
+  // Doqtri membership to check; this exception is for its exact address,
+  // and for add_editor only (never admin).
+  if (write.fn === "add_editor" && write.subject && write.subject === botAddress()) return;
   if (write.fn === "add_editor" || write.fn === "add_admin") {
     const needed: WorkspaceRole = write.fn === "add_admin" ? "admin" : "editor";
     const subjectRole = write.subject ? await access.addressRole(write.workspaceId, write.subject) : null;

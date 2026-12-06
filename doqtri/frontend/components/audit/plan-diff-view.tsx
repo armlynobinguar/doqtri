@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FileIcon } from "lucide-react";
 import { PlanDiffList } from "@/components/audit/plan-diff-list";
 import { StatusTag } from "@/components/ui/status-tag";
 import type { ChainNodeState } from "@/lib/plan-diff/chain-state";
 import { diffPlans, type PlanNode } from "@/lib/plan-diff/diff";
 import { buildSnapshots, headingNodesOf, unplacedStatuses, type SnapshotInput } from "@/lib/plan-diff/snapshot";
+import { checkSnapshotText } from "@/lib/snapshots/check";
+import type { PublicSnapshot } from "@/lib/snapshots/public";
 import { sha256HexBytes } from "@/lib/stellar/hash";
 
 /*
@@ -17,6 +19,12 @@ import { sha256HexBytes } from "@/lib/stellar/hash";
  * (added, dropped, renamed, moved) as well as the ledger's statuses.
  * Nothing is uploaded. Without both versions' headings the diff compares
  * the ledger's nodes by id, which is all the ledger can show.
+ *
+ * Doqtri's stored copy of each version (DOQ-74) fills the same role when
+ * the owner published it: published text is hashed here, in the visitor's
+ * browser; published headings arrive already checked by the server. A
+ * stored copy is used only once it is verified against the chain, and a
+ * mismatch is shown as one and never used.
  */
 
 export type DiffSide = {
@@ -27,7 +35,52 @@ export type DiffSide = {
   state: [string, ChainNodeState][];
   /** Headings the server could vouch for: the owner's published note, when it matches this version. */
   published: PlanNode[] | null;
+  /**
+   * Doqtri's stored copy of this version (DOQ-74), as the owner published
+   * it: its text, which the browser checks against `contentHash`, or
+   * headings the server already checked. Absent when there is none to show.
+   */
+  snapshot?: PublicSnapshot | null;
 };
+
+/** Where a stored copy of published text stands in this browser's check. */
+export type TextCheck = "checking" | "verified" | "mismatch";
+
+/** Where a side's headings come from, best first; never a snapshot that did not verify. */
+export type HeadingSource =
+  | { source: "copy" | "snapshot-browser" | "snapshot-server" | "published"; nodes: PlanNode[] }
+  | { source: null; nodes: null };
+
+/**
+ * A side's headings: the viewer's own copy, then Doqtri's stored copy once
+ * verified against the chain (in this browser for published text, on the
+ * server for published headings), then the owner's published note. A
+ * stored copy still being checked, or one that is a mismatch, gives
+ * nothing.
+ */
+export function headingSourceOf(
+  side: Pick<DiffSide, "published" | "snapshot">,
+  opts: { copy?: PlanNode[] | null; textCheck?: TextCheck; title: string | null },
+): HeadingSource {
+  if (opts.copy) return { source: "copy", nodes: opts.copy };
+  const snap = side.snapshot;
+  if (snap?.kind === "text" && opts.textCheck === "verified") {
+    return { source: "snapshot-browser", nodes: headingNodesOf(opts.title ?? "", snap.markdown) };
+  }
+  if (snap?.kind === "headings" && snap.check === "verified") {
+    return { source: "snapshot-server", nodes: snap.nodes };
+  }
+  if (side.published) return { source: "published", nodes: side.published };
+  return { source: null, nodes: null };
+}
+
+/** How the stored copy stands, for its own line: null with no stored copy. */
+export function snapshotState(side: Pick<DiffSide, "snapshot">, textCheck: TextCheck | undefined): TextCheck | null {
+  const snap = side.snapshot;
+  if (!snap) return null;
+  if (snap.kind === "headings") return snap.check;
+  return textCheck ?? "checking";
+}
 
 type Copy = { nodes: PlanNode[]; name: string };
 type CopyError = { name: string; message: string };
@@ -48,19 +101,46 @@ export async function readCopy(
   return { ok: true, nodes: headingNodesOf(title ?? "", new TextDecoder().decode(bytes)) };
 }
 
-export function PlanDiffView({ from, to, title }: { from: DiffSide; to: DiffSide; title: string | null }) {
+export function PlanDiffView({
+  from,
+  to,
+  title,
+  bot = null,
+}: {
+  from: DiffSide;
+  to: DiffSide;
+  title: string | null;
+  /** The GitHub bot's address, to label the statuses it signed (DOQ-76). */
+  bot?: string | null;
+}) {
   const [copies, setCopies] = useState<Record<number, Copy>>({});
   const [errors, setErrors] = useState<Record<number, CopyError | undefined>>({});
+  // This browser's check of each published stored copy against its version's anchored hash.
+  const [textChecks, setTextChecks] = useState<Record<number, TextCheck>>({});
 
-  const input = (side: DiffSide): SnapshotInput & { source: "published" | "copy" | null } => {
-    const copy = copies[side.version];
-    const headings = copy?.nodes ?? side.published;
+  useEffect(() => {
+    let cancelled = false;
+    for (const side of [from, to]) {
+      const snap = side.snapshot;
+      if (snap?.kind !== "text") continue;
+      void checkSnapshotText(snap.markdown, side.contentHash).then((check) => {
+        if (!cancelled) setTextChecks((c) => ({ ...c, [side.version]: check.state }));
+      });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [from, to]);
+
+  const input = (side: DiffSide): SnapshotInput & { source: HeadingSource["source"]; stored: TextCheck | null } => {
+    const picked = headingSourceOf(side, { copy: copies[side.version]?.nodes, textCheck: textChecks[side.version], title });
     return {
       version: side.version,
       txHash: side.txHash,
       state: new Map(side.state),
-      headings,
-      source: copy ? "copy" : side.published ? "published" : null,
+      headings: picked.nodes,
+      source: picked.source,
+      stored: snapshotState(side, textChecks[side.version]),
     };
   };
   const fromInput = input(from);
@@ -97,11 +177,29 @@ export function PlanDiffView({ from, to, title }: { from: DiffSide; to: DiffSide
               )}
               {side.source === "copy"
                 ? `Headings of v${side.version}: from your copy (${copies[side.version].name}), whose SHA-256 is v${side.version}'s anchored hash.`
-                : side.source === "published"
-                  ? `Headings of v${side.version}: published by the owner, and the note still hashes to v${side.version}'s anchored hash.`
-                  : `Headings of v${side.version}: not public. Nodes are shown by position (root, h0, h1, …).`}
+                : side.source === "snapshot-browser"
+                  ? `Headings of v${side.version}: from Doqtri's stored copy, verified against chain in your browser (its SHA-256 is v${side.version}'s anchored hash).`
+                  : side.source === "snapshot-server"
+                    ? `Headings of v${side.version}: from Doqtri's stored copy, verified against chain by Doqtri's server (the owner publishes headings, not the text).`
+                    : side.source === "published"
+                      ? `Headings of v${side.version}: published by the owner, and the note still hashes to v${side.version}'s anchored hash.`
+                      : `Headings of v${side.version}: not public. Nodes are shown by position (root, h0, h1, …).`}
             </li>
           ))}
+          {[fromInput, toInput].map((side, i) =>
+            side.stored === "mismatch" || side.stored === "checking" ? (
+              <li key={`stored-${i}`} className="flex flex-wrap items-center gap-2" data-testid={`stored-v${side.version}`}>
+                {side.stored === "mismatch" ? (
+                  <StatusTag tone="warning">Mismatch</StatusTag>
+                ) : (
+                  <StatusTag tone="planned">Checking</StatusTag>
+                )}
+                {side.stored === "mismatch"
+                  ? `Doqtri's stored copy of v${side.version} does not hash to v${side.version}'s anchored hash, so it was not used.`
+                  : `Checking Doqtri's stored copy of v${side.version} against the chain in your browser…`}
+              </li>
+            ) : null,
+          )}
         </ul>
         {diff.matchedBy === "ids" ? (
           <p className="text-muted-foreground text-[12px]" data-testid="diff-by-id">
@@ -111,7 +209,7 @@ export function PlanDiffView({ from, to, title }: { from: DiffSide; to: DiffSide
         ) : null}
       </section>
 
-      <PlanDiffList diff={diff} />
+      <PlanDiffList diff={diff} bot={bot} />
 
       {unplaced.length ? (
         <p className="text-muted-foreground text-[12px]" data-testid="diff-unplaced">
@@ -124,7 +222,8 @@ export function PlanDiffView({ from, to, title }: { from: DiffSide; to: DiffSide
         <div>
           <h2 className="text-[15px] font-extrabold tracking-[-0.02em]">Compare headings from your copies</h2>
           <p className="text-muted-foreground text-[12px]">
-            Doqtri keeps no copy of past versions, and only hashes are on-chain. If you have the .md of a version (the
+            Only hashes are on-chain. Doqtri stores each anchored version&apos;s text, but shows it here only as the
+            owner published it, and only after checking it against the chain. If you have the .md of a version (the
             owner can download it with &ldquo;Anchored .md&rdquo;), add it: it is hashed in your browser and used only if
             it is exactly what was anchored. Nothing is uploaded.
           </p>

@@ -28,6 +28,8 @@ const TOC: [id: string, label: string][] = [
   ["audit", "Public audit"],
   ["share", "Badge & embed"],
   ["diff", "Plan vs shipped"],
+  ["signoff", "Review sign-off"],
+  ["github", "Auto-verify from GitHub"],
   ["security", "Security & privacy"],
   ["contract", "Contract reference"],
   ["faq", "FAQ"],
@@ -296,13 +298,90 @@ export default function DocsPage() {
               <li>
                 <b>From hash-matched text</b> — headings are not on-chain, only the hash of the note. Added, dropped,
                 renamed and moved headings are shown when both versions&rsquo; text is known: the owner&rsquo;s
-                published headings for the latest version, or a <code>.md</code> copy you add, which is hashed in your
-                browser and used only if it is exactly what was anchored. Doqtri keeps no copies of past versions.
+                published headings for the latest version, Doqtri&rsquo;s stored copy of a version, or a{" "}
+                <code>.md</code> copy you add, which is hashed in your browser and used only if it is exactly what was
+                anchored.
+              </li>
+              <li>
+                <b>Stored copies, checked against the chain</b> — the text of each version is stored when you anchor it
+                (the ship panel&rsquo;s version history marks it <i>text ✓</i>), and you can add a past version&rsquo;s{" "}
+                <code>.md</code> there: it is stored only if its SHA-256 is that version&rsquo;s anchored hash. Before a
+                stored copy is used it is hashed again and compared with the ledger: <i>verified against chain</i>, or{" "}
+                <i>mismatch</i>, which is never used. Visitors see stored copies only as you publish them: with{" "}
+                <b>Publish anchored versions&rsquo; text</b> on, their browser receives the text and checks it; with
+                only <b>Show headings on public page</b> on, Doqtri&rsquo;s server checks it and sends the headings
+                alone. Both are off by default, and only a workspace admin can turn them on.
               </li>
               <li>
                 <b>Without headings</b> nodes are compared by position (<code>root</code>, <code>h0</code>,{" "}
                 <code>h1</code>, …). A heading inserted above another shifts its position, so the page says when it is
                 comparing this way.
+              </li>
+            </ul>
+          </section>
+
+          <section id="signoff" className={styles.section}>
+            <h2>Review sign-off</h2>
+            <p>
+              Ask someone to sign off on an anchored version. Their acceptance is a write-once attestation on the
+              DoqtriSignoff contract, signed by their own wallet, so it can&rsquo;t be added or changed by Doqtri.
+            </p>
+            <ul className={styles.list}>
+              <li>
+                <b>Invite</b> — in the ship panel&rsquo;s <b>Reviewers</b>, enter a Stellar address (<code>G…</code> or{" "}
+                <code>C…</code>) or the email of a Doqtri account with a passkey wallet. Workspace admins can invite; the
+                note&rsquo;s on-chain owner then signs once to name them on-chain (<b>Name on-chain</b>, or right away
+                when the owner invites).
+              </li>
+              <li>
+                <b>Sign off</b> — reviewers find the note under <b>Reviews</b> in their account menu and sign
+                &ldquo;Sign off on version N&rdquo; on its audit page, with Freighter or their passkey wallet. An optional
+                note goes on-chain only as its SHA-256.
+              </li>
+              <li>
+                <b>Status</b> — each version shows <i>waiting for sign-off (1/2)</i> until every reviewer has signed,
+                then <i>signed off</i>. The audit page lists who signed, each with its transaction on Stellar Expert,
+                and the badge, embed card and plan vs shipped page say <i>Signed off by N</i>.
+              </li>
+              <li>
+                <b>From the chain</b> — reviewers and sign-offs are always read from the contract. Invites only record
+                who was asked; a removed reviewer&rsquo;s past sign-off stays on the ledger and still counts in{" "}
+                <i>Signed off by N</i>.
+              </li>
+            </ul>
+          </section>
+
+          <section id="github" className={styles.section}>
+            <h2>Auto-verify from GitHub</h2>
+            <p>
+              Link a node to a pull request (ship panel → GitHub), connect the repository, and the node moves by itself:
+              to <b>Built</b> when the PR is merged, and to <b>Verified</b> once every check on its head commit is green.
+              A node only moves forward; a Verified node is never moved back.
+            </p>
+            <ul className={styles.list}>
+              <li>
+                <b>Connect</b> — a workspace admin opens <b>GitHub auto-verify</b> in the account menu, enters{" "}
+                <code>owner/name</code>, and adds the webhook on GitHub with the payload URL and secret shown there
+                (content type JSON; events <code>pull_request</code>, <code>check_suite</code> and{" "}
+                <code>status</code>). The page lists recent deliveries and what each did.
+              </li>
+              <li>
+                <b>Anchor automatically, or with one tap</b> — with auto-anchor on, the Doqtri GitHub bot signs the
+                status on-chain at once. Turning it on is one signature that makes the bot an editor of the workspace on
+                the registry; <b>Revoke the bot</b> takes that away. Off, or for a personal workspace, the moves wait in
+                the note&rsquo;s ship panel under <b>From GitHub</b>, and you anchor them all with one signature.
+              </li>
+              <li>
+                <b>What the bot may do</b> — on-chain, an editor could change more than statuses. Doqtri&rsquo;s server
+                only ever has the bot call <code>set_node_status_as</code>, to Built or Verified, forward only, for nodes
+                linked to the PR, and never changes a note&rsquo;s hash. Every status it writes carries its signature, so
+                the audit page, the plan vs shipped page and the badge say <i>auto-verified by GitHub (bot G…)</i> with
+                links to the PR and its checks.
+              </li>
+              <li>
+                <b>Safety</b> — deliveries must carry GitHub&rsquo;s signature (checked in constant time); other events
+                are refused; each delivery is processed once; and the PR is read from GitHub&rsquo;s API before anything
+                moves, so a delivery alone can&rsquo;t move a node.
               </li>
             </ul>
           </section>
@@ -317,6 +396,10 @@ export default function DocsPage() {
               <li>
                 <b>Notes are private.</b> Row-level security limits every note and import to its owner; uploads sit in
                 a private storage bucket.
+              </li>
+              <li>
+                <b>Stored versions stay private.</b> The text of each anchored version is kept for the diff, readable by
+                your workspace only, unless an admin publishes it.
               </li>
               <li>
                 <b>On-chain data is public and permanent.</b> Your note&rsquo;s text is never written. What is: hashes,

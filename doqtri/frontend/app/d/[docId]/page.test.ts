@@ -365,3 +365,26 @@ describe("/d/[docId] link to plan vs shipped (DOQ-73)", () => {
   });
 });
 
+describe("statuses the GitHub bot signed (DOQ-76)", () => {
+  it("are labelled auto-verified by GitHub, with the PR and its checks", async () => {
+    const { Keypair } = await import("@stellar/stellar-sdk");
+    const key = Keypair.random();
+    vi.stubEnv("NEXT_PUBLIC_QDIT_INTEGRATION", "");
+    vi.stubEnv("DOQTRI_GITHUB_BOT_SECRET", key.secret());
+    const bot = key.publicKey();
+    const pr = "https://github.com/acme/rocket/pull/12";
+    mocks.history = historyWith([{ ...nodeEvent("h1", "github-bot", pr, 1), signer: bot }]);
+    const html = await render();
+    expect(html).toContain('data-testid="auto-verified"');
+    expect(html).toContain(`auto-verified by GitHub (bot ${bot.slice(0, 4)}…${bot.slice(-4)})`);
+    expect(html).toContain(`href="${pr}/checks"`);
+  });
+
+  it("are not, when only the tool name says github-bot", async () => {
+    const { Keypair } = await import("@stellar/stellar-sdk");
+    vi.stubEnv("NEXT_PUBLIC_QDIT_INTEGRATION", "");
+    vi.stubEnv("DOQTRI_GITHUB_BOT_SECRET", Keypair.random().secret());
+    mocks.history = historyWith([nodeEvent("h1", "github-bot", "https://github.com/acme/rocket/pull/12", 1)]);
+    expect(await render()).not.toContain('data-testid="auto-verified"');
+  });
+});

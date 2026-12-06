@@ -72,6 +72,9 @@ prompts/      The two AI prompts, mirrored from lib/openai.ts
 20261112200000_mindmap_share_expiry.sql   # applied by 2026-12-03 as `mindmap_share_expiry` (WP-4.7, DOQ-54); its backfill (see the file's end) is not recorded here
 20261203100000_web_auth_nonces.sql        # applied 2026-12-03 as `web_auth_nonces` (WP-4.8, DOQ-65)
 20261203130000_chain_events_indexer.sql    # applied 2026-12-03 as `chain_events_indexer` (WP-4.8, DOQ-63)
+20261206100000_document_snapshots.sql      # NOT yet applied (WP-4.8, DOQ-74): apply before deploying
+20261206110000_signoff_invites.sql         # NOT yet applied (WP-4.8, DOQ-75): apply before deploying
+20261206120000_github_auto_verify.sql      # NOT yet applied (WP-4.8, DOQ-76): apply before deploying
 ```
 
 Files marked "NOT recorded" were added without updating this list, so whether they are
@@ -336,8 +339,40 @@ Two supporting tables:
   starts the 8-day give-up clock) or ran out of its page budget (an
   incomplete scan, which only throttles the next lookup to one an hour,
   WP-2.13). Service role only; an approval found is never changed.
+- `public.document_snapshots` — the text of each anchored version, keyed by
+  document and version (WP-4.8, DOQ-74), for the plan vs shipped diff. A
+  check constraint makes each row's `content_hash` the SHA-256 of its own
+  text, and rows are write-once (no update policy or grant). It is a cache,
+  not evidence: every reader hashes a snapshot again and compares it with the
+  hash the ledger holds for that version, and never uses a mismatch. Members
+  of the note's workspace read it; editors insert (through
+  `/api/notes/<id>/snapshots`, which stores only a version the ledger
+  confirms). Everyone else reads it only when an admin turned on the note's
+  `publish_snapshots` (`documents_publish_snapshots_guard`). With only
+  `publish_headings` on, public pages get headings the server checked, never
+  the text. Tests: `tests/document_snapshots.test.sql`.
+- `public.signoff_invites` — who an admin asked to review a note (WP-4.8,
+  DOQ-75): the reviewer's Stellar address, the email when invited by email,
+  and the Doqtri account behind it, for the reviewer's Reviews inbox. One live
+  invite per note and address. Only `/api/signoff/invites` writes it (service
+  role, after the invite rules); members of the note's workspace and the
+  invitee read it. It never counts as a sign-off: reviewers and attestations
+  are read from DoqtriSignoff. `signoff_wallet_for_email()` (a confirmed
+  account's passkey wallet on a network) and `signoff_user_for_address()` are
+  service role only, so emails can't be probed; the route also rate-limits
+  email invites per inviter. Tests: `tests/signoff_invites.test.sql`.
+- `public.github_repo_connections`, `public.github_webhook_deliveries`,
+  `public.github_pending_anchors` — GitHub auto-verify (WP-4.8, DOQ-76): the
+  repos a workspace connected (a repo webhook's secret is derived from
+  `GITHUB_WEBHOOK_SEED` and the connection id, so none is stored), every
+  accepted delivery keyed by `X-GitHub-Delivery` (processed once; the
+  "recent deliveries" log), and node moves queued for the owner's one-tap
+  confirm when the workspace hasn't made the Doqtri bot an on-chain editor.
+  Service role writes only (the webhook and its routes); workspace members
+  read them. Pending moves are only ever Built or Verified, and are resolved
+  only once the ledger shows them. Tests: `tests/github_auto_verify.test.sql`.
 
-The notes table itself is still the only content store. There are deliberately **no** graph tables: nodes and
+The notes table itself is still the only live content store (snapshots hold past anchored versions). There are deliberately **no** graph tables: nodes and
 edges are parsed from `markdown` at render time by `lib/wikilinks.ts`, so the
 graph cannot drift from the text.
 

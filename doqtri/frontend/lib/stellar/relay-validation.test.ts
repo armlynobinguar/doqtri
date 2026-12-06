@@ -1,5 +1,5 @@
 import { Address, hash, Keypair, nativeToScVal, Networks, StrKey, xdr } from "@stellar/stellar-sdk";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   authorizeRegistryWrite,
   authorizeSignoffWrite,
@@ -569,6 +569,26 @@ describe("registry write authorization (workspace roles)", () => {
     await expect(
       authorize({ fn: "remove_editor", workspaceId: team, subject: strangerWallet }, users.admin),
     ).resolves.toBeUndefined();
+  });
+
+  it("lets an admin make the Doqtri GitHub bot an editor, and nothing more (DOQ-76)", async () => {
+    const bot = Keypair.random();
+    vi.stubEnv("DOQTRI_GITHUB_BOT_SECRET", bot.secret());
+    try {
+      const add = (subject: string, fn: "add_editor" | "add_admin" = "add_editor"): RegistryWrite => ({ fn, workspaceId: team, subject });
+      // The bot has no membership in Doqtri, yet an admin may add it as an editor...
+      await expect(authorize(add(bot.publicKey()), users.admin)).resolves.toBeUndefined();
+      await expect(authorize(add(bot.publicKey()), users.owner)).resolves.toBeUndefined();
+      // ...an editor still may not, it never becomes an admin, and another stranger still can't be added.
+      await expect(authorize(add(bot.publicKey()), users.editor)).rejects.toThrow(/Only a workspace admin/);
+      await expect(authorize(add(bot.publicKey(), "add_admin"), users.owner)).rejects.toThrow(/Only a workspace admin can be made an admin/);
+      await expect(authorize(add(strangerWallet), users.admin)).rejects.toThrow(/Only a workspace editor/);
+      // Without the bot configured, its address is a stranger like any other.
+      vi.stubEnv("DOQTRI_GITHUB_BOT_SECRET", "");
+      await expect(authorize(add(bot.publicKey()), users.admin)).rejects.toThrow(/Only a workspace editor/);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("lets only the owner of a personal workspace sign its membership calls (D-44)", async () => {
