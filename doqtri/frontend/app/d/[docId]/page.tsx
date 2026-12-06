@@ -26,10 +26,9 @@ import {
   type DocumentTtl,
 } from "@/lib/stellar/history";
 import { buildExportBundle } from "@/lib/stellar/export-bundle";
-import { sha256Hex } from "@/lib/stellar/hash";
 import { loadAuditSignoff, type AuditSignoff } from "@/lib/stellar/signoff-audit";
 import { parseSignerRemovals, removalInEffect, type SignerRemoval } from "@/lib/stellar/signers";
-import { buildMindmap, type MindmapNode } from "@/lib/mindmap";
+import { UUID, loadPublicHeadings } from "@/lib/audit/public-headings";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { supabaseApprovalStore } from "@/lib/integrations/qdit-approvals";
 import { isProjectChain, readMilestoneRecord } from "@/lib/integrations/qdit-chain";
@@ -71,7 +70,6 @@ export const metadata: Metadata = {
  * anything else before a single query runs.
  */
 const DOC_ID = /^[A-Za-z0-9_-]{1,64}$/;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Audit =
   | { state: "invalid" | "not-anchored" | "unreachable" }
@@ -189,37 +187,6 @@ async function loadSignerRemovals(docId: string): Promise<SignerRemoval[]> {
   const { data, error } = await admin.rpc("signer_removals_for_document", { p_document_id: docId });
   if (error) throw new Error(`signer removals unavailable: ${error.message}`);
   return parseSignerRemovals(data);
-}
-
-/**
- * Node id -> heading label, only when the owner opted in and the private note
- * is byte-identical to what is anchored. Node ids are positional (`h0`, `h1`,
- * ...), so labels from a different draft could be attached to the wrong node.
- */
-async function loadPublicHeadings(
-  docId: string,
-  anchoredHash: string,
-): Promise<Map<string, string> | null> {
-  // Only app notes have a row to publish headings from.
-  if (!UUID.test(docId)) return null;
-  const admin = createSupabaseAdminClient();
-  const { data, error } = await admin
-    .from("documents")
-    .select("title, markdown, publish_headings")
-    .eq("id", docId)
-    .maybeSingle();
-  if (error || !data?.publish_headings) return null;
-
-  const markdown = String(data.markdown ?? "");
-  if ((await sha256Hex(markdown)) !== anchoredHash) return null;
-
-  const labels = new Map<string, string>();
-  const walk = (node: MindmapNode) => {
-    labels.set(node.id, node.label);
-    node.children.forEach(walk);
-  };
-  walk(buildMindmap(String(data.title ?? ""), markdown));
-  return labels;
 }
 
 function formatDate(value: string | number | Date): string {
