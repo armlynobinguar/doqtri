@@ -16,8 +16,8 @@ async function send(docId: string, body: object): Promise<Answer> {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-    const json = (await res.json().catch(() => null)) as (StoreResult & { error?: string }) | null;
-    if (json && typeof json.ok === "boolean") return json;
+    const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: string } | null;
+    if (json && typeof json.ok === "boolean") return json as StoreResult;
     return { ok: false, state: "error", message: json?.error ?? `The server answered ${res.status}.` };
   } catch {
     return { ok: false, state: "error", message: "The snapshot could not be sent. Check your connection." };

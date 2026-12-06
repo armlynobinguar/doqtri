@@ -47,6 +47,14 @@ import { hasVersionHistory, pendingVersions, VersionHistory, type VersionList } 
 import { announceWrite, ReceiptCard, type Receipt } from "@/components/vault/receipt-card";
 import { buildMindmap } from "@/lib/mindmap";
 import { isFeeDeclined } from "@/lib/stellar/fee-preview";
+import {
+  backfillSnapshot,
+  captureSnapshot,
+  describeStore,
+  listStoredSnapshots,
+  shouldCapture,
+  type SnapshotSummary,
+} from "@/lib/snapshots/client";
 
 type Props = {
   docId: string;
@@ -131,6 +139,11 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
   // The user's standing on a note, keyed by the note it was read for; null
   // when it couldn't be read (the buttons stay and the relay decides).
   const [loadedSigner, setLoadedSigner] = useState<{ docId: string; signer: NoteSigner | null } | null>(null);
+  // Versions whose text is stored (DOQ-74), keyed by the note they were read
+  // for; null inside when they couldn't be read (no table yet, offline).
+  const [loadedSnapshots, setLoadedSnapshots] = useState<{ docId: string; stored: SnapshotSummary[] | null } | null>(null);
+  // Versions this panel already asked the server to capture, per note.
+  const triedCapture = useRef<{ docId: string; versions: Set<number> }>({ docId, versions: new Set() });
 
   const wallet = useWallet();
   const [fundingError, setFundingError] = useState<string | null>(null);
@@ -379,6 +392,67 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
       cancelled = true;
     };
   }, [docId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void listStoredSnapshots(docId).then((stored) => {
+      if (!cancelled) setLoadedSnapshots({ docId, stored });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [docId]);
+
+  const storedSnapshots = loadedSnapshots?.docId === docId ? loadedSnapshots.stored : null;
+
+  // Stores the latest anchored version's text once the ledger has it and the
+  // saved note is that text (DOQ-74): right after Save & anchor or Mark done,
+  // and for a version anchored before snapshots existed or relayed and
+  // confirmed later. The server hashes the saved note and compares it with
+  // the ledger itself; right after a write its RPC can trail the receipt by
+  // a few seconds, so "not the anchored text" is asked again a few times.
+  useEffect(() => {
+    if (triedCapture.current.docId !== docId) triedCapture.current = { docId, versions: new Set() };
+    const tried = triedCapture.current.versions;
+    if (!shouldCapture({ chainVersion, upToDate, stored: storedSnapshots, tried, canWrite: canSign })) return;
+    tried.add(chainVersion!);
+    void (async () => {
+      let answer = await captureSnapshot(docId);
+      for (const delay of CATCH_UP_DELAYS_MS) {
+        if (answer.ok || answer.state !== "not-current") break;
+        await sleep(delay);
+        if (!mountedRef.current || docIdRef.current !== docId) return;
+        answer = await captureSnapshot(docId);
+      }
+      if (!mountedRef.current || docIdRef.current !== docId) return;
+      if (answer.ok) {
+        setLoadedSnapshots((prev) =>
+          prev?.docId === docId && prev.stored
+            ? {
+                docId,
+                stored: [
+                  { version: answer.version, contentHash: answer.contentHash, source: "anchor", createdAt: new Date().toISOString() },
+                  ...prev.stored.filter((s) => s.version !== answer.version),
+                ],
+              }
+            : prev,
+        );
+      }
+      // A failed capture stays quiet: the note is anchored either way, and
+      // the next open of this note asks again.
+    })();
+  }, [docId, chainVersion, upToDate, storedSnapshots, canSign]);
+
+  /** Stores an uploaded past version, if the server finds its hash on the ledger for that version. */
+  async function addPastVersion(version: number, file: File) {
+    const answer = await backfillSnapshot(docId, version, await file.text());
+    if (!answer.ok) {
+      toast.error(describeStore(answer, `v${version}`));
+      return;
+    }
+    toast.success(describeStore(answer, file.name));
+    setLoadedSnapshots({ docId, stored: await listStoredSnapshots(docId) });
+  }
 
   async function withWallet<T>(fn: (address: string) => Promise<T>) {
     // Opens the wallet modal in place when disconnected, and refuses to sign
@@ -870,7 +944,13 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
       {/* The version number lives with its history rather than in the header,
           where it crowded the status and wrapped the "Stellar proof" label. */}
       {hasVersionHistory(versionList) ? (
-        <VersionHistory history={versionList} current={chainVersion} compareHref={diffHref(docId)} />
+        <VersionHistory
+          history={versionList}
+          current={chainVersion}
+          compareHref={diffHref(docId)}
+          stored={storedSnapshots}
+          onAddCopy={canSign && !history?.incomplete ? (version, file) => void addPastVersion(version, file) : null}
+        />
       ) : chainVersion != null ? (
         <div className="text-muted-foreground flex items-center justify-between gap-2 text-[11px]">
           On-chain version
