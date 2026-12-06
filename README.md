@@ -111,6 +111,16 @@ Every semantic change bumps an on-chain version; every shipped node leaves a rec
 - **Save & anchor:** one button registers or updates the note's hash on Stellar
 - Link mindmap nodes to GitHub issues and pull requests; the PR's state suggests the node's status
 - Version history with transaction receipts, and a public audit page per document
+- **Verified on Stellar badge:** `/api/badge/<docId>` is a shields-style SVG for a README, showing the
+  anchored version and how many nodes are Verified, read from the ledger like the audit page
+- **Embeddable proof card:** `/embed/d/<docId>` (`?theme=light` for light) shows the latest version,
+  planned vs shipped, the network and the anchoring transaction in any site's iframe; oEmbed at
+  `/api/oembed` lets Notion and others unfurl it. **Share / Embed** on the audit page and in the ship
+  panel copies the Markdown, HTML and link snippets, with a live preview
+- **Plan vs shipped diff:** `/d/<docId>/diff?from=v2&to=v5` compares any two anchored versions:
+  nodes added and status changes (with how many moved to Verified) from the ledger, each linked to
+  its transaction, plus added, dropped, renamed and moved headings when both versions' text is known
+  by hash (the owner's published headings, or a copy the viewer adds in the browser)
 
 **Accounts and wallets**
 - **Email sign-up with passkey wallets:** a Stellar smart wallet unlocked by Face ID, fingerprint
@@ -130,6 +140,9 @@ You don't have to trust Doqtri's database to check a claim:
 3. Anyone can open the public audit page at `/d/[docId]`. It rebuilds the version history from
    the ledger and checks that the current content hash matches the anchored one.
 4. Every entry links to its transaction on Stellar Expert, so the check doesn't depend on Doqtri.
+5. Any two versions can be compared at `/d/[docId]/diff`. Node statuses per version are rebuilt
+   from the ledger; headings are only on-chain as part of the hash, so heading changes are shown
+   only from text that hashes to the anchored value.
 
 What it proves: which version existed, when, and who signed it. It doesn't judge whether the
 work itself is good.
@@ -499,6 +512,8 @@ Every gap the 50 testnet testers reported is now closed:
 - [x] Referral links unique to each user — [`f2a88514`](https://github.com/armlynobinguar/doqtri/commit/f2a88514)
 - [x] A simpler profile page with one "needs attention" banner — [`540f5a47`](https://github.com/armlynobinguar/doqtri/commit/540f5a47)
 - [x] Mindmap styles saved per user and synced across devices; every node shown by default — [`b30683e2`](https://github.com/armlynobinguar/doqtri/commit/b30683e2), [`476b18b4`](https://github.com/armlynobinguar/doqtri/commit/476b18b4)
+- [x] A "Verified on Stellar" README badge and an embeddable proof card with oEmbed (DOQ-72)
+- [x] Plan vs shipped diff between any two anchored versions, on the audit page (DOQ-73)
 
 ### Next
 

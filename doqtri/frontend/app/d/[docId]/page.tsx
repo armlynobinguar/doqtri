@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ExportBundleButton } from "@/components/audit/export-bundle";
+import { ShareEmbed } from "@/components/audit/share-embed";
 import { HashCheck } from "@/components/audit/hash-check";
 import { QditReceiptsSection } from "@/components/audit/qdit-receipts";
 import { SignerAddress } from "@/components/audit/signer-address";
@@ -26,10 +27,12 @@ import {
   type DocumentTtl,
 } from "@/lib/stellar/history";
 import { buildExportBundle } from "@/lib/stellar/export-bundle";
-import { sha256Hex } from "@/lib/stellar/hash";
 import { loadAuditSignoff, type AuditSignoff } from "@/lib/stellar/signoff-audit";
 import { parseSignerRemovals, removalInEffect, type SignerRemoval } from "@/lib/stellar/signers";
-import { buildMindmap, type MindmapNode } from "@/lib/mindmap";
+import { auditUrl, oembedUrl } from "@/lib/audit/embed";
+import { UUID, loadPublicHeadings } from "@/lib/audit/public-headings";
+import { SITE_URL } from "@/lib/site-url";
+import { diffHref } from "@/lib/plan-diff/url";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { supabaseApprovalStore } from "@/lib/integrations/qdit-approvals";
 import { isProjectChain, readMilestoneRecord } from "@/lib/integrations/qdit-chain";
@@ -60,10 +63,17 @@ import { loadQditReceipts, type LinkedProject, type QditReceipts } from "@/lib/i
  */
 export const revalidate = 30;
 
-export const metadata: Metadata = {
-  title: "Doqtri audit",
-  description: "Verify a Doqtri document against its record on Stellar.",
-};
+export async function generateMetadata(props: PageProps<"/d/[docId]">): Promise<Metadata> {
+  const { docId } = await props.params;
+  return {
+    title: "Doqtri audit",
+    description: "Verify a Doqtri document against its record on Stellar.",
+    // oEmbed discovery (DOQ-72): sites that unfurl a pasted audit link show the proof card.
+    alternates: {
+      types: { "application/json+oembed": oembedUrl(SITE_URL, auditUrl(SITE_URL, docId)) },
+    },
+  };
+}
 
 /*
  * App notes use Supabase UUIDs, but the contract takes any string and earlier
@@ -71,7 +81,6 @@ export const metadata: Metadata = {
  * anything else before a single query runs.
  */
 const DOC_ID = /^[A-Za-z0-9_-]{1,64}$/;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Audit =
   | { state: "invalid" | "not-anchored" | "unreachable" }
@@ -189,37 +198,6 @@ async function loadSignerRemovals(docId: string): Promise<SignerRemoval[]> {
   const { data, error } = await admin.rpc("signer_removals_for_document", { p_document_id: docId });
   if (error) throw new Error(`signer removals unavailable: ${error.message}`);
   return parseSignerRemovals(data);
-}
-
-/**
- * Node id -> heading label, only when the owner opted in and the private note
- * is byte-identical to what is anchored. Node ids are positional (`h0`, `h1`,
- * ...), so labels from a different draft could be attached to the wrong node.
- */
-async function loadPublicHeadings(
-  docId: string,
-  anchoredHash: string,
-): Promise<Map<string, string> | null> {
-  // Only app notes have a row to publish headings from.
-  if (!UUID.test(docId)) return null;
-  const admin = createSupabaseAdminClient();
-  const { data, error } = await admin
-    .from("documents")
-    .select("title, markdown, publish_headings")
-    .eq("id", docId)
-    .maybeSingle();
-  if (error || !data?.publish_headings) return null;
-
-  const markdown = String(data.markdown ?? "");
-  if ((await sha256Hex(markdown)) !== anchoredHash) return null;
-
-  const labels = new Map<string, string>();
-  const walk = (node: MindmapNode) => {
-    labels.set(node.id, node.label);
-    node.children.forEach(walk);
-  };
-  walk(buildMindmap(String(data.title ?? ""), markdown));
-  return labels;
 }
 
 function formatDate(value: string | number | Date): string {
@@ -435,7 +413,38 @@ function Anchored({
       </section>
 
       <section className="grid gap-3">
-        <h2 className="text-xl font-extrabold tracking-[-0.03em]">Version history</h2>
+        <details className="glass group/share rounded-2xl px-5 py-4" data-testid="share-embed-section">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 select-none [&::-webkit-details-marker]:hidden">
+            <span>
+              <span className="block text-xl font-extrabold tracking-[-0.03em]">Share / Embed</span>
+              <span className="text-muted-foreground block text-[13px]">
+                A badge for a README, or a card for a site or Notion page. Both show what this page shows.
+              </span>
+            </span>
+            <span className="text-muted-foreground text-[12px] group-open/share:hidden">Show</span>
+            <span className="text-muted-foreground hidden text-[12px] group-open/share:inline">Hide</span>
+          </summary>
+          {/* #share links straight here: Chrome opens a closed <details> to show a fragment inside it. */}
+          <div id="share" className="mt-4 scroll-mt-6">
+            <ShareEmbed docId={docId} origin={SITE_URL} />
+          </div>
+        </details>
+      </section>
+
+      <section className="grid gap-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 className="text-xl font-extrabold tracking-[-0.03em]">Version history</h2>
+          {/* Plan vs shipped (DOQ-73): only for a history whose version numbers can be trusted. */}
+          {history && !history.incomplete && history.versions.length > 1 ? (
+            <Link
+              href={diffHref(docId)}
+              className="text-primary text-[13px] underline-offset-2 hover:underline"
+              data-testid="compare-versions"
+            >
+              Compare versions →
+            </Link>
+          ) : null}
+        </div>
         {history?.incomplete ? (
           <p data-testid="history-incomplete" className="text-warning text-[13px]">
             The contract reports v{doc.version}, but only {history.versions.length} of its

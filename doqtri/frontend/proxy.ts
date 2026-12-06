@@ -139,8 +139,11 @@ export const config = {
   // that the matcher leaves it alone. An expired link is a 404 at /m/<token>
   // through mindmap_share_live() above, like a revoked one. /.well-known/
   // (the SEP-1 stellar.toml, WP-4.8, DOQ-60) is for wallets and crawlers that
-  // never sign in, so the proxy leaves it alone too.
+  // never sign in, so the proxy leaves it alone too. So is the embeddable
+  // proof card at /embed/ (WP-4.8, DOQ-72): it sits in other sites' iframes,
+  // where a session refresh would only mean third-party cookies, and it is
+  // public, so it must never redirect.
   matcher: [
-    "/((?!_next/static|_next/image|api/|\\.well-known/|favicon.ico|opengraph-image|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|api/|\\.well-known/|embed/|favicon.ico|opengraph-image|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };
