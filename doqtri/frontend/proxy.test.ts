@@ -155,6 +155,21 @@ describe("the SEP-1 stellar.toml (WP-4.8, DOQ-60)", () => {
   });
 });
 
+describe("the embeddable proof card (WP-4.8, DOQ-72)", () => {
+  it("is never run through the proxy, so it sets no cookie and never redirects", () => {
+    expect(unstable_doesMiddlewareMatch({ config, url: "/embed/d/1ddab12a-1b57-49c6-8a32-558ca51deeec" })).toBe(false);
+    expect(unstable_doesMiddlewareMatch({ config, url: "/embed/d/1ddab12a-1b57-49c6-8a32-558ca51deeec?theme=light" })).toBe(false);
+  });
+
+  it("is not a way around the proxy after normalising", () => {
+    expect(unstable_doesMiddlewareMatch({ config, url: "/embed/../vault" })).toBe(true);
+  });
+
+  it("leaves a path that only starts with the same letters proxied", () => {
+    expect(unstable_doesMiddlewareMatch({ config, url: "/embedded" })).toBe(true);
+  });
+});
+
 describe("a signed-out visitor at a vault page (WP-1.7, DOQ-69)", () => {
   beforeEach(() => {
     state.user = null;
