@@ -104,11 +104,11 @@ test("A anchors a note, then adds, removes and re-adds B as a reviewer, each a t
 
   const panel = page.getByTestId("reviewers-panel");
   await expect(panel.getByText("No reviewers yet.")).toBeVisible();
-  const input = panel.getByLabel("Reviewer's Stellar address");
+  const input = panel.getByLabel("Invite a reviewer: Stellar address or email");
 
   // A typo never reaches a wallet prompt.
   await input.fill("not-an-address");
-  await expect(panel.getByText("That isn't a Stellar address")).toBeVisible();
+  await expect(panel.getByText("Enter a reviewer's Stellar address")).toBeVisible();
   await expect(panel.getByRole("button", { name: "Request review" })).toBeDisabled();
 
   await input.fill(reviewerAddress);

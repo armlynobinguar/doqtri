@@ -1076,7 +1076,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
       ) : null}
 
       {SIGNOFF_CONTRACT_ID && chainVersion != null ? (
-        <ReviewersPanel key={`reviewers-${docId}`} docId={docId} owner={chainDoc?.owner} />
+        <ReviewersPanel key={`reviewers-${docId}`} docId={docId} owner={chainDoc?.owner} version={chainVersion} />
       ) : null}
 
       <NodeLinks
