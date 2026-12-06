@@ -10,6 +10,7 @@ import { chainStateAt, comparableVersions } from "@/lib/plan-diff/chain-state";
 import { headingNodes } from "@/lib/plan-diff/snapshot";
 import { diffHref, resolveRange } from "@/lib/plan-diff/url";
 import { loadPublicSnapshots, type PublicSnapshot } from "@/lib/snapshots/public";
+import { loadSignedBy, signedOffByLabel } from "@/lib/signoff/progress";
 import { DoqtriRegistry, type ChainDocument } from "@/lib/stellar/contract-client";
 import { IS_MAINNET, expertTxUrl } from "@/lib/stellar/config";
 import { getDocumentHistory, type ChainVersion, type DocumentHistory } from "@/lib/stellar/history";
@@ -78,7 +79,10 @@ async function loadStored(
 export default async function DiffPage(props: PageProps<"/d/[docId]/diff">) {
   const [{ docId }, query] = await Promise.all([props.params, props.searchParams]);
   const loaded = await load(docId);
-  const stored = loaded.state === "anchored" ? await storedFor(docId, query, loaded) : new Map<number, PublicSnapshot>();
+  const [stored, signed] =
+    loaded.state === "anchored"
+      ? await Promise.all([storedFor(docId, query, loaded), signedFor(docId, query, loaded)])
+      : [new Map<number, PublicSnapshot>(), new Map<number, string[]>()];
   const network = IS_MAINNET ? "Mainnet" : "Testnet";
 
   return (
@@ -100,7 +104,7 @@ export default async function DiffPage(props: PageProps<"/d/[docId]/diff">) {
       </div>
 
       {loaded.state === "anchored" ? (
-        <Compare docId={docId} query={query} stored={stored} {...loaded} />
+        <Compare docId={docId} query={query} stored={stored} signed={signed} {...loaded} />
       ) : (
         <Empty
           title={{ invalid: "Not a Doqtri document id", "not-anchored": "Not anchored", unreachable: "Ledger unreachable" }[loaded.state]}
@@ -126,18 +130,37 @@ function Empty({ title, body }: { title: string; body: string }) {
   );
 }
 
+/** The two versions this request compares, when it can compare any. */
+function pickedVersions(query: Record<string, string | string[] | undefined>, loaded: Extract<Loaded, { state: "anchored" }>): ChainVersion[] {
+  if (!loaded.history || loaded.history.incomplete) return [];
+  const versions = comparableVersions(loaded.history);
+  const range = resolveRange({ from: query.from, to: query.to }, versions.map((v) => v.version));
+  if (!range.ok) return [];
+  return versions.filter((v) => v.version === range.from || v.version === range.to);
+}
+
 /** The stored copies of the two versions this request compares, when it can compare any. */
 async function storedFor(
   docId: string,
   query: Record<string, string | string[] | undefined>,
   loaded: Extract<Loaded, { state: "anchored" }>,
 ): Promise<Map<number, PublicSnapshot>> {
-  if (!loaded.history || loaded.history.incomplete) return new Map();
-  const versions = comparableVersions(loaded.history);
-  const range = resolveRange({ from: query.from, to: query.to }, versions.map((v) => v.version));
-  if (!range.ok) return new Map();
-  const picked = versions.filter((v) => v.version === range.from || v.version === range.to);
-  return loadStored(docId, picked, loaded.title ?? "");
+  const picked = pickedVersions(query, loaded);
+  return picked.length ? loadStored(docId, picked, loaded.title ?? "") : new Map();
+}
+
+/** Who signed each of the two versions on DoqtriSignoff (DOQ-75); empty when unknown. */
+async function signedFor(
+  docId: string,
+  query: Record<string, string | string[] | undefined>,
+  loaded: Extract<Loaded, { state: "anchored" }>,
+): Promise<Map<number, string[]>> {
+  const picked = pickedVersions(query, loaded);
+  if (!picked.length) return new Map();
+  return loadSignedBy(
+    docId,
+    picked.map((v) => v.version),
+  ).catch(() => new Map<number, string[]>());
 }
 
 function Compare({
@@ -148,6 +171,7 @@ function Compare({
   title,
   published,
   stored,
+  signed,
 }: {
   docId: string;
   query: Record<string, string | string[] | undefined>;
@@ -156,6 +180,7 @@ function Compare({
   title: string | null;
   published: DiffSide["published"];
   stored: Map<number, PublicSnapshot>;
+  signed: Map<number, string[]>;
 }) {
   if (!history) {
     return <Empty title="History unavailable" body="The version history could not be read from Horizon right now. Try again in a moment." />;
@@ -211,8 +236,8 @@ function Compare({
       ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <VersionCard label="From" version={byVersion.get(range.from)!} />
-        <VersionCard label="To" version={byVersion.get(range.to)!} />
+        <VersionCard label="From" version={byVersion.get(range.from)!} signedBy={signed.get(range.from) ?? []} />
+        <VersionCard label="To" version={byVersion.get(range.to)!} signedBy={signed.get(range.to) ?? []} />
       </div>
 
       <PlanDiffView key={`${range.from}-${range.to}`} from={from} to={to} title={title} />
@@ -260,10 +285,18 @@ function VersionSelect({ name, label, versions, value }: { name: string; label: 
   );
 }
 
-function VersionCard({ label, version }: { label: string; version: ChainVersion }) {
+function VersionCard({ label, version, signedBy }: { label: string; version: ChainVersion; signedBy: string[] }) {
+  const signedLabel = signedOffByLabel(signedBy.length);
   return (
     <div className="glass grid gap-1 rounded-2xl px-4 py-3 text-[13px]" data-testid={`diff-version-${label.toLowerCase()}`}>
-      <span className="eyebrow text-[10px]">{label}</span>
+      <span className="flex items-center justify-between gap-2">
+        <span className="eyebrow text-[10px]">{label}</span>
+        {signedLabel ? (
+          <StatusTag tone="verified" title={`Reviewers on DoqtriSignoff: ${signedBy.join(", ")}`} data-testid="diff-version-signed">
+            {signedLabel}
+          </StatusTag>
+        ) : null}
+      </span>
       <span className="flex items-baseline justify-between gap-2">
         <span className="font-mono text-[15px] font-semibold">v{version.version}</span>
         <a className="text-primary underline-offset-2 hover:underline" href={expertTxUrl(version.txHash)} target="_blank" rel="noreferrer">

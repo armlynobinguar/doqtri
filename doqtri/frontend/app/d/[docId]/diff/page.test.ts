@@ -20,6 +20,12 @@ const mocks = vi.hoisted(() => ({
   published: null as unknown,
   stored: new Map() as Map<number, unknown>,
   storedArgs: [] as unknown[],
+  signed: new Map() as Map<number, string[]>,
+}));
+
+vi.mock("@/lib/signoff/progress", async (orig) => ({
+  ...(await orig<object>()),
+  loadSignedBy: async () => mocks.signed,
 }));
 
 vi.mock("@/lib/snapshots/public", () => ({
@@ -71,6 +77,7 @@ beforeEach(() => {
   mocks.published = null;
   mocks.stored = new Map();
   mocks.storedArgs = [];
+  mocks.signed = new Map();
 });
 
 describe("/d/[docId]/diff", () => {
@@ -156,6 +163,13 @@ describe("/d/[docId]/diff", () => {
     const html = await render();
     expect(html).toContain('data-testid="stored-v2"');
     expect(html).toContain("Headings of v2: not public");
+  });
+
+  it("marks a version reviewers signed on DoqtriSignoff (DOQ-75)", async () => {
+    mocks.signed = new Map([[3, [SIGNER, "GB".padEnd(56, "B")]]]);
+    const html = await render();
+    expect(html).toMatch(/data-testid="diff-version-to"[\s\S]*?Signed off by 2/);
+    expect(html).not.toMatch(/data-testid="diff-version-from"[^]*?diff-version-signed[^]*?data-testid="diff-version-to"/);
   });
 
   it("asks for no stored copies when it can't compare", async () => {
