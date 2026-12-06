@@ -26,6 +26,7 @@ const TOC: [id: string, label: string][] = [
   ["anchor", "Anchoring on Stellar"],
   ["nodes", "Node status"],
   ["audit", "Public audit"],
+  ["share", "Badge & embed"],
   ["security", "Security & privacy"],
   ["contract", "Contract reference"],
   ["faq", "FAQ"],
@@ -244,6 +245,36 @@ export default function DocsPage() {
               <li>
                 <b>Hash check</b> — paste text or drop a file on the audit page to compare its SHA-256 with the anchored
                 hash. It runs in your browser; nothing is uploaded.
+              </li>
+            </ul>
+          </section>
+
+          <section id="share" className={styles.section}>
+            <h2>Badge &amp; embed</h2>
+            <p>
+              Show an anchored document&rsquo;s proof wherever its plan is read. Open <b>Share / Embed</b> on the audit
+              page or in the ship panel to copy a snippet and preview it.
+            </p>
+            <ul className={styles.list}>
+              <li>
+                <b>README badge</b> — <code>/api/badge/&lt;docId&gt;</code> is an SVG reading &ldquo;Verified on
+                Stellar&rdquo; once every node with a status is Verified, and &ldquo;Anchored on Stellar&rdquo; before
+                that, with the version and the count. It reads the ledger, like the audit page, and refreshes within a
+                few minutes of a new anchor.
+              </li>
+              <li>
+                <b>Embeddable card</b> — <code>/embed/d/&lt;docId&gt;</code> shows the latest version and when it was
+                anchored, planned vs shipped as a bar, the network, the transaction on Stellar Expert and a link to the
+                audit page. Add <code>?theme=light</code> for a light card. Any site may frame it; no other page of
+                Doqtri can be framed this way.
+              </li>
+              <li>
+                <b>Notion and other sites</b> — paste the card&rsquo;s link into Notion&rsquo;s <code>/embed</code>.
+                Sites that use oEmbed find <code>/api/oembed</code> from the audit or card page.
+              </li>
+              <li>
+                <b>Privacy</b> — the badge and card show only what the audit page shows. The note&rsquo;s title appears
+                only with <b>Show headings on public page</b> on, while the note matches its anchored version.
               </li>
             </ul>
           </section>
