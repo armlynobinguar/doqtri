@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ExportBundleButton } from "@/components/audit/export-bundle";
+import { ShareEmbed } from "@/components/audit/share-embed";
 import { HashCheck } from "@/components/audit/hash-check";
 import { QditReceiptsSection } from "@/components/audit/qdit-receipts";
 import { SignerAddress } from "@/components/audit/signer-address";
@@ -28,7 +29,9 @@ import {
 import { buildExportBundle } from "@/lib/stellar/export-bundle";
 import { loadAuditSignoff, type AuditSignoff } from "@/lib/stellar/signoff-audit";
 import { parseSignerRemovals, removalInEffect, type SignerRemoval } from "@/lib/stellar/signers";
+import { auditUrl, oembedUrl } from "@/lib/audit/embed";
 import { UUID, loadPublicHeadings } from "@/lib/audit/public-headings";
+import { SITE_URL } from "@/lib/site-url";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { supabaseApprovalStore } from "@/lib/integrations/qdit-approvals";
 import { isProjectChain, readMilestoneRecord } from "@/lib/integrations/qdit-chain";
@@ -59,10 +62,17 @@ import { loadQditReceipts, type LinkedProject, type QditReceipts } from "@/lib/i
  */
 export const revalidate = 30;
 
-export const metadata: Metadata = {
-  title: "Doqtri audit",
-  description: "Verify a Doqtri document against its record on Stellar.",
-};
+export async function generateMetadata(props: PageProps<"/d/[docId]">): Promise<Metadata> {
+  const { docId } = await props.params;
+  return {
+    title: "Doqtri audit",
+    description: "Verify a Doqtri document against its record on Stellar.",
+    // oEmbed discovery (DOQ-72): sites that unfurl a pasted audit link show the proof card.
+    alternates: {
+      types: { "application/json+oembed": oembedUrl(SITE_URL, auditUrl(SITE_URL, docId)) },
+    },
+  };
+}
 
 /*
  * App notes use Supabase UUIDs, but the contract takes any string and earlier
@@ -399,6 +409,24 @@ function Anchored({
           anchored.
         </p>
         <HashCheck versions={versions} currentVersion={doc.version} />
+      </section>
+
+      <section className="grid gap-3">
+        <details className="glass group/share rounded-2xl px-5 py-4" data-testid="share-embed-section">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 select-none [&::-webkit-details-marker]:hidden">
+            <span>
+              <span className="block text-xl font-extrabold tracking-[-0.03em]">Share / Embed</span>
+              <span className="text-muted-foreground block text-[13px]">
+                A badge for a README, or a card for a site or Notion page. Both show what this page shows.
+              </span>
+            </span>
+            <span className="text-muted-foreground text-[12px] group-open/share:hidden">Show</span>
+            <span className="text-muted-foreground hidden text-[12px] group-open/share:inline">Hide</span>
+          </summary>
+          <div className="mt-4">
+            <ShareEmbed docId={docId} origin={SITE_URL} />
+          </div>
+        </details>
       </section>
 
       <section className="grid gap-3">
