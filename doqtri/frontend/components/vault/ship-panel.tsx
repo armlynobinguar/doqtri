@@ -40,6 +40,7 @@ import { useWallet } from "@/components/vault/wallet-provider";
 import { NodeLinks } from "@/components/vault/node-links";
 import { IS_MAINNET, MARKET_CONTRACT_ID, SIGNOFF_CONTRACT_ID } from "@/lib/stellar/config";
 import { ReviewersPanel } from "@/components/vault/reviewers-panel";
+import { GithubPending } from "@/components/vault/github-pending";
 import { PublishTemplateDialog } from "@/components/vault/publish-template-dialog";
 import { ShareEmbedButton } from "@/components/vault/share-embed-dialog";
 import { diffHref } from "@/lib/plan-diff/url";
@@ -1001,6 +1002,16 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
             v{chainVersion}
           </StatusTag>
         </div>
+      ) : null}
+
+      {canSign && chainDoc ? (
+        <GithubPending
+          key={`github-pending-${docId}`}
+          docId={docId}
+          chainHash={chainDoc.contentHash}
+          labels={new Map(flatNodes.map((n) => [n.id, n.label]))}
+          onAnchored={() => void refreshChain()}
+        />
       ) : null}
 
       {canSign ? (
