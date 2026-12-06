@@ -73,6 +73,7 @@ prompts/      The two AI prompts, mirrored from lib/openai.ts
 20261203100000_web_auth_nonces.sql        # applied 2026-12-03 as `web_auth_nonces` (WP-4.8, DOQ-65)
 20261203130000_chain_events_indexer.sql    # applied 2026-12-03 as `chain_events_indexer` (WP-4.8, DOQ-63)
 20261206100000_document_snapshots.sql      # NOT yet applied (WP-4.8, DOQ-74): apply before deploying
+20261206110000_signoff_invites.sql         # NOT yet applied (WP-4.8, DOQ-75): apply before deploying
 ```
 
 Files marked "NOT recorded" were added without updating this list, so whether they are
@@ -349,6 +350,16 @@ Two supporting tables:
   `publish_snapshots` (`documents_publish_snapshots_guard`). With only
   `publish_headings` on, public pages get headings the server checked, never
   the text. Tests: `tests/document_snapshots.test.sql`.
+- `public.signoff_invites` — who an admin asked to review a note (WP-4.8,
+  DOQ-75): the reviewer's Stellar address, the email when invited by email,
+  and the Doqtri account behind it, for the reviewer's Reviews inbox. One live
+  invite per note and address. Only `/api/signoff/invites` writes it (service
+  role, after the invite rules); members of the note's workspace and the
+  invitee read it. It never counts as a sign-off: reviewers and attestations
+  are read from DoqtriSignoff. `signoff_wallet_for_email()` (a confirmed
+  account's passkey wallet on a network) and `signoff_user_for_address()` are
+  service role only, so emails can't be probed; the route also rate-limits
+  email invites per inviter. Tests: `tests/signoff_invites.test.sql`.
 
 The notes table itself is still the only live content store (snapshots hold past anchored versions). There are deliberately **no** graph tables: nodes and
 edges are parsed from `markdown` at render time by `lib/wikilinks.ts`, so the
