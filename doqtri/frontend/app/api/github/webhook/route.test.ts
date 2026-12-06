@@ -16,6 +16,7 @@ const m = vi.hoisted(() => ({
   connection: { id: "50000000-0000-4000-8000-000000000001", workspace_id: "w1", repo: "acme/rocket" } as unknown,
   appConnections: [] as unknown[],
   seen: new Set<string>(),
+  errored: new Set<string>(),
   inserted: [] as Record<string, unknown>[],
   updated: [] as Record<string, unknown>[],
   limit: { ok: true } as unknown,
@@ -49,7 +50,23 @@ vi.mock("@/lib/supabase/server", () => ({
         },
         update: (row: Record<string, unknown>) => {
           m.updated.push(row);
-          return { eq: async () => ({ error: null }) };
+          const filters: Record<string, unknown> = {};
+          const u = {
+            eq: (k: string, v: unknown) => {
+              filters[k] = v;
+              return Object.assign(Promise.resolve({ error: null }), u);
+            },
+            // The claim of a delivery that ended in an error.
+            select: async () => {
+              const id = String(filters.delivery_id);
+              if (filters.status === "error" && m.errored.has(id)) {
+                m.errored.delete(id);
+                return { data: [{ delivery_id: id }], error: null };
+              }
+              return { data: [], error: null };
+            },
+          };
+          return u;
         },
       };
       return q;
@@ -84,6 +101,7 @@ beforeEach(() => {
   m.connection = { id: CONN, workspace_id: "w1", repo: "acme/rocket" };
   m.appConnections = [];
   m.seen = new Set();
+  m.errored = new Set();
   m.inserted = [];
   m.updated = [];
   m.limit = { ok: true };
@@ -154,6 +172,17 @@ describe("events and replays", () => {
     expect(replay.status).toBe(200);
     expect(await replay.json()).toEqual({ ok: true, duplicate: true });
     expect(m.scheduled).toHaveLength(1);
+  });
+
+  it("runs a delivery again only when its earlier run ended in an error", async () => {
+    expect((await deliver()).status).toBe(202);
+    m.errored.add(DELIVERY);
+    const redelivered = await deliver();
+    expect(redelivered.status).toBe(202);
+    expect(m.scheduled).toHaveLength(2);
+    // Claimed once: a second redelivery is a plain duplicate again.
+    expect(await (await deliver()).json()).toEqual({ ok: true, duplicate: true });
+    expect(m.scheduled).toHaveLength(2);
   });
 
   it("answers a ping, and logs an ignored action without scheduling work", async () => {

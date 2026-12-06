@@ -25,7 +25,9 @@ export const maxDuration = 60;
  *   4. deliveries are rate-limited per repository (429);
  *   5. the delivery id is recorded, and one seen before is answered 200
  *      "duplicate" without doing anything: a replay, or GitHub's redelivery
- *      of one already processed, changes nothing.
+ *      of one already processed, changes nothing. Only a delivery whose
+ *      run ended in an error (GitHub or the ledger unreachable) is run
+ *      again when GitHub redelivers it.
  * Then it answers 202 and works after the response (after()), because a
  * bot write waits for the ledger and GitHub gives a hook 10 seconds. The
  * outcome lands in the delivery log (Settings → GitHub).
@@ -119,8 +121,17 @@ export async function POST(request: Request) {
     detail: plan.kind === "ping" ? "ping" : plan.reason,
   });
   if (recordError) {
-    if (recordError.code === "23505") return answer({ ok: true, duplicate: true }, 200);
-    return answer({ error: "Unavailable" }, 503);
+    if (recordError.code !== "23505") return answer({ error: "Unavailable" }, 503);
+    // Seen before. Only a delivery whose run ended in an error is taken up
+    // again (GitHub's "Redeliver", or its own retry): claimed atomically, so
+    // two redeliveries can't both run it. Anything else is a replay.
+    const { data: claimed } = await admin
+      .from("github_webhook_deliveries")
+      .update({ status: "processing", detail: "redelivered after an error" })
+      .eq("delivery_id", deliveryId)
+      .eq("status", "error")
+      .select("delivery_id");
+    if (!claimed?.length || plan.kind !== "recheck") return answer({ ok: true, duplicate: true }, 200);
   }
 
   if (plan.kind !== "recheck") return answer({ ok: true, delivery: deliveryId, [plan.kind]: true }, 200);
