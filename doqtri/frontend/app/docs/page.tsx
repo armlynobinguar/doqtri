@@ -296,8 +296,19 @@ export default function DocsPage() {
               <li>
                 <b>From hash-matched text</b> — headings are not on-chain, only the hash of the note. Added, dropped,
                 renamed and moved headings are shown when both versions&rsquo; text is known: the owner&rsquo;s
-                published headings for the latest version, or a <code>.md</code> copy you add, which is hashed in your
-                browser and used only if it is exactly what was anchored. Doqtri keeps no copies of past versions.
+                published headings for the latest version, Doqtri&rsquo;s stored copy of a version, or a{" "}
+                <code>.md</code> copy you add, which is hashed in your browser and used only if it is exactly what was
+                anchored.
+              </li>
+              <li>
+                <b>Stored copies, checked against the chain</b> — the text of each version is stored when you anchor it
+                (the ship panel&rsquo;s version history marks it <i>text ✓</i>), and you can add a past version&rsquo;s{" "}
+                <code>.md</code> there: it is stored only if its SHA-256 is that version&rsquo;s anchored hash. Before a
+                stored copy is used it is hashed again and compared with the ledger: <i>verified against chain</i>, or{" "}
+                <i>mismatch</i>, which is never used. Visitors see stored copies only as you publish them: with{" "}
+                <b>Publish anchored versions&rsquo; text</b> on, their browser receives the text and checks it; with
+                only <b>Show headings on public page</b> on, Doqtri&rsquo;s server checks it and sends the headings
+                alone. Both are off by default, and only a workspace admin can turn them on.
               </li>
               <li>
                 <b>Without headings</b> nodes are compared by position (<code>root</code>, <code>h0</code>,{" "}
@@ -317,6 +328,10 @@ export default function DocsPage() {
               <li>
                 <b>Notes are private.</b> Row-level security limits every note and import to its owner; uploads sit in
                 a private storage bucket.
+              </li>
+              <li>
+                <b>Stored versions stay private.</b> The text of each anchored version is kept for the diff, readable by
+                your workspace only, unless an admin publishes it.
               </li>
               <li>
                 <b>On-chain data is public and permanent.</b> Your note&rsquo;s text is never written. What is: hashes,
