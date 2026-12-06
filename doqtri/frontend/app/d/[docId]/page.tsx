@@ -32,6 +32,7 @@ import { parseSignerRemovals, removalInEffect, type SignerRemoval } from "@/lib/
 import { auditUrl, oembedUrl } from "@/lib/audit/embed";
 import { UUID, loadPublicHeadings } from "@/lib/audit/public-headings";
 import { SITE_URL } from "@/lib/site-url";
+import { diffHref } from "@/lib/plan-diff/url";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { supabaseApprovalStore } from "@/lib/integrations/qdit-approvals";
 import { isProjectChain, readMilestoneRecord } from "@/lib/integrations/qdit-chain";
@@ -431,7 +432,19 @@ function Anchored({
       </section>
 
       <section className="grid gap-3">
-        <h2 className="text-xl font-extrabold tracking-[-0.03em]">Version history</h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 className="text-xl font-extrabold tracking-[-0.03em]">Version history</h2>
+          {/* Plan vs shipped (DOQ-73): only for a history whose version numbers can be trusted. */}
+          {history && !history.incomplete && history.versions.length > 1 ? (
+            <Link
+              href={diffHref(docId)}
+              className="text-primary text-[13px] underline-offset-2 hover:underline"
+              data-testid="compare-versions"
+            >
+              Compare versions →
+            </Link>
+          ) : null}
+        </div>
         {history?.incomplete ? (
           <p data-testid="history-incomplete" className="text-warning text-[13px]">
             The contract reports v{doc.version}, but only {history.versions.length} of its
