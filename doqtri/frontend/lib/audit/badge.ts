@@ -91,7 +91,6 @@ export function escapeXml(text: string): string {
 
 /** Drops control characters (invalid in XML 1.0) and caps the length. */
 export function cleanText(text: string): string {
-  // eslint-disable-next-line no-control-regex
   const stripped = text.replace(/[\u0000-\u001f\u007f]/g, "").trim();
   return stripped.length > MAX_TEXT ? `${stripped.slice(0, MAX_TEXT - 1)}…` : stripped;
 }
