@@ -8,6 +8,7 @@
  * image proxy serves it as an image, and a browser opening it directly runs
  * nothing.
  */
+import type { AuditSummary } from "@/lib/audit/summary";
 
 export type Badge = {
   label: string;
@@ -23,6 +24,57 @@ export const BADGE_COLORS = {
   unknown: "#9f9f9f",
   error: "#e05d44",
 } as const;
+
+/**
+ * The badge for a document's summary:
+ *  - anchored, every recorded node Verified: "Verified on Stellar", green;
+ *  - anchored otherwise: "Anchored on Stellar", purple;
+ *  - not anchored, or not a document id: grey;
+ *  - the ledger could not be read: red, and it says so rather than "not anchored".
+ * The message carries the version and, when history was read, how many of
+ * the nodes with a status on the ledger are Verified. Testnet says so.
+ */
+export function badgeFor(summary: AuditSummary): Badge {
+  switch (summary.state) {
+    case "anchored": {
+      const nodes = summary.nodes;
+      const allVerified = nodes != null && nodes.total > 0 && nodes.verified === nodes.total;
+      const parts = [`v${summary.version}`];
+      if (nodes && nodes.total > 0) parts.push(`${nodes.verified}/${nodes.total} verified`);
+      if (summary.network === "testnet") parts.push("testnet");
+      return {
+        label: allVerified ? "Verified on Stellar" : "Anchored on Stellar",
+        message: parts.join(" · "),
+        color: allVerified ? BADGE_COLORS.verified : BADGE_COLORS.anchored,
+      };
+    }
+    case "not-anchored":
+      return { label: "Doqtri", message: "not anchored", color: BADGE_COLORS.unknown };
+    case "invalid":
+      return { label: "Doqtri", message: "unknown document", color: BADGE_COLORS.unknown };
+    case "unreachable":
+      return { label: "Doqtri", message: "ledger unreachable", color: BADGE_COLORS.error };
+  }
+}
+
+/**
+ * Cache-Control per state. Short at the CDN (s-maxage) so a new anchor shows
+ * within minutes, with stale-while-revalidate so a hotlinked badge never
+ * waits on Horizon. max-age=0 makes GitHub's image proxy ask again rather
+ * than keep its own copy. Failures are cached briefly, so a ledger blip
+ * does not stick.
+ */
+export function badgeCacheControl(state: AuditSummary["state"]): string {
+  switch (state) {
+    case "anchored":
+      return "public, max-age=0, s-maxage=120, stale-while-revalidate=600";
+    case "not-anchored":
+    case "invalid":
+      return "public, max-age=0, s-maxage=60, stale-while-revalidate=300";
+    case "unreachable":
+      return "public, max-age=0, s-maxage=15, stale-while-revalidate=60";
+  }
+}
 
 const LABEL_BG = "#555";
 const MAX_TEXT = 64;

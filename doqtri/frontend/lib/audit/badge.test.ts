@@ -1,5 +1,74 @@
 import { describe, expect, it } from "vitest";
-import { BADGE_COLORS, cleanText, escapeXml, renderBadge, textWidth } from "@/lib/audit/badge";
+import { BADGE_COLORS, badgeCacheControl, badgeFor, cleanText, escapeXml, renderBadge, textWidth } from "@/lib/audit/badge";
+import type { AnchoredSummary } from "@/lib/audit/summary";
+
+function anchored(nodes: AnchoredSummary["nodes"], network: AnchoredSummary["network"] = "testnet"): AnchoredSummary {
+  return {
+    state: "anchored",
+    docId: "doc-1",
+    network,
+    version: 5,
+    contentHash: "ab".repeat(32),
+    updatedAt: 1_792_843_200,
+    txHash: null,
+    title: null,
+    nodes,
+  };
+}
+
+const counts = (verified: number, total: number) => ({ total, verified, built: total - verified, building: 0, planned: 0 });
+
+describe("badgeFor", () => {
+  it("says Verified on Stellar, green, when every recorded node is Verified", () => {
+    expect(badgeFor(anchored(counts(4, 4)))).toEqual({
+      label: "Verified on Stellar",
+      message: "v5 · 4/4 verified · testnet",
+      color: BADGE_COLORS.verified,
+    });
+  });
+
+  it("says Anchored on Stellar, purple, while some nodes are not Verified", () => {
+    expect(badgeFor(anchored(counts(3, 8)))).toEqual({
+      label: "Anchored on Stellar",
+      message: "v5 · 3/8 verified · testnet",
+      color: BADGE_COLORS.anchored,
+    });
+  });
+
+  it("is only anchored with no node statuses, or when history could not be read", () => {
+    expect(badgeFor(anchored(counts(0, 0)))).toMatchObject({ label: "Anchored on Stellar", message: "v5 · testnet" });
+    expect(badgeFor(anchored(null))).toMatchObject({ label: "Anchored on Stellar", message: "v5 · testnet" });
+  });
+
+  it("leaves the network out on mainnet", () => {
+    expect(badgeFor(anchored(counts(1, 2), "mainnet")).message).toBe("v5 · 1/2 verified");
+  });
+
+  it("is grey for a document the ledger does not hold or an id it cannot", () => {
+    expect(badgeFor({ state: "not-anchored", docId: "x" })).toEqual({ label: "Doqtri", message: "not anchored", color: BADGE_COLORS.unknown });
+    expect(badgeFor({ state: "invalid", docId: "x" })).toEqual({ label: "Doqtri", message: "unknown document", color: BADGE_COLORS.unknown });
+  });
+
+  it("says the ledger was unreachable rather than not anchored", () => {
+    expect(badgeFor({ state: "unreachable", docId: "x" })).toEqual({ label: "Doqtri", message: "ledger unreachable", color: BADGE_COLORS.error });
+  });
+});
+
+describe("badgeCacheControl", () => {
+  it("is short at the CDN, stale-while-revalidate, and never cached by the browser", () => {
+    for (const state of ["anchored", "not-anchored", "invalid", "unreachable"] as const) {
+      const value = badgeCacheControl(state);
+      expect(value).toMatch(/^public, max-age=0, s-maxage=\d+, stale-while-revalidate=\d+$/);
+      expect(Number(/s-maxage=(\d+)/.exec(value)?.[1])).toBeLessThanOrEqual(120);
+    }
+  });
+
+  it("keeps an unreachable ledger for the shortest time", () => {
+    const sMaxAge = (s: Parameters<typeof badgeCacheControl>[0]) => Number(/s-maxage=(\d+)/.exec(badgeCacheControl(s))?.[1]);
+    expect(sMaxAge("unreachable")).toBeLessThan(sMaxAge("not-anchored"));
+    expect(sMaxAge("not-anchored")).toBeLessThan(sMaxAge("anchored"));
+  });
+});
 
 describe("escapeXml", () => {
   it("escapes every character that could end text or an attribute", () => {
