@@ -1,5 +1,6 @@
-import { Address, Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import { Address, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { assertBotWrite, BOT_TOOL, type AutoTarget } from "@/lib/github/auto-verify";
+import { botAddress, botKeypair } from "@/lib/github/bot-address";
 import { DoqtriRegistry } from "@/lib/stellar/contract-client";
 import { submitRegistryCall } from "@/lib/stellar/server-signer";
 
@@ -25,25 +26,7 @@ import { submitRegistryCall } from "@/lib/stellar/server-signer";
  * Friendbot on first use (server-signer.ts).
  */
 
-/** The bot's keypair, or null when DOQTRI_GITHUB_BOT_SECRET is unset. Throws on a malformed one. */
-export function botKeypair(): Keypair | null {
-  const secret = process.env.DOQTRI_GITHUB_BOT_SECRET?.trim();
-  if (!secret) return null;
-  try {
-    return Keypair.fromSecret(secret);
-  } catch {
-    throw new Error("DOQTRI_GITHUB_BOT_SECRET is not a Stellar secret key.");
-  }
-}
-
-/** The bot's public address (G…), or null when it isn't configured. Never the secret. */
-export function botAddress(): string | null {
-  try {
-    return botKeypair()?.publicKey() ?? null;
-  } catch {
-    return null;
-  }
-}
+export { botAddress, botKeypair };
 
 export type BotAccess =
   | { ok: true; workspaceId: string }
