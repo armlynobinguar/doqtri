@@ -423,7 +423,8 @@ function Anchored({
             <span className="text-muted-foreground text-[12px] group-open/share:hidden">Show</span>
             <span className="text-muted-foreground hidden text-[12px] group-open/share:inline">Hide</span>
           </summary>
-          <div className="mt-4">
+          {/* #share links straight here: Chrome opens a closed <details> to show a fragment inside it. */}
+          <div id="share" className="mt-4 scroll-mt-6">
             <ShareEmbed docId={docId} origin={SITE_URL} />
           </div>
         </details>
