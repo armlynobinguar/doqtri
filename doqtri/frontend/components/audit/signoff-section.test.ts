@@ -58,6 +58,16 @@ describe("SignoffSection", () => {
     expect(html).not.toContain('data-testid="signoff-partial"');
   });
 
+  it("says the current version is signed off, or waiting with its count (DOQ-75)", () => {
+    const reviewer = (r: string) => ({ reviewer: r, addedBy: OWNER, addedAt: 1, addedLedger: 1, txHash: null });
+    const attestation = { version: 2, reviewer: REVIEWER, noteHash: "00".repeat(32), contentHash: null, ledger: 1, timestamp: 1, txHash: null };
+    const waiting = render({ reviewers: [reviewer(REVIEWER), reviewer(OWNER)], versions: [{ version: 2, attestations: [attestation] }], unreadVersions: [] });
+    expect(waiting).toContain("v2 waiting for sign-off (1/2)");
+    const done = render({ reviewers: [reviewer(REVIEWER)], versions: [{ version: 2, attestations: [attestation] }], unreadVersions: [] });
+    expect(done).toContain("v2 signed off (1/1)");
+    expect(render({ reviewers: [], versions: [], unreadVersions: [] })).not.toContain('data-testid="signoff-status"');
+  });
+
   it("says which versions couldn't be read and still shows the rest", () => {
     const html = render({
       reviewers: [],

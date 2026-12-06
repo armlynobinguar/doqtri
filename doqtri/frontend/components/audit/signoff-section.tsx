@@ -1,5 +1,7 @@
 import { ReviewerSignoff } from "@/components/audit/reviewer-signoff";
 import { SignerAddress } from "@/components/audit/signer-address";
+import { SignoffStatus } from "@/components/audit/signoff-status";
+import { signoffProgress } from "@/lib/signoff/progress";
 import { StatusTag } from "@/components/ui/status-tag";
 import { expertContractUrl, expertTxUrl, SIGNOFF_CONTRACT_ID } from "@/lib/stellar/config";
 import type { AuditSignoff } from "@/lib/stellar/signoff-audit";
@@ -45,9 +47,20 @@ export function SignoffSection({ docId, version, signoff }: { docId: string; ver
 
   return (
     <section className="grid gap-3" aria-labelledby="review-signoff" data-testid="review-signoff">
-      <h2 id="review-signoff" className="text-xl font-extrabold tracking-[-0.03em]">
-        Review sign-off
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="review-signoff" className="text-xl font-extrabold tracking-[-0.03em]">
+          Review sign-off
+        </h2>
+        {signoff ? (
+          <SignoffStatus
+            progress={signoffProgress(
+              version,
+              signoff.reviewers,
+              signoff.versions.find((v) => v.version === version)?.attestations ?? [],
+            )}
+          />
+        ) : null}
+      </div>
       {signoff === null ? (
         <p className="text-muted-foreground text-[14px]">
           Sign-offs could not be read from the ledger right now. This says nothing about the document; try again in
