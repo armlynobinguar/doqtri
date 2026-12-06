@@ -72,6 +72,7 @@ prompts/      The two AI prompts, mirrored from lib/openai.ts
 20261112200000_mindmap_share_expiry.sql   # applied by 2026-12-03 as `mindmap_share_expiry` (WP-4.7, DOQ-54); its backfill (see the file's end) is not recorded here
 20261203100000_web_auth_nonces.sql        # applied 2026-12-03 as `web_auth_nonces` (WP-4.8, DOQ-65)
 20261203130000_chain_events_indexer.sql    # applied 2026-12-03 as `chain_events_indexer` (WP-4.8, DOQ-63)
+20261206100000_document_snapshots.sql      # NOT yet applied (WP-4.8, DOQ-74): apply before deploying
 ```
 
 Files marked "NOT recorded" were added without updating this list, so whether they are
@@ -336,8 +337,20 @@ Two supporting tables:
   starts the 8-day give-up clock) or ran out of its page budget (an
   incomplete scan, which only throttles the next lookup to one an hour,
   WP-2.13). Service role only; an approval found is never changed.
+- `public.document_snapshots` — the text of each anchored version, keyed by
+  document and version (WP-4.8, DOQ-74), for the plan vs shipped diff. A
+  check constraint makes each row's `content_hash` the SHA-256 of its own
+  text, and rows are write-once (no update policy or grant). It is a cache,
+  not evidence: every reader hashes a snapshot again and compares it with the
+  hash the ledger holds for that version, and never uses a mismatch. Members
+  of the note's workspace read it; editors insert (through
+  `/api/notes/<id>/snapshots`, which stores only a version the ledger
+  confirms). Everyone else reads it only when an admin turned on the note's
+  `publish_snapshots` (`documents_publish_snapshots_guard`). With only
+  `publish_headings` on, public pages get headings the server checked, never
+  the text. Tests: `tests/document_snapshots.test.sql`.
 
-The notes table itself is still the only content store. There are deliberately **no** graph tables: nodes and
+The notes table itself is still the only live content store (snapshots hold past anchored versions). There are deliberately **no** graph tables: nodes and
 edges are parsed from `markdown` at render time by `lib/wikilinks.ts`, so the
 graph cannot drift from the text.
 
