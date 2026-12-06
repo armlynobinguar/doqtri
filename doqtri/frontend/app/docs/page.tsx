@@ -27,6 +27,7 @@ const TOC: [id: string, label: string][] = [
   ["nodes", "Node status"],
   ["audit", "Public audit"],
   ["share", "Badge & embed"],
+  ["diff", "Plan vs shipped"],
   ["security", "Security & privacy"],
   ["contract", "Contract reference"],
   ["faq", "FAQ"],
@@ -275,6 +276,33 @@ export default function DocsPage() {
               <li>
                 <b>Privacy</b> — the badge and card show only what the audit page shows. The note&rsquo;s title appears
                 only with <b>Show headings on public page</b> on, while the note matches its anchored version.
+              </li>
+            </ul>
+          </section>
+
+          <section id="diff" className={styles.section}>
+            <h2>Plan vs shipped</h2>
+            <p>
+              <code>/d/&lt;docId&gt;/diff?from=v2&amp;to=v5</code> compares two anchored versions; with no versions
+              given it compares the previous with the latest. Open it from <b>Compare versions</b> on the audit page or
+              in the ship panel&rsquo;s version history, and share the URL.
+            </p>
+            <ul className={styles.list}>
+              <li>
+                <b>From the ledger</b> — each version&rsquo;s hash and transaction, and every node&rsquo;s status as of
+                that version. Status changes, nodes that first got a status, and how many moved to Verified are proven
+                on-chain, each linked to its transaction.
+              </li>
+              <li>
+                <b>From hash-matched text</b> — headings are not on-chain, only the hash of the note. Added, dropped,
+                renamed and moved headings are shown when both versions&rsquo; text is known: the owner&rsquo;s
+                published headings for the latest version, or a <code>.md</code> copy you add, which is hashed in your
+                browser and used only if it is exactly what was anchored. Doqtri keeps no copies of past versions.
+              </li>
+              <li>
+                <b>Without headings</b> nodes are compared by position (<code>root</code>, <code>h0</code>,{" "}
+                <code>h1</code>, …). A heading inserted above another shifts its position, so the page says when it is
+                comparing this way.
               </li>
             </ul>
           </section>
