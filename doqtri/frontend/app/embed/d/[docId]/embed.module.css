@@ -1,0 +1,161 @@
+/*
+ * The embeddable card's own palette (DOQ-72). The app's light theme hangs off
+ * html.light, which the boot script sets from the viewer's saved preference;
+ * an embed must follow ?theme= instead, whoever is viewing it, so its colours
+ * live here, scoped to the card.
+ */
+.frame {
+  --e-bg: #08090b;
+  --e-card: #0f1114;
+  --e-border: #24272d;
+  --e-text: #f5f6f7;
+  --e-muted: #9aa0a8;
+  --e-link: #c4b5fd;
+  --e-verified: #1fa971;
+  --e-built: #4ade80;
+  --e-building: #60a5fa;
+  --e-planned: #3a3f47;
+  --e-onchain: #a78bfa;
+  --mark-fill: var(--e-card);
+
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 10px;
+  background: var(--e-bg);
+  color: var(--e-text);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+.frame[data-theme="light"] {
+  --e-bg: #f3f2ee;
+  --e-card: #ffffff;
+  --e-border: #d6d4cd;
+  --e-text: #16171a;
+  --e-muted: #5f636a;
+  --e-link: #5b21b6;
+  --e-verified: #137a4f;
+  --e-built: #2f9e5b;
+  --e-building: #2563eb;
+  --e-planned: #d6d4cd;
+  --e-onchain: #0f6b47;
+}
+
+.card {
+  display: grid;
+  gap: 12px;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 16px 18px;
+  border: 1px solid var(--e-border);
+  border-radius: 16px;
+  background: var(--e-card);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  font-size: 14px;
+  color: var(--e-text);
+  text-decoration: none;
+}
+
+.network {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border: 1px solid var(--e-border);
+  border-radius: 999px;
+  color: var(--e-muted);
+  font-size: 11px;
+}
+
+.network::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--e-onchain);
+}
+
+.title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  margin: 0;
+  color: var(--e-muted);
+  font-size: 12px;
+}
+
+.mono {
+  font-family: var(--font-code), ui-monospace, monospace;
+}
+
+.bar {
+  display: flex;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--e-planned);
+}
+
+.verified {
+  background: var(--e-verified);
+}
+
+.built {
+  background: var(--e-built);
+}
+
+.building {
+  background: var(--e-building);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  color: var(--e-muted);
+  font-size: 12px;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--e-border);
+  font-size: 12px;
+  color: var(--e-muted);
+}
+
+.links a {
+  color: var(--e-link);
+  text-decoration: none;
+}
+
+.links a:hover {
+  text-decoration: underline;
+}
