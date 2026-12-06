@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { DoqtriError } from "@/lib/stellar/errors";
 import { sha256Hex } from "@/lib/stellar/hash";
-import { isStellarAddress, noteHash, signoffError, SIGNOFF_ERRORS, signoffVersionProblem, ZERO_HASH } from "./signoff-client";
+import {
+  decodeAttestations,
+  decodeReviewers,
+  encodeAttestArgs,
+  isStellarAddress,
+  noteHash,
+  signoffError,
+  SIGNOFF_ERRORS,
+  signoffVersionProblem,
+  ZERO_HASH,
+} from "./signoff-client";
+import fixture from "./signoff.fixture.json";
 
 describe("sign-off errors", () => {
   // The simulation's HostError text, as the RPC returns it.
@@ -64,5 +75,47 @@ describe("sign-off version guard (a cached page)", () => {
     expect(signoffVersionProblem(2, 2)).toBeNull();
     expect(signoffVersionProblem(2, 3)).toBe("A newer version (v3) was anchored; reload to sign off on it.");
     expect(signoffVersionProblem(2, null)).toMatch(/couldn't be read/);
+  });
+});
+
+/*
+ * Encoding and decoding against fixtures recorded from the deployed testnet
+ * contract (DOQ-75): the getters' raw return values and the arguments of a
+ * real `attest` the network accepted (signoff.fixture.json, tx 7263f2d4…).
+ */
+describe("DoqtriSignoff XDR against testnet fixtures", () => {
+  const V3_HASH = "65f691c7804f166041ed6a5930b51aee0e3e7eaf9ebeb447dcd5eb03eb4b3c61";
+
+  it("decodes get_reviewers: both reviewers, in the order named, with who named them", () => {
+    const reviewers = decodeReviewers(fixture.getReviewersXdr);
+    expect(reviewers.map((r) => r.reviewer)).toEqual(fixture.reviewers);
+    expect(reviewers.every((r) => r.addedBy === fixture.owner)).toBe(true);
+    expect(reviewers[0].addedLedger).toBeLessThan(reviewers[1].addedLedger);
+    expect(reviewers[0].addedAt).toBeGreaterThan(1_700_000_000);
+  });
+
+  it("decodes get_attestations: the reviewer, version, note hash and the content hash it accepted", () => {
+    const [attestation, ...rest] = decodeAttestations(fixture.getAttestationsV3Xdr);
+    expect(rest).toEqual([]);
+    expect(attestation).toMatchObject({
+      version: 3,
+      reviewer: fixture.reviewers[0],
+      noteHash: fixture.noteHash,
+      contentHash: V3_HASH,
+    });
+    expect(attestation.ledger).toBeGreaterThan(0);
+  });
+
+  it("decodes an empty list for a version nobody signed", () => {
+    expect(decodeAttestations(fixture.getAttestationsV2Xdr)).toEqual([]);
+  });
+
+  it("encodes attest's arguments byte for byte as the accepted transaction did", () => {
+    const args = encodeAttestArgs(fixture.docId, fixture.attestVersion, fixture.reviewers[0], fixture.noteHash);
+    expect(args.map((a) => a.toXDR("base64"))).toEqual(fixture.attestArgsXdr);
+  });
+
+  it("refuses a note hash that isn't 32 bytes", () => {
+    expect(() => encodeAttestArgs(fixture.docId, 3, fixture.reviewers[0], "abcd")).toThrow(/32 bytes/);
   });
 });
