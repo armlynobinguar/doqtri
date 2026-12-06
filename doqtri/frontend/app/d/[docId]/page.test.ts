@@ -325,3 +325,23 @@ describe("/d/[docId]: Horizon history unreadable (D-85)", () => {
     expect(html).not.toContain("build-status-unread");
   });
 });
+
+describe("/d/[docId] Share / Embed (DOQ-72)", () => {
+  it("offers the badge and card for an anchored document", async () => {
+    vi.stubEnv("NEXT_PUBLIC_QDIT_INTEGRATION", "");
+    const html = await render();
+    expect(html).toContain('data-testid="share-embed-section"');
+    expect(html).toContain(`/api/badge/${DOC}`);
+    expect(html).toContain(`/embed/d/${DOC}`);
+  });
+
+  it("points oEmbed consumers at the card", async () => {
+    const { generateMetadata } = await import("./page");
+    const metadata = await generateMetadata({ params: Promise.resolve({ docId: DOC }) } as never);
+    const types = metadata.alternates?.types as Record<string, string>;
+    const oembed = types["application/json+oembed"];
+    expect(oembed).toContain("/api/oembed?url=");
+    expect(oembed).toContain(encodeURIComponent(`/d/${DOC}`));
+    expect(oembed.endsWith("&format=json")).toBe(true);
+  });
+});
