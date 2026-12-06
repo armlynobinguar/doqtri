@@ -28,6 +28,7 @@ const TOC: [id: string, label: string][] = [
   ["audit", "Public audit"],
   ["share", "Badge & embed"],
   ["diff", "Plan vs shipped"],
+  ["signoff", "Review sign-off"],
   ["security", "Security & privacy"],
   ["contract", "Contract reference"],
   ["faq", "FAQ"],
@@ -314,6 +315,37 @@ export default function DocsPage() {
                 <b>Without headings</b> nodes are compared by position (<code>root</code>, <code>h0</code>,{" "}
                 <code>h1</code>, …). A heading inserted above another shifts its position, so the page says when it is
                 comparing this way.
+              </li>
+            </ul>
+          </section>
+
+          <section id="signoff" className={styles.section}>
+            <h2>Review sign-off</h2>
+            <p>
+              Ask someone to sign off on an anchored version. Their acceptance is a write-once attestation on the
+              DoqtriSignoff contract, signed by their own wallet, so it can&rsquo;t be added or changed by Doqtri.
+            </p>
+            <ul className={styles.list}>
+              <li>
+                <b>Invite</b> — in the ship panel&rsquo;s <b>Reviewers</b>, enter a Stellar address (<code>G…</code> or{" "}
+                <code>C…</code>) or the email of a Doqtri account with a passkey wallet. Workspace admins can invite; the
+                note&rsquo;s on-chain owner then signs once to name them on-chain (<b>Name on-chain</b>, or right away
+                when the owner invites).
+              </li>
+              <li>
+                <b>Sign off</b> — reviewers find the note under <b>Reviews</b> in their account menu and sign
+                &ldquo;Sign off on version N&rdquo; on its audit page, with Freighter or their passkey wallet. An optional
+                note goes on-chain only as its SHA-256.
+              </li>
+              <li>
+                <b>Status</b> — each version shows <i>waiting for sign-off (1/2)</i> until every reviewer has signed,
+                then <i>signed off</i>. The audit page lists who signed, each with its transaction on Stellar Expert,
+                and the badge, embed card and plan vs shipped page say <i>Signed off by N</i>.
+              </li>
+              <li>
+                <b>From the chain</b> — reviewers and sign-offs are always read from the contract. Invites only record
+                who was asked; a removed reviewer&rsquo;s past sign-off stays on the ledger and still counts in{" "}
+                <i>Signed off by N</i>.
               </li>
             </ul>
           </section>
