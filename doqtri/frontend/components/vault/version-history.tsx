@@ -42,10 +42,13 @@ export function hasVersionHistory(history: VersionList | null): history is Versi
 export function VersionHistory({
   history,
   current = null,
+  compareHref = null,
 }: {
   history: VersionList;
   /** The ledger's current version, shown on the summary line. */
   current?: number | null;
+  /** The public plan vs shipped page (DOQ-73), offered once there are two versions. */
+  compareHref?: string | null;
 }) {
   const versions = [...history.versions].reverse();
   const pending = pendingVersions(history.pending).reverse();
@@ -102,6 +105,17 @@ export function VersionHistory({
           </li>
         ))}
       </ol>
+      {compareHref && history.versions.length > 1 ? (
+        <a
+          className="text-foreground mt-1.5 inline-block underline decoration-foreground/30 underline-offset-2 hover:decoration-foreground"
+          href={compareHref}
+          target="_blank"
+          rel="noreferrer"
+          data-testid="compare-versions"
+        >
+          Compare versions (plan vs shipped) →
+        </a>
+      ) : null}
     </details>
   );
 }

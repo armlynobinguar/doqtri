@@ -59,3 +59,18 @@ describe("VersionHistory", () => {
     expect(hasVersionHistory({ versions: [], pending: [node] })).toBe(false);
   });
 });
+
+describe("VersionHistory's link to plan vs shipped (DOQ-73)", () => {
+  const two = { ...base, versions: [v1, { ...v1, version: 2, txHash: "cc".repeat(32) }] };
+  const withLink = (history: DocumentHistory) =>
+    renderToStaticMarkup(createElement(VersionHistory, { history, compareHref: "/d/doc-1/diff" }));
+
+  it("offers Compare versions once there are two versions", () => {
+    expect(withLink(two)).toContain('href="/d/doc-1/diff"');
+  });
+
+  it("offers nothing with one version, or without a link", () => {
+    expect(withLink(base)).not.toContain("compare-versions");
+    expect(render(two)).not.toContain("compare-versions");
+  });
+});
