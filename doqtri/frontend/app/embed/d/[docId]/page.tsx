@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DoqtriMark } from "@/components/brand/doqtri-mark";
 import { auditUrl, embedUrl, oembedUrl, parseEmbedTheme, progressShares, shortHash } from "@/lib/audit/embed";
 import { loadAuditSummary, progressLabel, type AnchoredSummary, type AuditSummary } from "@/lib/audit/summary";
+import { signedOffByLabel } from "@/lib/signoff/progress";
 import { expertTxUrl } from "@/lib/stellar/config";
 import { SITE_URL } from "@/lib/site-url";
 import styles from "./embed.module.css";
@@ -72,6 +73,12 @@ function Anchored({ summary }: { summary: AnchoredSummary }) {
         </h1>
         <p className={styles.meta}>
           <span className={styles.mono}>v{summary.version}</span> anchored {formatDate(summary.updatedAt)}
+          {summary.signedOffBy ? (
+            <span data-testid="embed-signed-off">
+              {" "}
+              · {signedOffByLabel(summary.signedOffBy)}
+            </span>
+          ) : null}
         </p>
       </div>
       {shares && nodes && nodes.total > 0 ? (

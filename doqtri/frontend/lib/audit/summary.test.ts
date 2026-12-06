@@ -56,6 +56,11 @@ describe("summarize", () => {
     expect(summary.nodes?.verified).toBe(1);
   });
 
+  it("carries the chain's sign-off count for the current version, null when unknown (DOQ-75)", () => {
+    expect(summarize("doc-1", DOC, null, null, "testnet", 2).signedOffBy).toBe(2);
+    expect(summarize("doc-1", DOC, null, null).signedOffBy).toBeNull();
+  });
+
   it("names no transaction when the history is incomplete", () => {
     expect(summarize("doc-1", DOC, history([], { incomplete: true }), null).txHash).toBeNull();
   });

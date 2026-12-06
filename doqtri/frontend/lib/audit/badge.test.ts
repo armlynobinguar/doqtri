@@ -13,6 +13,7 @@ function anchored(nodes: AnchoredSummary["nodes"], network: AnchoredSummary["net
     txHash: null,
     title: null,
     nodes,
+    signedOffBy: null,
   };
 }
 
@@ -38,6 +39,12 @@ describe("badgeFor", () => {
   it("is only anchored with no node statuses, or when history could not be read", () => {
     expect(badgeFor(anchored(counts(0, 0)))).toMatchObject({ label: "Anchored on Stellar", message: "v5 · testnet" });
     expect(badgeFor(anchored(null))).toMatchObject({ label: "Anchored on Stellar", message: "v5 · testnet" });
+  });
+
+  it("says how many reviewers signed off on this version, when any did (DOQ-75)", () => {
+    expect(badgeFor({ ...anchored(counts(1, 2)), signedOffBy: 2 }).message).toBe("v5 · 1/2 verified · signed off by 2 · testnet");
+    expect(badgeFor({ ...anchored(counts(1, 2)), signedOffBy: 0 }).message).toBe("v5 · 1/2 verified · testnet");
+    expect(badgeFor({ ...anchored(counts(1, 2)), signedOffBy: null }).message).toBe("v5 · 1/2 verified · testnet");
   });
 
   it("leaves the network out on mainnet", () => {

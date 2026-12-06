@@ -31,6 +31,7 @@ function anchored(extra: Partial<AnchoredSummary> = {}): AnchoredSummary {
     txHash: TX,
     title: null,
     nodes: { total: 8, verified: 3, built: 2, building: 1, planned: 2 },
+    signedOffBy: null,
     ...extra,
   };
 }
@@ -66,6 +67,13 @@ describe("the embed card", () => {
     expect(html).toContain("Open audit page");
     expect(html).not.toMatch(/target="_self"|target="_parent"|target="_top"/);
     expect(html.match(/target="_blank"/g)?.length).toBe(3);
+  });
+
+  it("says Signed off by N when reviewers signed this version on-chain (DOQ-75)", async () => {
+    mocks.summary = anchored({ signedOffBy: 2 });
+    expect(await render()).toMatch(/data-testid="embed-signed-off">[^<]*· Signed off by 2/);
+    mocks.summary = anchored({ signedOffBy: 0 });
+    expect(await render()).not.toContain("embed-signed-off");
   });
 
   it("shows the hash instead when no transaction was found", async () => {
