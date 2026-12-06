@@ -133,6 +133,9 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
   const [artifact, setArtifact] = useState("");
   // null until loaded; undefined when the column is unavailable.
   const [publishHeadings, setPublishHeadings] = useState<boolean | null | undefined>(null);
+  // The same for publishing each anchored version's text (DOQ-74), which
+  // lets public pages check snapshots in the visitor's browser.
+  const [publishSnapshots, setPublishSnapshots] = useState<boolean | null | undefined>(null);
   // Only admins and owners of the note's workspace may change it (D-40); the
   // database enforces that, this only keeps the checkbox honest.
   const [canPublishHeadings, setCanPublishHeadings] = useState(false);
@@ -370,6 +373,15 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
         error || !data ? undefined : Boolean(data.publish_headings),
       );
       if (error || !data) return;
+      // Read apart from publish_headings: a database without the DOQ-74
+      // migration answers this one with an error and only this toggle hides.
+      const { data: snapshotsFlag, error: snapshotsError } = await supabase
+        .from("documents")
+        .select("publish_snapshots")
+        .eq("id", docId)
+        .maybeSingle();
+      if (cancelled) return;
+      setPublishSnapshots(snapshotsError || !snapshotsFlag ? undefined : Boolean(snapshotsFlag.publish_snapshots));
       const { data: isAdmin } = await supabase.rpc("is_workspace_member", {
         p_workspace_id: data.workspace_id,
         p_min_role: "admin",
@@ -663,6 +675,17 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
     }
   }
 
+  async function togglePublishSnapshots(next: boolean) {
+    const previous = publishSnapshots;
+    setPublishSnapshots(next);
+    const supabase = createSupabaseBrowserClient();
+    const { error } = await supabase.from("documents").update({ publish_snapshots: next }).eq("id", docId);
+    if (error) {
+      setPublishSnapshots(previous);
+      toast.error(error.code === "42501" ? "Only an admin of this workspace can change this" : "Could not update public page setting");
+    }
+  }
+
   return (
     <div className="border-border flex flex-col gap-3 border-t px-3 py-3.5 text-[12px]">
       <div className="flex items-center justify-between gap-2">
@@ -938,6 +961,26 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
             onChange={(e) => void togglePublishHeadings(e.target.checked)}
           />
           Show headings on public page
+        </label>
+      ) : null}
+      {chainVersion != null && publishSnapshots !== undefined ? (
+        <label
+          className="text-muted-foreground flex items-center gap-2 text-[11px]"
+          title={
+            canPublishHeadings
+              ? "Anyone can then read each anchored version's full text, and the plan vs shipped page checks it against the ledger in their browser"
+              : "Only an admin of this workspace can change this"
+          }
+        >
+          <input
+            type="checkbox"
+            className="accent-primary"
+            checked={publishSnapshots === true}
+            disabled={publishSnapshots === null || !canPublishHeadings}
+            onChange={(e) => void togglePublishSnapshots(e.target.checked)}
+            data-testid="publish-snapshots"
+          />
+          Publish anchored versions&apos; text
         </label>
       ) : null}
 
