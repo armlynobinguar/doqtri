@@ -107,6 +107,29 @@ describe("PlanDiffView with Doqtri's stored copies (DOQ-74)", () => {
   });
 });
 
+describe("PlanDiffView and the GitHub bot (DOQ-76)", () => {
+  const BOT = "GBOTXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXA";
+  const PR = "https://github.com/acme/rocket/pull/12";
+  const botState = (signer: string): [string, ChainNodeState][] => [
+    ["root", { status: "Built", txHash: TX(1), closedAt: "2026-11-14T06:00:00Z", docVersion: 1, tool: "", artifactRef: "" }],
+    ["h1", { status: "Verified", txHash: TX(9), closedAt: "2026-11-14T06:00:00Z", docVersion: 6, tool: "github-bot", artifactRef: PR, signer }],
+  ];
+
+  it("labels a status change the bot signed, with the PR and its checks", () => {
+    const html = renderToStaticMarkup(createElement(PlanDiffView, { from: FROM, to: { ...TO, state: botState(BOT) }, title: null, bot: BOT }));
+    expect(html).toContain('data-testid="change-auto-verified"');
+    expect(html).toContain("auto-verified by GitHub (bot GBOT…XXXA)");
+    expect(html).toContain(`href="${PR}/checks"`);
+  });
+
+  it("does not label one signed by anyone else, whatever its tool says", () => {
+    const html = renderToStaticMarkup(
+      createElement(PlanDiffView, { from: FROM, to: { ...TO, state: botState("GOTHER".padEnd(56, "X")) }, title: null, bot: BOT }),
+    );
+    expect(html).not.toContain("change-auto-verified");
+  });
+});
+
 describe("headingSourceOf", () => {
   const nodes = headingNodesOf("P", "# A");
   const text = { version: 5, kind: "text" as const, markdown: "# A\n# B", source: "anchor" as const };

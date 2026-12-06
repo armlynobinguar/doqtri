@@ -11,6 +11,7 @@ import { headingNodes } from "@/lib/plan-diff/snapshot";
 import { diffHref, resolveRange } from "@/lib/plan-diff/url";
 import { loadPublicSnapshots, type PublicSnapshot } from "@/lib/snapshots/public";
 import { loadSignedBy, signedOffByLabel } from "@/lib/signoff/progress";
+import { botAddress } from "@/lib/github/bot-address";
 import { DoqtriRegistry, type ChainDocument } from "@/lib/stellar/contract-client";
 import { IS_MAINNET, expertTxUrl } from "@/lib/stellar/config";
 import { getDocumentHistory, type ChainVersion, type DocumentHistory } from "@/lib/stellar/history";
@@ -240,7 +241,7 @@ function Compare({
         <VersionCard label="To" version={byVersion.get(range.to)!} signedBy={signed.get(range.to) ?? []} />
       </div>
 
-      <PlanDiffView key={`${range.from}-${range.to}`} from={from} to={to} title={title} />
+      <PlanDiffView key={`${range.from}-${range.to}`} from={from} to={to} title={title} bot={botAddress()} />
 
       <section className="glass grid gap-5 rounded-2xl px-6 py-5 text-[13px] sm:grid-cols-2">
         <div className="grid content-start gap-1.5">
