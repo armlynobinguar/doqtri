@@ -345,3 +345,23 @@ describe("/d/[docId] Share / Embed (DOQ-72)", () => {
     expect(oembed.endsWith("&format=json")).toBe(true);
   });
 });
+
+describe("/d/[docId] link to plan vs shipped (DOQ-73)", () => {
+  it("is offered with two or more versions", async () => {
+    vi.stubEnv("NEXT_PUBLIC_QDIT_INTEGRATION", "");
+    const history = historyWith([]);
+    mocks.history = { ...history, versions: [{ ...history.versions[0], version: 2 }, ...history.versions] };
+    const html = await render();
+    expect(html).toContain(`href="/d/${DOC}/diff"`);
+  });
+
+  it("is not offered with one version, or when versions cannot be numbered", async () => {
+    vi.stubEnv("NEXT_PUBLIC_QDIT_INTEGRATION", "");
+    mocks.history = historyWith([]);
+    expect(await render()).not.toContain('data-testid="compare-versions"');
+    const history = historyWith([]);
+    mocks.history = { ...history, versions: [{ ...history.versions[0], version: 2 }, ...history.versions], incomplete: true };
+    expect(await render()).not.toContain('data-testid="compare-versions"');
+  });
+});
+

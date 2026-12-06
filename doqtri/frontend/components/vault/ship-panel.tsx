@@ -42,6 +42,7 @@ import { IS_MAINNET, MARKET_CONTRACT_ID, SIGNOFF_CONTRACT_ID } from "@/lib/stell
 import { ReviewersPanel } from "@/components/vault/reviewers-panel";
 import { PublishTemplateDialog } from "@/components/vault/publish-template-dialog";
 import { ShareEmbedButton } from "@/components/vault/share-embed-dialog";
+import { diffHref } from "@/lib/plan-diff/url";
 import { hasVersionHistory, pendingVersions, VersionHistory, type VersionList } from "@/components/vault/version-history";
 import { announceWrite, ReceiptCard, type Receipt } from "@/components/vault/receipt-card";
 import { buildMindmap } from "@/lib/mindmap";
@@ -869,7 +870,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
       {/* The version number lives with its history rather than in the header,
           where it crowded the status and wrapped the "Stellar proof" label. */}
       {hasVersionHistory(versionList) ? (
-        <VersionHistory history={versionList} current={chainVersion} />
+        <VersionHistory history={versionList} current={chainVersion} compareHref={diffHref(docId)} />
       ) : chainVersion != null ? (
         <div className="text-muted-foreground flex items-center justify-between gap-2 text-[11px]">
           On-chain version
