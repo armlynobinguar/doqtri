@@ -74,6 +74,7 @@ prompts/      The two AI prompts, mirrored from lib/openai.ts
 20261203130000_chain_events_indexer.sql    # applied 2026-12-03 as `chain_events_indexer` (WP-4.8, DOQ-63)
 20261206100000_document_snapshots.sql      # NOT yet applied (WP-4.8, DOQ-74): apply before deploying
 20261206110000_signoff_invites.sql         # NOT yet applied (WP-4.8, DOQ-75): apply before deploying
+20261206120000_github_auto_verify.sql      # NOT yet applied (WP-4.8, DOQ-76): apply before deploying
 ```
 
 Files marked "NOT recorded" were added without updating this list, so whether they are
@@ -360,6 +361,16 @@ Two supporting tables:
   account's passkey wallet on a network) and `signoff_user_for_address()` are
   service role only, so emails can't be probed; the route also rate-limits
   email invites per inviter. Tests: `tests/signoff_invites.test.sql`.
+- `public.github_repo_connections`, `public.github_webhook_deliveries`,
+  `public.github_pending_anchors` — GitHub auto-verify (WP-4.8, DOQ-76): the
+  repos a workspace connected (a repo webhook's secret is derived from
+  `GITHUB_WEBHOOK_SEED` and the connection id, so none is stored), every
+  accepted delivery keyed by `X-GitHub-Delivery` (processed once; the
+  "recent deliveries" log), and node moves queued for the owner's one-tap
+  confirm when the workspace hasn't made the Doqtri bot an on-chain editor.
+  Service role writes only (the webhook and its routes); workspace members
+  read them. Pending moves are only ever Built or Verified, and are resolved
+  only once the ledger shows them. Tests: `tests/github_auto_verify.test.sql`.
 
 The notes table itself is still the only live content store (snapshots hold past anchored versions). There are deliberately **no** graph tables: nodes and
 edges are parsed from `markdown` at render time by `lib/wikilinks.ts`, so the

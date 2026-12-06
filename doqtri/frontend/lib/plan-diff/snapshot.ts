@@ -66,15 +66,20 @@ function chainNodes(input: SnapshotInput): PlanNode[] {
   return [...input.state.keys()].sort(compareNodeIds).map((id) => {
     const heading = byId.get(id);
     const chain = input.state.get(id)!;
-    return { ...(heading ?? { id }), id, status: chain.status, statusTx: chain.txHash };
+    return { ...(heading ?? { id }), id, status: chain.status, statusTx: chain.txHash, statusBy: statusBy(chain) };
   });
+}
+
+/** Who and what set a status, as the ledger says. */
+function statusBy(chain: ChainNodeState | undefined): PlanNode["statusBy"] {
+  return chain ? { tool: chain.tool, signer: chain.signer ?? null, artifactRef: chain.artifactRef } : null;
 }
 
 /** Headings, each with its ledger status as of this version. */
 function headingSnapshotNodes(input: SnapshotInput): PlanNode[] {
   return (input.headings ?? []).map((node) => {
     const chain = input.state.get(node.id);
-    return { ...node, status: chain?.status ?? null, statusTx: chain?.txHash ?? null };
+    return { ...node, status: chain?.status ?? null, statusTx: chain?.txHash ?? null, statusBy: statusBy(chain) };
   });
 }
 

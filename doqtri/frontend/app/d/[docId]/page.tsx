@@ -34,6 +34,8 @@ import { UUID, loadPublicHeadings } from "@/lib/audit/public-headings";
 import { SITE_URL } from "@/lib/site-url";
 import { diffHref } from "@/lib/plan-diff/url";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { botAddress } from "@/lib/github/bot-address";
+import { botLabel, type BotLabel } from "@/lib/github/bot-label";
 import { supabaseApprovalStore } from "@/lib/integrations/qdit-approvals";
 import { isProjectChain, readMilestoneRecord } from "@/lib/integrations/qdit-chain";
 import { qditIntegrationEnabled, qditPublicOrigin } from "@/lib/integrations/qdit-config";
@@ -314,6 +316,8 @@ function Anchored({
   receipts: QditReceipts | null;
   signoff?: AuditSignoff | null;
 }) {
+  // The GitHub bot's address (DOQ-76), to label the statuses it signed.
+  const bot = botAddress();
   // An incomplete history (passkey-wallet owners only) numbers versions by
   // what was found, which can be wrong, so it labels nothing here.
   const numbered = history?.incomplete ? [] : (history?.versions ?? []);
@@ -521,6 +525,7 @@ function Anchored({
                       {node.tool || "—"}
                       {node.artifactRef ? ` · ${node.artifactRef}` : ""}
                     </span>
+                    <AutoVerified label={botLabel(node, bot)} />
                     <Signer
                       signer={node.signer}
                       fromOwner={node.signerFrom === "owner"}
@@ -667,6 +672,22 @@ function Signer({
           Signed after removal
         </StatusTag>
       ) : null}
+    </span>
+  );
+}
+
+/** "auto-verified by GitHub (bot G…)" with the PR and its checks (DOQ-76). */
+function AutoVerified({ label }: { label: BotLabel | null }) {
+  if (!label) return null;
+  return (
+    <span className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-[12px]" data-testid="auto-verified">
+      <StatusTag tone="info">{label.text}</StatusTag>
+      <a className="text-primary underline-offset-2 hover:underline" href={label.prUrl} target="_blank" rel="noreferrer">
+        PR →
+      </a>
+      <a className="text-primary underline-offset-2 hover:underline" href={label.checksUrl} target="_blank" rel="noreferrer">
+        checks →
+      </a>
     </span>
   );
 }

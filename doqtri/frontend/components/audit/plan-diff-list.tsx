@@ -1,6 +1,7 @@
 import { StatusTag } from "@/components/ui/status-tag";
 import { formatSummary, type PlanChange, type PlanDiff, type PlanNode } from "@/lib/plan-diff/diff";
 import { expertTxUrl } from "@/lib/stellar/config";
+import { botLabel } from "@/lib/github/bot-label";
 
 /*
  * The diff's rows (WP-4.8, DOQ-73): one per change, each linked to the
@@ -50,7 +51,13 @@ export function changeSource(change: PlanChange, matchedBy: PlanDiff["matchedBy"
   return "hash-matched text";
 }
 
-export function PlanDiffList({ diff }: { diff: PlanDiff }) {
+/** The GitHub bot's label for the status a change arrived at, when the bot signed it (DOQ-76). */
+export function changeBotLabel(change: PlanChange, bot: string | null | undefined) {
+  if (change.kind !== "status" && change.kind !== "added") return null;
+  return change.to.statusBy ? botLabel(change.to.statusBy, bot) : null;
+}
+
+export function PlanDiffList({ diff, bot = null }: { diff: PlanDiff; bot?: string | null }) {
   return (
     <div className="grid gap-3" data-testid="plan-diff">
       <p className="text-[15px] font-semibold" data-testid="plan-diff-summary">
@@ -61,6 +68,7 @@ export function PlanDiffList({ diff }: { diff: PlanDiff }) {
           {diff.changes.map((change, i) => {
             const node = subject(change);
             const verified = change.kind !== "dropped" && change.kind !== "renamed" && change.kind !== "moved" && change.to.status === "Verified";
+            const auto = changeBotLabel(change, bot);
             return (
               <li
                 key={`${change.kind}-${node.id}-${i}`}
@@ -73,6 +81,17 @@ export function PlanDiffList({ diff }: { diff: PlanDiff }) {
                   <span className="text-muted-foreground text-[12px]">
                     {detail(change)} · <span data-testid="change-source">{changeSource(change, diff.matchedBy)}</span>
                   </span>
+                  {auto ? (
+                    <span className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-[12px]" data-testid="change-auto-verified">
+                      {auto.text} ·
+                      <a className="text-primary underline-offset-2 hover:underline" href={auto.prUrl} target="_blank" rel="noreferrer">
+                        PR →
+                      </a>
+                      <a className="text-primary underline-offset-2 hover:underline" href={auto.checksUrl} target="_blank" rel="noreferrer">
+                        checks →
+                      </a>
+                    </span>
+                  ) : null}
                 </span>
                 {change.txHash ? (
                   <a

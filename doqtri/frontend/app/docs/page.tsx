@@ -29,6 +29,7 @@ const TOC: [id: string, label: string][] = [
   ["share", "Badge & embed"],
   ["diff", "Plan vs shipped"],
   ["signoff", "Review sign-off"],
+  ["github", "Auto-verify from GitHub"],
   ["security", "Security & privacy"],
   ["contract", "Contract reference"],
   ["faq", "FAQ"],
@@ -346,6 +347,41 @@ export default function DocsPage() {
                 <b>From the chain</b> — reviewers and sign-offs are always read from the contract. Invites only record
                 who was asked; a removed reviewer&rsquo;s past sign-off stays on the ledger and still counts in{" "}
                 <i>Signed off by N</i>.
+              </li>
+            </ul>
+          </section>
+
+          <section id="github" className={styles.section}>
+            <h2>Auto-verify from GitHub</h2>
+            <p>
+              Link a node to a pull request (ship panel → GitHub), connect the repository, and the node moves by itself:
+              to <b>Built</b> when the PR is merged, and to <b>Verified</b> once every check on its head commit is green.
+              A node only moves forward; a Verified node is never moved back.
+            </p>
+            <ul className={styles.list}>
+              <li>
+                <b>Connect</b> — a workspace admin opens <b>GitHub auto-verify</b> in the account menu, enters{" "}
+                <code>owner/name</code>, and adds the webhook on GitHub with the payload URL and secret shown there
+                (content type JSON; events <code>pull_request</code>, <code>check_suite</code> and{" "}
+                <code>status</code>). The page lists recent deliveries and what each did.
+              </li>
+              <li>
+                <b>Anchor automatically, or with one tap</b> — with auto-anchor on, the Doqtri GitHub bot signs the
+                status on-chain at once. Turning it on is one signature that makes the bot an editor of the workspace on
+                the registry; <b>Revoke the bot</b> takes that away. Off, or for a personal workspace, the moves wait in
+                the note&rsquo;s ship panel under <b>From GitHub</b>, and you anchor them all with one signature.
+              </li>
+              <li>
+                <b>What the bot may do</b> — on-chain, an editor could change more than statuses. Doqtri&rsquo;s server
+                only ever has the bot call <code>set_node_status_as</code>, to Built or Verified, forward only, for nodes
+                linked to the PR, and never changes a note&rsquo;s hash. Every status it writes carries its signature, so
+                the audit page, the plan vs shipped page and the badge say <i>auto-verified by GitHub (bot G…)</i> with
+                links to the PR and its checks.
+              </li>
+              <li>
+                <b>Safety</b> — deliveries must carry GitHub&rsquo;s signature (checked in constant time); other events
+                are refused; each delivery is processed once; and the PR is read from GitHub&rsquo;s API before anything
+                moves, so a delivery alone can&rsquo;t move a node.
               </li>
             </ul>
           </section>

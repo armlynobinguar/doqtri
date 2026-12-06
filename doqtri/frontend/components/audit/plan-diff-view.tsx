@@ -101,7 +101,18 @@ export async function readCopy(
   return { ok: true, nodes: headingNodesOf(title ?? "", new TextDecoder().decode(bytes)) };
 }
 
-export function PlanDiffView({ from, to, title }: { from: DiffSide; to: DiffSide; title: string | null }) {
+export function PlanDiffView({
+  from,
+  to,
+  title,
+  bot = null,
+}: {
+  from: DiffSide;
+  to: DiffSide;
+  title: string | null;
+  /** The GitHub bot's address, to label the statuses it signed (DOQ-76). */
+  bot?: string | null;
+}) {
   const [copies, setCopies] = useState<Record<number, Copy>>({});
   const [errors, setErrors] = useState<Record<number, CopyError | undefined>>({});
   // This browser's check of each published stored copy against its version's anchored hash.
@@ -198,7 +209,7 @@ export function PlanDiffView({ from, to, title }: { from: DiffSide; to: DiffSide
         ) : null}
       </section>
 
-      <PlanDiffList diff={diff} />
+      <PlanDiffList diff={diff} bot={bot} />
 
       {unplaced.length ? (
         <p className="text-muted-foreground text-[12px]" data-testid="diff-unplaced">

@@ -795,6 +795,29 @@ describe("review fixes (WP-1.8)", () => {
       expect(Math.max(...ledgers)).toBe(1400);
     });
 
+    it("by default reads a week-long window from an RPC that scans 10,000 ledgers per request (DOQ-76)", async () => {
+      // Testnet, seen live: past 10,000 ledgers a request answers an empty page, endLedger or not.
+      const oldest = 5_986_360;
+      const latest = 6_107_319;
+      const wanted = [latest - 50, latest - 30_000, oldest + 20_000];
+      const server: EventSource = {
+        async getHealth() {
+          return { oldestLedger: oldest, latestLedger: latest };
+        },
+        async getEvents(request) {
+          const start = "startLedger" in request && request.startLedger ? request.startLedger : oldest;
+          const end = Math.min("endLedger" in request && request.endLedger ? request.endLedger : latest + 1, start + 10_000);
+          const events = wanted
+            .filter((l) => l >= start && l < end)
+            .map((ledger) => ({ ledger, topic: [sym("doqtri"), sym("node"), new Address(REMOVED).toScVal()], value: str(DOC), txHash: `tx-${ledger}`, inSuccessfulContractCall: true }));
+          return { events, cursor: `${(BigInt(end - 1) << BigInt(32)).toString().padStart(19, "0")}-0000000000` };
+        },
+      };
+      const { events, complete } = await scanRegistryEvents(server, []);
+      expect(complete).toBe(true);
+      expect(events.map((e) => e.ledger).sort()).toEqual([...wanted].sort());
+    });
+
     it("keeps the newest events when the budget runs out, and says so", async () => {
       const server = fakeRpc(1000, 5000);
       const { events, complete } = await scanRegistryEvents(server, [], { pageLimit: 100, maxPages: 5, slices: 4 });

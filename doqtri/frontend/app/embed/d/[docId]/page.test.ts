@@ -32,6 +32,7 @@ function anchored(extra: Partial<AnchoredSummary> = {}): AnchoredSummary {
     title: null,
     nodes: { total: 8, verified: 3, built: 2, building: 1, planned: 2 },
     signedOffBy: null,
+    autoVerified: 0,
     ...extra,
   };
 }
