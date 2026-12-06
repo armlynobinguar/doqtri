@@ -432,6 +432,17 @@ export const DoqtriRegistry = {
     return tx.result ?? null;
   },
 
+  /**
+   * Whether `who` may write the workspace's documents on-chain (its owner,
+   * an admin or an editor); false for an unknown workspace. Throws on
+   * transport errors. Used to see whether a workspace made the GitHub bot
+   * an editor (DOQ-76).
+   */
+  async readIsEditor(workspaceId: string, who: string): Promise<boolean> {
+    const tx = await readClient().is_editor({ workspace_id: workspaceId, who });
+    return tx.result === true;
+  },
+
   async registerDocument(
     source: string,
     docId: string,
@@ -645,6 +656,27 @@ export const DoqtriRegistry = {
         writeClient(source).add_editor({ workspace_id: workspaceId, admin: source, editor }),
       );
       unwrapResult(tx.result, "add_editor failed", simulationError(tx));
+      preflight(balance, tx);
+      return await send(source, tx, false);
+    } catch (e) {
+      mapInvokeError(e);
+    }
+  },
+
+  /**
+   * Takes `editor` off the workspace's on-chain member list, signed by
+   * `source` (its owner or an admin). The settings page's "Revoke" for the
+   * GitHub bot (DOQ-76). Only with REGISTRY_EDITORS.
+   */
+  async removeEditor(source: string, workspaceId: string, editor: string): Promise<WriteReceipt> {
+    if (!REGISTRY_EDITORS) {
+      throw new DoqtriError("NOT_ENABLED", "Workspace calls aren't enabled on this registry yet.");
+    }
+    try {
+      const { tx, balance } = await buildChecked(source, () =>
+        writeClient(source).remove_editor({ workspace_id: workspaceId, caller: source, editor }),
+      );
+      unwrapResult(tx.result, "remove_editor failed", simulationError(tx));
       preflight(balance, tx);
       return await send(source, tx, false);
     } catch (e) {
