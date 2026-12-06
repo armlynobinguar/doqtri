@@ -1,7 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { PlanDiffView, readCopy, type DiffSide } from "@/components/audit/plan-diff-view";
+import { headingSourceOf, PlanDiffView, readCopy, snapshotState, type DiffSide } from "@/components/audit/plan-diff-view";
+import { checkSnapshotText } from "@/lib/snapshots/check";
 import { changeSource } from "@/components/audit/plan-diff-list";
 import type { ChainNodeState } from "@/lib/plan-diff/chain-state";
 import { diffPlans } from "@/lib/plan-diff/diff";
@@ -68,6 +69,93 @@ describe("PlanDiffView with the owner's published headings", () => {
     expect(html).toContain("Roadmap (title)");
     expect(html).toContain("Build");
     expect(html).toContain('data-testid="diff-by-id"');
+  });
+});
+
+describe("PlanDiffView with Doqtri's stored copies (DOQ-74)", () => {
+  const V5 = "# Design\n# Build";
+  const V6 = "# Design\n# Build\n# Launch";
+
+  it("uses server-checked headings on both sides and compares by heading, labelled as such", () => {
+    const html = render(
+      { ...FROM, snapshot: { version: 5, kind: "headings", check: "verified", nodes: headingNodesOf("Roadmap", V5), source: "backfill" } },
+      { ...TO, snapshot: { version: 6, kind: "headings", check: "verified", nodes: headingNodesOf("Roadmap", V6), source: "anchor" } },
+      "Roadmap",
+    );
+    expect(html).not.toContain('data-testid="diff-by-id"');
+    expect(html).toContain("verified against chain by Doqtri&#x27;s server");
+    expect(html).toContain("Launch");
+    // The row labels stay as they were: heading changes come from hash-matched text.
+    expect(html).toContain('data-testid="change-source">hash-matched text<');
+  });
+
+  it("never uses a server mismatch, and says so", () => {
+    const html = render(
+      { ...FROM, snapshot: { version: 5, kind: "headings", check: "mismatch", source: "anchor" } },
+      TO,
+    );
+    expect(html).toContain('data-testid="stored-v5"');
+    expect(html).toContain("does not hash to v5&#x27;s anchored hash, so it was not used");
+    expect(html).toContain("Headings of v5: not public");
+    expect(html).toContain('data-testid="diff-by-id"');
+  });
+
+  it("shows published text as being checked until this browser has hashed it", () => {
+    const html = render({ ...FROM, snapshot: { version: 5, kind: "text", markdown: V5, source: "anchor" } }, TO);
+    expect(html).toContain("Checking Doqtri&#x27;s stored copy of v5 against the chain in your browser");
+    expect(html).toContain("Headings of v5: not public");
+  });
+});
+
+describe("headingSourceOf", () => {
+  const nodes = headingNodesOf("P", "# A");
+  const text = { version: 5, kind: "text" as const, markdown: "# A\n# B", source: "anchor" as const };
+
+  it("prefers the viewer's copy, then a verified stored copy, then the published note", () => {
+    const published = headingNodesOf("P", "# Published");
+    expect(headingSourceOf({ published, snapshot: text }, { copy: nodes, textCheck: "verified", title: "P" }).source).toBe("copy");
+    expect(headingSourceOf({ published, snapshot: text }, { textCheck: "verified", title: "P" }).source).toBe("snapshot-browser");
+    expect(headingSourceOf({ published, snapshot: null }, { title: "P" }).source).toBe("published");
+  });
+
+  it("reads a verified text's headings with the page's title as the root", () => {
+    const picked = headingSourceOf({ published: null, snapshot: text }, { textCheck: "verified", title: "Plan" });
+    expect(picked.nodes?.map((n) => n.label)).toEqual(["Plan", "A", "B"]);
+  });
+
+  it("never uses a stored copy that is a mismatch or still being checked", () => {
+    for (const textCheck of ["mismatch", "checking", undefined] as const) {
+      expect(headingSourceOf({ published: null, snapshot: text }, { textCheck, title: "P" })).toEqual({ source: null, nodes: null });
+    }
+    const mismatch = { version: 5, kind: "headings" as const, check: "mismatch" as const, source: "anchor" as const };
+    expect(headingSourceOf({ published: null, snapshot: mismatch }, { title: "P" }).source).toBeNull();
+  });
+
+  it("falls back to the published note when the stored copy is a mismatch", () => {
+    const published = headingNodesOf("P", "# Published");
+    expect(headingSourceOf({ published, snapshot: text }, { textCheck: "mismatch", title: "P" })).toEqual({
+      source: "published",
+      nodes: published,
+    });
+  });
+});
+
+describe("snapshotState", () => {
+  it("is the server's check for headings, this browser's for text, and null without a stored copy", () => {
+    expect(snapshotState({ snapshot: null }, undefined)).toBeNull();
+    expect(snapshotState({ snapshot: { version: 1, kind: "headings", check: "mismatch", source: "anchor" } }, undefined)).toBe("mismatch");
+    const text = { version: 1, kind: "text" as const, markdown: "", source: "anchor" as const };
+    expect(snapshotState({ snapshot: text }, undefined)).toBe("checking");
+    expect(snapshotState({ snapshot: text }, "verified")).toBe("verified");
+  });
+});
+
+describe("the browser check a published stored copy goes through", () => {
+  it("verifies text whose hash is the version's, and marks one changed byte a mismatch", async () => {
+    const markdown = "# Design\n# Build";
+    const hash = await sha256Hex(markdown);
+    expect((await checkSnapshotText(markdown, hash)).state).toBe("verified");
+    expect((await checkSnapshotText(`${markdown}.`, hash)).state).toBe("mismatch");
   });
 });
 
