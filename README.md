@@ -120,7 +120,12 @@ Every semantic change bumps an on-chain version; every shipped node leaves a rec
 - **Plan vs shipped diff:** `/d/<docId>/diff?from=v2&to=v5` compares any two anchored versions:
   nodes added and status changes (with how many moved to Verified) from the ledger, each linked to
   its transaction, plus added, dropped, renamed and moved headings when both versions' text is known
-  by hash (the owner's published headings, or a copy the viewer adds in the browser)
+  by hash (the owner's published headings, Doqtri's stored copy of the version, or a copy the viewer
+  adds in the browser)
+- **Snapshots of every anchored version:** each version's text is stored when it is anchored, and a
+  past version's `.md` can be added from the ship panel's version history. A snapshot is used only
+  after its SHA-256 is checked against that version's on-chain hash (in the visitor's browser when the
+  owner publishes the text); a mismatch is shown and never used
 
 **Accounts and wallets**
 - **Email sign-up with passkey wallets:** a Stellar smart wallet unlocked by Face ID, fingerprint
@@ -143,6 +148,11 @@ You don't have to trust Doqtri's database to check a claim:
 5. Any two versions can be compared at `/d/[docId]/diff`. Node statuses per version are rebuilt
    from the ledger; headings are only on-chain as part of the hash, so heading changes are shown
    only from text that hashes to the anchored value.
+6. Doqtri stores the text of each anchored version, but a stored snapshot proves nothing on its
+   own. Before one is used it is hashed and compared with the hash the ledger holds for that version
+   ("verified against chain"); anything else is a "mismatch" and is never used. When the owner
+   publishes the text, the visitor's browser does the hashing; when they publish only headings, the
+   server checks it and sends the headings alone.
 
 What it proves: which version existed, when, and who signed it. It doesn't judge whether the
 work itself is good.
@@ -514,6 +524,8 @@ Every gap the 50 testnet testers reported is now closed:
 - [x] Mindmap styles saved per user and synced across devices; every node shown by default — [`b30683e2`](https://github.com/armlynobinguar/doqtri/commit/b30683e2), [`476b18b4`](https://github.com/armlynobinguar/doqtri/commit/476b18b4)
 - [x] A "Verified on Stellar" README badge and an embeddable proof card with oEmbed (DOQ-72)
 - [x] Plan vs shipped diff between any two anchored versions, on the audit page (DOQ-73)
+- [x] Snapshots of each anchored version, verified against their on-chain hash, so the diff compares
+      headings for every version (DOQ-74)
 
 ### Next
 
