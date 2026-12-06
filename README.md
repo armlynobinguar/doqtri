@@ -111,6 +111,12 @@ Every semantic change bumps an on-chain version; every shipped node leaves a rec
 - **Save & anchor:** one button registers or updates the note's hash on Stellar
 - Link mindmap nodes to GitHub issues and pull requests; the PR's state suggests the node's status
 - Version history with transaction receipts, and a public audit page per document
+- **Verified on Stellar badge:** `/api/badge/<docId>` is a shields-style SVG for a README, showing the
+  anchored version and how many nodes are Verified, read from the ledger like the audit page
+- **Embeddable proof card:** `/embed/d/<docId>` (`?theme=light` for light) shows the latest version,
+  planned vs shipped, the network and the anchoring transaction in any site's iframe; oEmbed at
+  `/api/oembed` lets Notion and others unfurl it. **Share / Embed** on the audit page and in the ship
+  panel copies the Markdown, HTML and link snippets, with a live preview
 
 **Accounts and wallets**
 - **Email sign-up with passkey wallets:** a Stellar smart wallet unlocked by Face ID, fingerprint
@@ -499,6 +505,7 @@ Every gap the 50 testnet testers reported is now closed:
 - [x] Referral links unique to each user — [`f2a88514`](https://github.com/armlynobinguar/doqtri/commit/f2a88514)
 - [x] A simpler profile page with one "needs attention" banner — [`540f5a47`](https://github.com/armlynobinguar/doqtri/commit/540f5a47)
 - [x] Mindmap styles saved per user and synced across devices; every node shown by default — [`b30683e2`](https://github.com/armlynobinguar/doqtri/commit/b30683e2), [`476b18b4`](https://github.com/armlynobinguar/doqtri/commit/476b18b4)
+- [x] A "Verified on Stellar" README badge and an embeddable proof card with oEmbed (DOQ-72)
 
 ### Next
 
