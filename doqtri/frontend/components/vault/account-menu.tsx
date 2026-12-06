@@ -7,6 +7,7 @@ import {
   CopyIcon,
   DropletIcon,
   ExternalLinkIcon,
+  GitBranchIcon,
   KeyRoundIcon,
   Loader2Icon,
   LogOutIcon,
@@ -49,7 +50,7 @@ function formatXlm(value: number): string {
 }
 
 /** The account pages the menu links to; the current one is ticked. */
-export type AccountPage = "profile" | "members" | "apps";
+export type AccountPage = "profile" | "members" | "github" | "apps";
 
 type Placement = {
   side: "top" | "right" | "bottom" | "left";
@@ -484,6 +485,7 @@ function PageItems({ current }: { current?: AccountPage }) {
   const pages: { id: AccountPage; href: string; label: string; Icon: typeof UserRoundIcon; testId: string }[] = [
     { id: "profile", href: "/vault/profile", label: "Profile & settings", Icon: UserRoundIcon, testId: "open-profile" },
     { id: "members", href: "/vault/workspace/members", label: "Workspace members", Icon: UsersIcon, testId: "open-members" },
+    { id: "github", href: "/vault/workspace/github", label: "GitHub auto-verify", Icon: GitBranchIcon, testId: "open-github" },
     ...(qditIntegrationEnabled()
       ? [{ id: "apps" as const, href: "/vault/profile?tab=apps", label: "Connected apps", Icon: PlugIcon, testId: "open-apps" }]
       : []),
