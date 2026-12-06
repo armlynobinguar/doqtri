@@ -45,6 +45,23 @@ describe("rpcSignoffEvents (DOQ-75)", () => {
     expect(filter.topics[0][2]).toBe(nativeToScVal(DOC, { type: "string" }).toXDR("base64"));
   });
 
+  it("finds an event anywhere in a week-long window on an RPC that scans 10,000 ledgers per request", async () => {
+    // Testnet's behaviour, seen live: past 10,000 ledgers a request answers an
+    // empty page with the cursor moved on, even with endLedger set.
+    const events = [attestEvent(DOC, 6_098_500)];
+    const server: EventSource = {
+      getHealth: async () => ({ oldestLedger: 5_986_360, latestLedger: 6_107_319 }),
+      getEvents: async (request) => {
+        const r = request as { startLedger?: number; endLedger?: number };
+        const start = r.startLedger ?? 0;
+        const end = Math.min(r.endLedger ?? Infinity, start + 10_000);
+        return { events: events.filter((e) => e.ledger >= start && e.ledger < end), cursor: `${BigInt(end) << BigInt(32)}-0` };
+      },
+    };
+    const found = await rpcSignoffEvents(DOC, "C", server);
+    expect(found.map((e) => e.tx_hash)).toEqual([TX]);
+  });
+
   it("links an attestation the indexer missed", async () => {
     const events = await rpcSignoffEvents(DOC, "C", {
       getHealth: async () => ({ oldestLedger: 1, latestLedger: 100 }),

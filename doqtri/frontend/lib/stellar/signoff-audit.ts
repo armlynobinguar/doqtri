@@ -61,6 +61,9 @@ export function withTxHashes(
   };
 }
 
+/** Ledgers per getEvents slice: under the ~10,000 one testnet RPC request scans. */
+export const SLICE_LEDGERS = 9_000;
+
 /**
  * This note's DoqtriSignoff events still in the RPC's window (about a
  * week), decoded like the indexer's rows (DOQ-75). Used for the links when
@@ -79,7 +82,12 @@ export async function rpcSignoffEvents(
       topics: [[xdr.ScVal.scvSymbol("signoff").toXDR("base64"), "*", nativeToScVal(docId, { type: "string" }).toXDR("base64")]],
     },
   ];
-  const { events } = await scanRegistryEvents(server, filters, { maxPages: 6, slices: 2 });
+  // Testnet's RPC scans at most ~10,000 ledgers per request and answers an
+  // empty page past that, which scanRegistryEvents takes as a slice's end;
+  // slices of at most SLICE_LEDGERS keep every ledger of the window read.
+  const { oldestLedger, latestLedger } = await server.getHealth();
+  const slices = Math.max(1, Math.ceil((latestLedger - oldestLedger) / SLICE_LEDGERS));
+  const { events } = await scanRegistryEvents(server, filters, { slices, maxPages: slices + 4 });
   return events
     .map((e) => decodeEvent(e as unknown as rpc.Api.EventResponse, "signoff"))
     .filter((row) => row.doc_id === docId)
