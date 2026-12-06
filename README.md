@@ -122,6 +122,11 @@ Every semantic change bumps an on-chain version; every shipped node leaves a rec
   its transaction, plus added, dropped, renamed and moved headings when both versions' text is known
   by hash (the owner's published headings, Doqtri's stored copy of the version, or a copy the viewer
   adds in the browser)
+- **Review sign-off:** invite reviewers by Stellar address or by email; each signs a write-once
+  attestation on the DoqtriSignoff contract with Freighter or their passkey wallet. A version shows
+  "waiting for sign-off (1/2)" until every reviewer signed; the audit page lists who signed with
+  their transactions, and the badge, the embed card and the diff say "Signed off by N", all read
+  from the chain
 - **Snapshots of every anchored version:** each version's text is stored when it is anchored, and a
   past version's `.md` can be added from the ship panel's version history. A snapshot is used only
   after its SHA-256 is checked against that version's on-chain hash (in the visitor's browser when the
@@ -153,6 +158,10 @@ You don't have to trust Doqtri's database to check a claim:
    ("verified against chain"); anything else is a "mismatch" and is never used. When the owner
    publishes the text, the visitor's browser does the hashing; when they publish only headings, the
    server checks it and sends the headings alone.
+
+7. Review sign-offs are attestations on the DoqtriSignoff contract, signed by each reviewer's own
+   wallet and write-once per version. Pages count them from the contract ("waiting for sign-off
+   (1/2)", "Signed off by N"); Doqtri's invites only say who was asked.
 
 What it proves: which version existed, when, and who signed it. It doesn't judge whether the
 work itself is good.
@@ -229,7 +238,10 @@ is bound to one registry and has no admin or upgrade. Full record:
 | **Deployed** | 2026-12-03 |
 
 In the app, with `NEXT_PUBLIC_SIGNOFF_CONTRACT_ID` set: **Request review** on anchored notes,
-sign-offs on the audit page, and its calls in the public stats at `/api/stats`.
+sign-offs on the audit page, and its calls in the public stats at `/api/stats`. Reviewers can be
+invited by Stellar address or by the email of a Doqtri account with a passkey wallet; invites are
+stored in Supabase (`signoff_invites`) and show in the reviewer's **Reviews** inbox (`/vault/reviews`).
+Who reviews and who signed are always read from the contract, never from the invites.
 
 ### Stellar Mainnet
 
@@ -526,6 +538,8 @@ Every gap the 50 testnet testers reported is now closed:
 - [x] Plan vs shipped diff between any two anchored versions, on the audit page (DOQ-73)
 - [x] Snapshots of each anchored version, verified against their on-chain hash, so the diff compares
       headings for every version (DOQ-74)
+- [x] Sign-off in the app: invites by address or email, a Reviews inbox, "waiting for sign-off (1/2)",
+      and "Signed off by N" on the badge, embed card and diff, read from DoqtriSignoff (DOQ-75)
 
 ### Next
 
