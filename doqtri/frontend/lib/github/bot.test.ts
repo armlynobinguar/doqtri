@@ -47,6 +47,36 @@ describe("submitBotStatus", () => {
     expect(submit).not.toHaveBeenCalled();
   });
 
+  it("sends one write at a time, so two never share the bot account's sequence", async () => {
+    vi.stubEnv("DOQTRI_GITHUB_BOT_SECRET", BOT.secret());
+    let inFlight = 0;
+    let most = 0;
+    const submit = vi.fn(async () => {
+      inFlight++;
+      most = Math.max(most, inFlight);
+      await new Promise((r) => setTimeout(r, 20));
+      inFlight--;
+      return "f".repeat(64);
+    });
+    await Promise.all([
+      submitBotStatus("doc-1", "h1", { status: "Built", artifactRef: URL }, null, submit),
+      submitBotStatus("doc-1", "h2", { status: "Verified", artifactRef: URL }, null, submit),
+    ]);
+    expect(submit).toHaveBeenCalledTimes(2);
+    expect(most).toBe(1);
+  });
+
+  it("retries once a write the network didn't include, but never a contract refusal", async () => {
+    vi.stubEnv("DOQTRI_GITHUB_BOT_SECRET", BOT.secret());
+    const flaky = vi.fn().mockRejectedValueOnce(new Error("not in a ledger yet")).mockResolvedValueOnce("a".repeat(64));
+    expect(await submitBotStatus("doc-1", "h2", { status: "Built", artifactRef: URL }, null, flaky, 0)).toBe("a".repeat(64));
+    expect(flaky).toHaveBeenCalledTimes(2);
+    const { ChainCallRefused } = await import("@/lib/stellar/server-signer");
+    const refused = vi.fn().mockRejectedValue(new ChainCallRefused("not an editor", 10));
+    await expect(submitBotStatus("doc-1", "h2", { status: "Built", artifactRef: URL }, null, refused, 0)).rejects.toThrow(/not an editor/);
+    expect(refused).toHaveBeenCalledTimes(1);
+  });
+
   it("needs the key", async () => {
     vi.stubEnv("DOQTRI_GITHUB_BOT_SECRET", "");
     await expect(submitBotStatus("doc-1", "h2", { status: "Built", artifactRef: URL }, null, vi.fn())).rejects.toThrow(/not set/);

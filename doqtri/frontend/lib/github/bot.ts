@@ -2,7 +2,7 @@ import { Address, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { assertBotWrite, BOT_TOOL, type AutoTarget } from "@/lib/github/auto-verify";
 import { botAddress, botKeypair } from "@/lib/github/bot-address";
 import { DoqtriRegistry } from "@/lib/stellar/contract-client";
-import { submitRegistryCall } from "@/lib/stellar/server-signer";
+import { ChainCallRefused, submitRegistryCall } from "@/lib/stellar/server-signer";
 
 /*
  * The Doqtri GitHub bot (WP-4.8, DOQ-76), server-only.
@@ -62,9 +62,27 @@ export function statusArgs(signer: string, docId: string, nodeId: string, target
 }
 
 /**
+ * One bot transaction at a time per server process. Every write is sourced
+ * from the bot's one account, so two sent at once would carry the same
+ * sequence number and one would never land (seen live on testnet).
+ */
+let queue: Promise<unknown> = Promise.resolve();
+function oneAtATime<T>(task: () => Promise<T>): Promise<T> {
+  const run = queue.then(task, task);
+  queue = run.catch(() => undefined);
+  return run;
+}
+
+/** Pause before the one retry of a write that failed in transit. */
+export const RETRY_DELAY_MS = 2_000;
+
+/**
  * Signs and submits one status move as the bot; returns the transaction
  * hash. `current` is the node's status on the ledger now; the write is
- * refused before signing unless it moves forward.
+ * refused before signing unless it moves forward. A write the network
+ * didn't include (a stale sequence after another instance's write, a slow
+ * ledger) is tried once more with a fresh sequence; a contract refusal is
+ * not retried.
  */
 export async function submitBotStatus(
   docId: string,
@@ -72,6 +90,7 @@ export async function submitBotStatus(
   target: Pick<AutoTarget, "status" | "artifactRef">,
   current: string | null,
   submit: typeof submitRegistryCall = submitRegistryCall,
+  retryDelayMs: number = RETRY_DELAY_MS,
 ): Promise<string> {
   const kp = botKeypair();
   if (!kp) throw new Error("DOQTRI_GITHUB_BOT_SECRET is not set.");
@@ -79,5 +98,14 @@ export async function submitBotStatus(
     { fn: "set_node_status_as", docId, nodeId, status: target.status, tool: BOT_TOOL, artifactRef: target.artifactRef },
     current,
   );
-  return submit(kp, "set_node_status_as", statusArgs(kp.publicKey(), docId, nodeId, target));
+  const args = statusArgs(kp.publicKey(), docId, nodeId, target);
+  return oneAtATime(async () => {
+    try {
+      return await submit(kp, "set_node_status_as", args);
+    } catch (e) {
+      if (e instanceof ChainCallRefused) throw e;
+      await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+      return submit(kp, "set_node_status_as", args);
+    }
+  });
 }
