@@ -32,6 +32,22 @@ export type DiffSide = {
 type Copy = { nodes: PlanNode[]; name: string };
 type CopyError = { name: string; message: string };
 
+/**
+ * A viewer's copy of a version: its headings, if its SHA-256 is exactly the
+ * version's anchored hash (raw bytes, as `sha256sum` and the audit page's
+ * hash check do), else why it was not used.
+ */
+export async function readCopy(
+  bytes: Uint8Array,
+  side: Pick<DiffSide, "version" | "contentHash">,
+  title: string | null,
+): Promise<{ ok: true; nodes: PlanNode[] } | { ok: false; message: string }> {
+  if ((await sha256HexBytes(bytes)) !== side.contentHash) {
+    return { ok: false, message: `does not match v${side.version}'s anchored hash, so it was not used.` };
+  }
+  return { ok: true, nodes: headingNodesOf(title ?? "", new TextDecoder().decode(bytes)) };
+}
+
 export function PlanDiffView({ from, to, title }: { from: DiffSide; to: DiffSide; title: string | null }) {
   const [copies, setCopies] = useState<Record<number, Copy>>({});
   const [errors, setErrors] = useState<Record<number, CopyError | undefined>>({});
@@ -55,18 +71,13 @@ export function PlanDiffView({ from, to, title }: { from: DiffSide; to: DiffSide
   const unplaced = [...unplacedStatuses(fromInput), ...unplacedStatuses(toInput)];
 
   async function addCopy(side: DiffSide, file: File) {
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const hash = await sha256HexBytes(bytes);
-    if (hash !== side.contentHash) {
-      setErrors((e) => ({
-        ...e,
-        [side.version]: { name: file.name, message: `does not match v${side.version}'s anchored hash, so it was not used.` },
-      }));
+    const result = await readCopy(new Uint8Array(await file.arrayBuffer()), side, title);
+    if (!result.ok) {
+      setErrors((e) => ({ ...e, [side.version]: { name: file.name, message: result.message } }));
       return;
     }
-    const markdown = new TextDecoder().decode(bytes);
     setErrors((e) => ({ ...e, [side.version]: undefined }));
-    setCopies((c) => ({ ...c, [side.version]: { nodes: headingNodesOf(title ?? "", markdown), name: file.name } }));
+    setCopies((c) => ({ ...c, [side.version]: { nodes: result.nodes, name: file.name } }));
   }
 
   return (
