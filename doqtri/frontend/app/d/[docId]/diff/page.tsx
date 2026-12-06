@@ -9,6 +9,7 @@ import { shortHash } from "@/lib/audit/embed";
 import { chainStateAt, comparableVersions } from "@/lib/plan-diff/chain-state";
 import { headingNodes } from "@/lib/plan-diff/snapshot";
 import { diffHref, resolveRange } from "@/lib/plan-diff/url";
+import { loadPublicSnapshots, type PublicSnapshot } from "@/lib/snapshots/public";
 import { DoqtriRegistry, type ChainDocument } from "@/lib/stellar/contract-client";
 import { IS_MAINNET, expertTxUrl } from "@/lib/stellar/config";
 import { getDocumentHistory, type ChainVersion, type DocumentHistory } from "@/lib/stellar/history";
@@ -20,6 +21,8 @@ import { getDocumentHistory, type ChainVersion, type DocumentHistory } from "@/l
  * heading names only where a hash proves them (the owner's published note
  * for the latest version, or a copy the viewer adds in the browser). See
  * lib/plan-diff for what each version holds on-chain and what it does not.
+ * Doqtri's stored copy of any version (DOQ-74) is passed on as the owner
+ * published it, and used only once verified against chain (lib/snapshots).
  */
 export const revalidate = 30;
 
@@ -60,9 +63,22 @@ function formatDate(value: string): string {
   );
 }
 
+/**
+ * Doqtri's stored copies of the two versions (DOQ-74), as the owner
+ * published them; an empty map when there are none or they can't be read.
+ */
+async function loadStored(
+  docId: string,
+  versions: { version: number; contentHash: string }[],
+  rootLabel: string,
+): Promise<Map<number, PublicSnapshot>> {
+  return loadPublicSnapshots(docId, versions, rootLabel).catch(() => new Map<number, PublicSnapshot>());
+}
+
 export default async function DiffPage(props: PageProps<"/d/[docId]/diff">) {
   const [{ docId }, query] = await Promise.all([props.params, props.searchParams]);
   const loaded = await load(docId);
+  const stored = loaded.state === "anchored" ? await storedFor(docId, query, loaded) : new Map<number, PublicSnapshot>();
   const network = IS_MAINNET ? "Mainnet" : "Testnet";
 
   return (
@@ -84,7 +100,7 @@ export default async function DiffPage(props: PageProps<"/d/[docId]/diff">) {
       </div>
 
       {loaded.state === "anchored" ? (
-        <Compare docId={docId} query={query} {...loaded} />
+        <Compare docId={docId} query={query} stored={stored} {...loaded} />
       ) : (
         <Empty
           title={{ invalid: "Not a Doqtri document id", "not-anchored": "Not anchored", unreachable: "Ledger unreachable" }[loaded.state]}
@@ -110,6 +126,20 @@ function Empty({ title, body }: { title: string; body: string }) {
   );
 }
 
+/** The stored copies of the two versions this request compares, when it can compare any. */
+async function storedFor(
+  docId: string,
+  query: Record<string, string | string[] | undefined>,
+  loaded: Extract<Loaded, { state: "anchored" }>,
+): Promise<Map<number, PublicSnapshot>> {
+  if (!loaded.history || loaded.history.incomplete) return new Map();
+  const versions = comparableVersions(loaded.history);
+  const range = resolveRange({ from: query.from, to: query.to }, versions.map((v) => v.version));
+  if (!range.ok) return new Map();
+  const picked = versions.filter((v) => v.version === range.from || v.version === range.to);
+  return loadStored(docId, picked, loaded.title ?? "");
+}
+
 function Compare({
   docId,
   query,
@@ -117,6 +147,7 @@ function Compare({
   history,
   title,
   published,
+  stored,
 }: {
   docId: string;
   query: Record<string, string | string[] | undefined>;
@@ -124,6 +155,7 @@ function Compare({
   history: DocumentHistory | null;
   title: string | null;
   published: DiffSide["published"];
+  stored: Map<number, PublicSnapshot>;
 }) {
   if (!history) {
     return <Empty title="History unavailable" body="The version history could not be read from Horizon right now. Try again in a moment." />;
@@ -151,6 +183,7 @@ function Compare({
       txHash: v.txHash,
       state: [...chainStateAt(history.nodeEvents, version).entries()],
       published: published && v.contentHash === doc.contentHash ? published : null,
+      snapshot: stored.get(version) ?? null,
     };
   };
   const from = side(range.from);
@@ -197,7 +230,8 @@ function Compare({
           <ul className="text-muted-foreground list-disc space-y-1 pl-4">
             <li>
               Headings. Only the hash is anchored, so added, dropped, renamed and moved headings come from text whose
-              hash matches, never from Doqtri&apos;s database.
+              hash matches: your copy, the owner&apos;s published note, or Doqtri&apos;s stored copy of that version.
+              A stored copy is used only after it is verified against chain; a mismatch is never used.
             </li>
             <li>Headings that never had a status: the ledger has no record of them.</li>
           </ul>

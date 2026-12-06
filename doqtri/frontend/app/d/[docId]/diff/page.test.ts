@@ -18,6 +18,15 @@ const mocks = vi.hoisted(() => ({
   readError: false,
   history: null as unknown,
   published: null as unknown,
+  stored: new Map() as Map<number, unknown>,
+  storedArgs: [] as unknown[],
+}));
+
+vi.mock("@/lib/snapshots/public", () => ({
+  loadPublicSnapshots: async (...args: unknown[]) => {
+    mocks.storedArgs.push(args);
+    return mocks.stored;
+  },
 }));
 
 vi.mock("@/lib/stellar/contract-client", () => ({
@@ -60,6 +69,8 @@ beforeEach(() => {
   mocks.doc = { version: 3, nodeCount: 2, contentHash: hash(3), updatedAt: 1, owner: SIGNER };
   mocks.history = historyOf(3, [node("h0", "Building", 1, 1), node("h0", "Verified", 3, 2), node("h1", "Built", 3, 3)]);
   mocks.published = null;
+  mocks.stored = new Map();
+  mocks.storedArgs = [];
 });
 
 describe("/d/[docId]/diff", () => {
@@ -120,5 +131,36 @@ describe("/d/[docId]/diff", () => {
     mocks.readError = true;
     expect(await render()).toContain("Ledger unreachable");
     expect(await render({}, "a<b")).toContain("Not a Doqtri document id");
+  });
+
+  it("loads stored copies of exactly the two versions it compares, with their on-chain hashes (DOQ-74)", async () => {
+    await render({ from: "v1", to: "v3" });
+    expect(mocks.storedArgs).toEqual([[DOC, [{ ...version(1) }, { ...version(3) }], ""]]);
+  });
+
+  it("compares headings of past versions from server-checked stored copies (DOQ-74)", async () => {
+    const { headingNodesOf } = await import("@/lib/plan-diff/snapshot");
+    mocks.stored = new Map([
+      [1, { version: 1, kind: "headings", check: "verified", nodes: headingNodesOf("", "# Design"), source: "backfill" }],
+      [2, { version: 2, kind: "headings", check: "verified", nodes: headingNodesOf("", "# Design\n# Build"), source: "anchor" }],
+    ]);
+    const html = await render({ from: "v1", to: "v2" });
+    expect(html).toContain("Headings of v1: from Doqtri&#x27;s stored copy, verified against chain");
+    expect(html).toContain("Headings of v2: from Doqtri&#x27;s stored copy, verified against chain");
+    expect(html).not.toContain('data-testid="diff-by-id"');
+    expect(html).toContain("Build");
+  });
+
+  it("never uses a stored copy that is a mismatch (DOQ-74)", async () => {
+    mocks.stored = new Map([[2, { version: 2, kind: "headings", check: "mismatch", source: "anchor" }]]);
+    const html = await render();
+    expect(html).toContain('data-testid="stored-v2"');
+    expect(html).toContain("Headings of v2: not public");
+  });
+
+  it("asks for no stored copies when it can't compare", async () => {
+    mocks.history = historyOf(1, []);
+    await render();
+    expect(mocks.storedArgs).toEqual([]);
   });
 });
