@@ -1,6 +1,59 @@
+import { Address, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
 import type { DocChainEvent } from "@/lib/stellar/events-indexer";
-import { MAX_VERSIONS_READ, versionsToRead, withTxHashes } from "./signoff-audit";
+import type { EventSource, LedgerEvent } from "@/lib/stellar/history";
+import { MAX_VERSIONS_READ, rpcSignoffEvents, versionsToRead, withTxHashes } from "./signoff-audit";
+
+describe("rpcSignoffEvents (DOQ-75)", () => {
+  const DOC = "6ab2f80f-6d44-4456-89e9-8ca08aecf6ec";
+  const REVIEWER = "GAVCMAE3ZHNFI4U3QJA2A6DD2VYVF7PHGCNNNUV4CW7JV5XMHFJZHQYE";
+  const TX = "7263f2d4c7db7c7b858e62fc9d3da66e776c3db2eaa79a873503d177a71aec7b";
+
+  function attestEvent(docId: string, ledger: number): LedgerEvent {
+    return {
+      id: `${ledger}-1`,
+      ledger,
+      ledgerClosedAt: "2026-12-06T12:10:00Z",
+      txHash: TX,
+      inSuccessfulContractCall: true,
+      topic: [xdr.ScVal.scvSymbol("signoff"), xdr.ScVal.scvSymbol("attest"), nativeToScVal(docId, { type: "string" })],
+      value: xdr.ScVal.scvVec([
+        nativeToScVal(3, { type: "u32" }),
+        new Address(REVIEWER).toScVal(),
+        xdr.ScVal.scvBytes(Buffer.alloc(32, 7)),
+      ]),
+    } as unknown as LedgerEvent;
+  }
+
+  it("reads this note's attest events from the RPC window, filtered on its doc id", async () => {
+    const asked: unknown[] = [];
+    let served = false;
+    const server: EventSource = {
+      getHealth: async () => ({ oldestLedger: 6_000_000, latestLedger: 6_100_000 }),
+      getEvents: async (request) => {
+        asked.push(request);
+        if (served) return { events: [], cursor: "" };
+        served = true;
+        return { events: [attestEvent(DOC, 6_099_000), attestEvent("other-doc", 6_099_001)], cursor: "" };
+      },
+    };
+    const events = await rpcSignoffEvents(DOC, "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD", server);
+    expect(events).toEqual([
+      expect.objectContaining({ tx_hash: TX, action: "attest", doc_id: DOC, decoded: expect.objectContaining({ version: 3, reviewer: REVIEWER }) }),
+    ]);
+    const filter = (asked[0] as { filters: { topics: string[][] }[] }).filters[0];
+    expect(filter.topics[0][2]).toBe(nativeToScVal(DOC, { type: "string" }).toXDR("base64"));
+  });
+
+  it("links an attestation the indexer missed", async () => {
+    const events = await rpcSignoffEvents(DOC, "C", {
+      getHealth: async () => ({ oldestLedger: 1, latestLedger: 100 }),
+      getEvents: async () => ({ events: [attestEvent(DOC, 50)], cursor: "" }),
+    });
+    const linked = withTxHashes([], [{ version: 3, reviewer: REVIEWER, noteHash: "", contentHash: null, ledger: 50, timestamp: 0 }], events);
+    expect(linked.attestations[0].txHash).toBe(TX);
+  });
+});
 
 const owner = "GOWNER";
 const alice = "CALICE";
