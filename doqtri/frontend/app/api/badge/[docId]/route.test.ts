@@ -40,6 +40,7 @@ describe("GET /api/badge/[docId]", () => {
       title: null,
       nodes: { total: 2, verified: 2, built: 0, building: 0, planned: 0 },
       signedOffBy: null,
+      autoVerified: 0,
     };
     const res = await badge(DOC);
     expect(res.status).toBe(200);
