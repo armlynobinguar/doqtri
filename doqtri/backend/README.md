@@ -72,9 +72,9 @@ prompts/      The two AI prompts, mirrored from lib/openai.ts
 20261112200000_mindmap_share_expiry.sql   # applied by 2026-12-03 as `mindmap_share_expiry` (WP-4.7, DOQ-54); its backfill (see the file's end) is not recorded here
 20261203100000_web_auth_nonces.sql        # applied 2026-12-03 as `web_auth_nonces` (WP-4.8, DOQ-65)
 20261203130000_chain_events_indexer.sql    # applied 2026-12-03 as `chain_events_indexer` (WP-4.8, DOQ-63)
-20261206100000_document_snapshots.sql      # NOT yet applied (WP-4.8, DOQ-74): apply before deploying
-20261206110000_signoff_invites.sql         # NOT yet applied (WP-4.8, DOQ-75): apply before deploying
-20261206120000_github_auto_verify.sql      # NOT yet applied (WP-4.8, DOQ-76): apply before deploying
+20261206100000_document_snapshots.sql      # applied 2026-12-07 as `document_snapshots` (WP-4.8, DOQ-74)
+20261206110000_signoff_invites.sql         # applied 2026-12-07 as `signoff_invites` (WP-4.8, DOQ-75)
+20261206120000_github_auto_verify.sql      # applied 2026-12-07 as `github_auto_verify` (WP-4.8, DOQ-76)
 ```
 
 Files marked "NOT recorded" were added without updating this list, so whether they are
