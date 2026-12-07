@@ -17,7 +17,8 @@
     "walkthrough": "playwright test --project=walkthrough",
     "load:paid-writes": "vitest run --config scripts/load-test/vitest.config.mts paid-writes",
     "load:smoke": "vitest run --config scripts/load-test/vitest.config.mts smoke",
-    "registry-gate": "node scripts/registry-gate.mjs"
+    "registry-gate": "node scripts/registry-gate.mjs",
+    "testnet-suite": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/testnet-suite.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

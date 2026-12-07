@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { safeNextPath } from "@/lib/email-auth";
+import { safeNextPath, withNext } from "@/lib/email-auth";
 import { ENDED_PROMO_REWRITE, MINDMAP_PROMO, PROMO_PATH } from "@/lib/promo";
 import { SHARE_NOT_FOUND_REWRITE, SHARE_PATH_PREFIX, shareTokenFromPath } from "@/lib/mindmap-share";
 
@@ -14,6 +14,14 @@ import { SHARE_NOT_FOUND_REWRITE, SHARE_PATH_PREFIX, shareTokenFromPath } from "
  */
 /** Signed-out pages; signed-in users are sent on to the vault instead. */
 const PUBLIC_ROUTES = new Set(["/", "/login", "/signup", "/forgot-password"]);
+
+/**
+ * Vault pages a signed-out visitor is sent to sign in for, then back to.
+ * Admin pages are left out: they stay hidden from anyone but an admin.
+ */
+function isSignInTarget(pathname: string): boolean {
+  return pathname === "/vault" || pathname.startsWith("/vault/");
+}
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -96,9 +104,15 @@ export async function proxy(request: NextRequest) {
   }
 
   // Unauthenticated users may view the landing and the sign-in screens.
-  // Everything else (including /reset-password, which the emailed link reaches
-  // already signed in) goes to the landing.
+  // A vault page (a shared note link, say) goes to sign-in with `?next=`, so
+  // the visitor lands back on it afterwards. Everything else (including
+  // /reset-password, which the emailed link reaches already signed in) goes
+  // to the landing.
   if (!user && !isPublicRoute) {
+    if (isSignInTarget(pathname)) {
+      const next = safeNextPath(pathname + request.nextUrl.search);
+      return NextResponse.redirect(new URL(withNext("/login", next), request.url));
+    }
     const url = request.nextUrl.clone();
     url.pathname = "/";
     return NextResponse.redirect(url);
@@ -125,8 +139,11 @@ export const config = {
   // that the matcher leaves it alone. An expired link is a 404 at /m/<token>
   // through mindmap_share_live() above, like a revoked one. /.well-known/
   // (the SEP-1 stellar.toml, WP-4.8, DOQ-60) is for wallets and crawlers that
-  // never sign in, so the proxy leaves it alone too.
+  // never sign in, so the proxy leaves it alone too. So is the embeddable
+  // proof card at /embed/ (WP-4.8, DOQ-72): it sits in other sites' iframes,
+  // where a session refresh would only mean third-party cookies, and it is
+  // public, so it must never redirect.
   matcher: [
-    "/((?!_next/static|_next/image|api/|\\.well-known/|favicon.ico|opengraph-image|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|api/|\\.well-known/|embed/|favicon.ico|opengraph-image|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

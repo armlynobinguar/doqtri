@@ -7,11 +7,13 @@ import {
   CopyIcon,
   DropletIcon,
   ExternalLinkIcon,
+  GitBranchIcon,
   KeyRoundIcon,
   Loader2Icon,
   LogOutIcon,
   PlugIcon,
   RefreshCwIcon,
+  StampIcon,
   StoreIcon,
   UserRoundIcon,
   UsersIcon,
@@ -33,7 +35,7 @@ import { SignUpNotice } from "@/components/legal/legal-links";
 import { useNavigate } from "@/components/vault/navigation";
 import { useWallet } from "@/components/vault/wallet-provider";
 import { qditIntegrationEnabled } from "@/lib/integrations/qdit-config";
-import { expertContractUrl, IS_MAINNET, MARKET_CONTRACT_ID } from "@/lib/stellar/config";
+import { expertContractUrl, IS_MAINNET, MARKET_CONTRACT_ID, SIGNOFF_CONTRACT_ID } from "@/lib/stellar/config";
 import { PasskeysDialog } from "@/components/vault/passkeys-dialog";
 import { USER_PAYS_FEES } from "@/lib/stellar/smart-wallet-config";
 import { formatXlm as formatStroops } from "@/lib/stellar/wallet-balance";
@@ -48,7 +50,7 @@ function formatXlm(value: number): string {
 }
 
 /** The account pages the menu links to; the current one is ticked. */
-export type AccountPage = "profile" | "members" | "apps";
+export type AccountPage = "profile" | "members" | "github" | "apps";
 
 type Placement = {
   side: "top" | "right" | "bottom" | "left";
@@ -178,6 +180,7 @@ export function AccountMenu({
             Refresh balance
           </DropdownMenuItem>
           <EarningsItem />
+          <ReviewsItem />
           {!IS_MAINNET && (unfunded || low) ? (
             <DropdownMenuItem
               disabled={busy}
@@ -333,6 +336,7 @@ function EmailAccountMenu({
                 </>
               ) : null}
               <EarningsItem />
+              <ReviewsItem />
               <DropdownMenuItem data-testid="open-passkeys" onClick={() => setPasskeysOpen(true)}>
                   <KeyRoundIcon />
                   Passkeys
@@ -384,6 +388,18 @@ function EarningsItem() {
     <DropdownMenuItem data-testid="open-earnings" onClick={() => router.push("/vault/templates?tab=yours")}>
       <StoreIcon />
       Your templates
+    </DropdownMenuItem>
+  );
+}
+
+/** Notes the user was invited to review (DOQ-75), where DoqtriSignoff is configured. */
+function ReviewsItem() {
+  const router = useRouter();
+  if (!SIGNOFF_CONTRACT_ID) return null;
+  return (
+    <DropdownMenuItem data-testid="open-reviews" onClick={() => router.push("/vault/reviews")}>
+      <StampIcon />
+      Reviews
     </DropdownMenuItem>
   );
 }
@@ -469,6 +485,7 @@ function PageItems({ current }: { current?: AccountPage }) {
   const pages: { id: AccountPage; href: string; label: string; Icon: typeof UserRoundIcon; testId: string }[] = [
     { id: "profile", href: "/vault/profile", label: "Profile & settings", Icon: UserRoundIcon, testId: "open-profile" },
     { id: "members", href: "/vault/workspace/members", label: "Workspace members", Icon: UsersIcon, testId: "open-members" },
+    { id: "github", href: "/vault/workspace/github", label: "GitHub auto-verify", Icon: GitBranchIcon, testId: "open-github" },
     ...(qditIntegrationEnabled()
       ? [{ id: "apps" as const, href: "/vault/profile?tab=apps", label: "Connected apps", Icon: PlugIcon, testId: "open-apps" }]
       : []),

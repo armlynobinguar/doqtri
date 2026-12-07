@@ -1,0 +1,31 @@
+# DoqtriSignoff release build (WP-4.8, DOQ-59): Stellar Expert's
+# soroban-build-workflow builds signoff/ on a `signoff-v*` tag, publishes a
+# GitHub release with the WASM and its sha256, attests the build and sends the
+# hash to Stellar Expert's source-validation endpoint.
+#
+# Its build embeds `source_repo` meta and uses its own stellar CLI, so its hash
+# differs from the local build deployed on testnet. See signoff/DEPLOYMENTS.md.
+name: DoqtriSignoff release
+
+on:
+  push:
+    tags:
+      - "signoff-v*"
+
+permissions:
+  id-token: write
+  contents: write
+  attestations: write
+
+jobs:
+  release-signoff:
+    # Pinned to a commit: this job gets write access to releases.
+    uses: stellar-expert/soroban-build-workflow/.github/workflows/release.yml@6b16426dd3a61715ddddf83a2df322a6371fe071
+    with:
+      release_name: ${{ github.ref_name }}
+      release_description: "DoqtriSignoff (signoff/ crate) built from ${{ github.sha }}"
+      # A plain path, not the JSON list the upstream README shows: the workflow appends it to the checkout dir.
+      relative_path: signoff
+      package: doqtri-signoff
+    secrets:
+      release_token: ${{ secrets.GITHUB_TOKEN }}

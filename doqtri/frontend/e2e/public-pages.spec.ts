@@ -65,10 +65,14 @@ test.describe("public pages, signed out", () => {
     await expect(page.getByText("Sign in to submit your mindmaps.")).toHaveCount(0);
   });
 
-  test("the vault redirects a signed-out visitor to the landing", async ({ page }) => {
+  // DOQ-69: to sign in, with the page in ?next= so sign-in returns there.
+  test("the vault sends a signed-out visitor to sign in, then back", async ({ page }) => {
     for (const path of ["/vault", "/vault/graph", "/vault/profile"]) {
       await page.goto(path);
-      await expect(page, `${path} should send a visitor to /`).toHaveURL((url) => url.pathname === "/");
+      const next = path === "/vault" ? null : path;
+      await expect(page, `${path} should send a visitor to /login`).toHaveURL(
+        (url) => url.pathname === "/login" && url.searchParams.get("next") === next,
+      );
     }
   });
 });

@@ -1,0 +1,3478 @@
+{
+  "suite": "doqtri testnet end-to-end suite (WP-4.8, DOQ-68)",
+  "runId": "20261207T063551",
+  "startedAt": "2026-12-07T06:35:51.203Z",
+  "finishedAt": "2026-12-07T06:54:36.792Z",
+  "complete": true,
+  "error": null,
+  "network": {
+    "passphrase": "Test SDF Network ; September 2015",
+    "rpc": "https://soroban-testnet.stellar.org",
+    "horizon": "https://horizon-testnet.stellar.org",
+    "registry": "CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ",
+    "signoff": "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD",
+    "registryWasmBefore": "ac258c879ef2220de79f8429e0cbc0beea5741215b2f64ca7260f50b37dfd82c",
+    "registryWasmAfter": "ac258c879ef2220de79f8429e0cbc0beea5741215b2f64ca7260f50b37dfd82c"
+  },
+  "verifier": {
+    "package": "@usedoqtri/stellar-verify@0.1.0",
+    "resolved": "https://registry.npmjs.org/@usedoqtri/stellar-verify/-/stellar-verify-0.1.0.tgz",
+    "integrity": "sha512-aJWMMD7u3wcqDo+s0NC3mE5AK28PFwcwdpAUTZFjL9LFM3de5IWfEcRRQ7TEcKWWKt9OiteYg0egJCUB1QX5+w=="
+  },
+  "accounts": [
+    {
+      "role": "owner-1",
+      "account": "GD2XIR3VUO4K7M66HYPSQIJ6QZFMA53DL56SET37UOSZFSAH3S42C7QE",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T04:54:39Z",
+      "createdTx": "73863c037172a327c7d19ca05e1df0b217d77a494d858a51565faf4c24f80ec5"
+    },
+    {
+      "role": "owner-2",
+      "account": "GAD5OXDGQK7N5NEU3RM4XH6DFETAJKGORCI2WC5SZIL2X3JZCY56BD5Z",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:01:59Z",
+      "createdTx": "18a6b4ab4c04725e7993181cf063d56f4c179d039d7c531e760ad8311dd99a3a"
+    },
+    {
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:02:04Z",
+      "createdTx": "e8392448832e7abad52255d80173d65649a5bb36d0993b4cd622407f2cc3f3df"
+    },
+    {
+      "role": "reviewer-01",
+      "account": "GBPJVYFWDRL3KPWMSKUWNM7RJJMYQVSLFRSYAMVS7ILX4JQMX545X7DQ",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T04:54:44Z",
+      "createdTx": "5b4c0f8058ec36d8776aa8d72f1c3c71be348cf8c112276d368bdbce32050c9f"
+    },
+    {
+      "role": "reviewer-02",
+      "account": "GCI2KRCWDWCOUGQNZM5DP47RUA23QZN6TSUBLRI2B2DKZX7VF5ANLQ5D",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:02:09Z",
+      "createdTx": "6a9d67b69caa8119ece2ff8f8b6fdf46fa575f5338bf1008afd0d1af7e27a97c"
+    },
+    {
+      "role": "reviewer-03",
+      "account": "GDBT2YRDF6UFZAMTEK364RIJNPH43AQESGYEUWUUK3XQQEWVHLWRHDF5",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:02:14Z",
+      "createdTx": "b0af6783373aff6c9b12d38b5e28c93e4caa2846cffa732064a37b9416118264"
+    },
+    {
+      "role": "reviewer-04",
+      "account": "GDYPRFXEKSBELEYIVG5XGMZ55AR5HESQVIPAI5XPFHDYUABU2FOEZLDV",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:02:19Z",
+      "createdTx": "9a33f309bc5c27c8c28fdc22bcabee9024f73e3ca15ed5ae76fc666ff3353ffd"
+    },
+    {
+      "role": "reviewer-05",
+      "account": "GBJUO32BEVL5RVWGIGZB5C6XWA7INGHIOBQW5STFCP4A36Y5I433Y7RW",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:02:24Z",
+      "createdTx": "bc178d1c408e22fdfb22c3b7c2a6f51298a26f1a68b071619630cf1b9b6a47c5"
+    },
+    {
+      "role": "reviewer-06",
+      "account": "GAE74RK37WU3BMR4WEYXDPU2CZTRNL74H2TEG7HVLT56AOIGDJ7ZICBV",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:02:29Z",
+      "createdTx": "75ff4f27a501b8c7814e3fc89b7113d7e3585e1a7946bbc311b0917b4590a0ca"
+    },
+    {
+      "role": "reviewer-07",
+      "account": "GC7JM4T2RSSLANPPMDMT7F65YYVLYM3K7CCSJMSE2H7VK2QIPBYOBSVF",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:02:34Z",
+      "createdTx": "a044b27878c6b259be5db96555d506835b8e18119710dd17b5c5068ae1afc50e"
+    },
+    {
+      "role": "reviewer-08",
+      "account": "GCXC4B5XZT2ICPYYCW6L7QEHN72IVAQXKRLMDME636BO4C6P7VY4VFEZ",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:02:39Z",
+      "createdTx": "2a15caf1796654aa56e98ca4fa7a34c31cd1abd79133d5718b2ef1d994e25006"
+    },
+    {
+      "role": "reviewer-09",
+      "account": "GBF4DXCG676HOZ63XWFROKJ45RL7L2JN4NWN7DN4Z7P6Z5FTNMNQV7LJ",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:02:44Z",
+      "createdTx": "790e0f65720489ea28dd07829a9296b328d351efef09948227ef8f6d253006b5"
+    },
+    {
+      "role": "reviewer-10",
+      "account": "GDL4EGT72CYWJ52X56DZF55X7BTV6CJZTPQ7XH5WJCZERXK6OLKK4EXR",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:02:49Z",
+      "createdTx": "917207629810b46ee7ff40002977e4c613fccc3a0741f8869b1c95f146284078"
+    },
+    {
+      "role": "reviewer-11",
+      "account": "GBKNEKSW627BTAN2TSD2I2X77B6EUYQIVLQK2LUZLJLRMSYHFI5D7SFL",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:02:54Z",
+      "createdTx": "835737f7196b99a51dd94984a1c4f6c3afbadcf90527f503c48198b2b3bc1b99"
+    },
+    {
+      "role": "reviewer-12",
+      "account": "GB5XRXVXRTIGCSDJIZRE7ZIVA2JNYJIJ4Z5CM5PU7M5UPFDKYEXTDBUF",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:02:59Z",
+      "createdTx": "709d709bbe60ff490c338080479d5d5bd8400c3ef90a6bd9325cc5c07f53e55a"
+    },
+    {
+      "role": "reviewer-13",
+      "account": "GBKKKORZ2GLWBM3VMNUZLBBE4S2WCWX4ZGV2LFT74R5B24X42GBRMSM4",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:03:04Z",
+      "createdTx": "e41ec4f59ecfe7c0b6613988cf8ea42c316917d534c8f65d27c3c84171bdfb85"
+    },
+    {
+      "role": "reviewer-14",
+      "account": "GBBVGVEFEQWC5PKDJQ4A6JKAQ7GKEGEPELENVZRWOK3Y3W4VLDF2IZ77",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:03:09Z",
+      "createdTx": "baaa34e25ff0ae0d15ce83db97220d93ac377ee6abf1cbf01637b690e02b8019"
+    },
+    {
+      "role": "reviewer-15",
+      "account": "GAPJMH5NTAO7U743LLSKAHAJG5XLK5IOOXQZNJHWK3EV6NJ772ZCKB4N",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:03:14Z",
+      "createdTx": "61767e9f5254ee839f6af9190c7868ccb96a51abb2b04d61bd50e917288a9655"
+    },
+    {
+      "role": "reviewer-16",
+      "account": "GADSWTZM4OBEF4TWVU3NY2FTY3VCBT4ZOBZPXWDSZ4S4KA2HQJE7454A",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:03:19Z",
+      "createdTx": "d51a217162aff6192b79ecc27dd0a8aa30a6995e95f4f3795d5d88facb40d659"
+    },
+    {
+      "role": "reviewer-17",
+      "account": "GDALBVK2KSOBDZODZER4OE2S42P2IDI3XWAJ3Z4WXWXXMLOFCETEP7VK",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:03:24Z",
+      "createdTx": "84a9791ccff643ddde8a898413f3726728782d0493acd833f1c854deb5146acf"
+    },
+    {
+      "role": "reviewer-18",
+      "account": "GAIPIJRY5FFY4CPAM7X334V5UGBASXUJGG4F5G3C2P44ITDYYEGBYZ5J",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:03:29Z",
+      "createdTx": "c084c7e752208e6289a78a6a3f47d8758f5d2643f4e117d5f925fa7b4f3bb515"
+    },
+    {
+      "role": "reviewer-19",
+      "account": "GDOMNMOYQKPLHURWNM4Z5GE77QMAFRXSONACHHK5TUM63UQAWEEXDJ4L",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:03:34Z",
+      "createdTx": "e18c60517224b1117253cf3710c2311e46dbcd4c3c5122457581c5d9fca5981e"
+    },
+    {
+      "role": "reviewer-20",
+      "account": "GAO2ZGX32MGBLRBGPDNABVC5L2W7M4OSE454HEXBD5UIGIJPJWUHN3VI",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:03:39Z",
+      "createdTx": "32f3c1974d2e5b9dff46411dd31365b35a692cb9c320552e66f1248195476da8"
+    },
+    {
+      "role": "reviewer-21",
+      "account": "GDO54RRE7NR5PPGPNUMLQ3GJ7P3O5XIACEFHA7SMXL4LCZEMYEROA5KN",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:03:44Z",
+      "createdTx": "7c6b08c89b7e937d71044c36ff81122ee2d0964805a36b8fc9b54a73a8a27516"
+    },
+    {
+      "role": "reviewer-22",
+      "account": "GC7O34Y54DTSB6MKPQYHVXXN5C2ZKDLK62PN3U3FG2WAMNWKFMBCJG3Q",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:03:49Z",
+      "createdTx": "a3c83bb652875125a121e95f8c182296f1abe8f45009d603345f00015fa57515"
+    },
+    {
+      "role": "reviewer-23",
+      "account": "GBH6FGEKXFW2MHFGUTD7E7IRM5MFKL65XRQSAD4TWD5H5Z6FPPTZOXTY",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:03:54Z",
+      "createdTx": "8d9a988b8383fc102a08e90718a28d6fe4fb316fa32437904becfee9c46d8d85"
+    },
+    {
+      "role": "reviewer-24",
+      "account": "GBB3DJRK2T23VQCXL3SG75QMZUNDEVD3THVRYIQ3AW7IWARG747K3F7K",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:03:59Z",
+      "createdTx": "ebc5f86fb3d6bdfe771b5809415add68537d75a9ba7392074f76da665a28a88d"
+    },
+    {
+      "role": "reviewer-25",
+      "account": "GCLTJY57RTDNIFMXOMG44FFDIBCGTS6UIYGO5TUKLDMKS257B4TE3UFA",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:04:04Z",
+      "createdTx": "b84ec0f0f4ca9f442c2017f4ca2759ce0399ed35d59e06722783ee50f5c1a75a"
+    },
+    {
+      "role": "reviewer-26",
+      "account": "GA3YHHZNX5AB4C5GZDQWMYGCHFS6NM2FNFDXY4HVSJXZIVEUD6TONOZQ",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:04:09Z",
+      "createdTx": "da4b163efef9ab25bdf906e8c8314d1130d77c27f3e60e914482b9fe3d6bc2df"
+    },
+    {
+      "role": "reviewer-27",
+      "account": "GCXMM4FJSEVZFL3I4KF5A23YHI73MWJKW3S6T5JLGGFOECD2KXP3SNJ2",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:04:14Z",
+      "createdTx": "61214cb72eb90b6b9ad31d06e38f04aa6df2c521c5b977ad923547d9f43854bf"
+    },
+    {
+      "role": "reviewer-28",
+      "account": "GAJSFCJMO4K272HYVBIWZPBTISMWGQ67CROSSQLNHURKKTAEU4VHY5FT",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:04:19Z",
+      "createdTx": "d0304d66e7776c115e1b361eaed4ff1382ff6bfb6a7366fad711a78ef4617da4"
+    },
+    {
+      "role": "reviewer-29",
+      "account": "GDZTNWID34SVU7VP7JXXXNIFXPEXKKFPNV7PY2HCTVULJUITUQ54KPMR",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:04:24Z",
+      "createdTx": "5fef94531df8199f785f256ebbc65039f6830228f107dd1244b371ab068cac6a"
+    },
+    {
+      "role": "reviewer-30",
+      "account": "GBGZSA7QCVXR6X4TNRTDIB7E4W252G6Z54342HLSZBANSVJQDCIE7XEG",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:04:29Z",
+      "createdTx": "3d28eab13426b2a8b5fbf6a0e3b80fc9d748ed09d0c17eb050638b593f477893"
+    },
+    {
+      "role": "reviewer-31",
+      "account": "GB2NNDGRZWMQORXCYACZXL4TMSAZMUFJCILK5Y62D2RVLSQXEKQSDWXK",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:04:34Z",
+      "createdTx": "763c1740fd249d1242ffc0b2bef1b21eb4c6d1b81d82f6ce7266fe7f530e247c"
+    },
+    {
+      "role": "reviewer-32",
+      "account": "GCQT7E7SINYGBTBVGGFPECEUU7NZBDPQ2VR7QBZV5Y7WUDD7W3RAF4LB",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:04:39Z",
+      "createdTx": "b2f968e285064c634eda317e4cfe59a8f60b39adc302c0b6e6a6c70399996c0d"
+    },
+    {
+      "role": "reviewer-33",
+      "account": "GA7LKUDN3NUTDPCZ4Q7BRW543QNOLPITGF7XMIQHQPKD72FJTUVPMQVP",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:04:49Z",
+      "createdTx": "ace4e3c77e96688fb8c955f65012ac5102a9487eb5834b74b920ac0e6aac3528"
+    },
+    {
+      "role": "reviewer-34",
+      "account": "GCZR3DWSV274OCNH3ZRZ2ZFNAUGDJFPEQ4JD3TH7KXEHAJGJFGLIIU5Q",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:04:54Z",
+      "createdTx": "34cf8dc9a25f79ef00675ea4756afdff92c104f14b859379345ff70b57c777f2"
+    },
+    {
+      "role": "reviewer-35",
+      "account": "GDTZAEV3VY36I7E42CGDLLSMPLR3NENX32N3ZL6WSVIWOVQV7ZVZEM2N",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:04:59Z",
+      "createdTx": "040a5d4dea46237397df47376a5fc6fdd5ad323247042c6b71d4c18db706595e"
+    },
+    {
+      "role": "reviewer-36",
+      "account": "GA4T3SC766RN6MTEFG6EAZEXLVSSTFZUARC7LCI3RU7XJGVD2INNEEQS",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:05:04Z",
+      "createdTx": "a9704c99f4c05b8e6c5a942c5463c5934cdce06754b2c4d6184d1cb4481b1892"
+    },
+    {
+      "role": "reviewer-37",
+      "account": "GBG5OVH227ZEGR23TLIR5DZLVU74P7IDNZNI46UVB4FIX6HLJKPLUNAV",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:05:09Z",
+      "createdTx": "9fd94e50d716fee4f4211b7bc1cace74cab18f8708a945c27167012fa852c10f"
+    },
+    {
+      "role": "reviewer-38",
+      "account": "GDTTWM2MPQHZJ3YUOHH4KHEOAKGBMAL4SLO6ITVYIPXJ5DT7ICJUVWQR",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:05:14Z",
+      "createdTx": "b1f2690f35d396ae7f77fcd678fb1da6f2d1d4489ef6ad393d1a4a8fd1cd3c86"
+    },
+    {
+      "role": "reviewer-39",
+      "account": "GCGTRV4FSA7BLJJSDQTMMKMW3JAZKUVOEH2OCQTUFHZM75TQGYJCVQNC",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:05:19Z",
+      "createdTx": "846085fc8da0f91bf13db91f79de572f31e01ec17e789fd959015c0d9f01bf53"
+    },
+    {
+      "role": "reviewer-40",
+      "account": "GCWM47XO2YEZ2MTGQVJFZVBBHV2QXAXUSQ3RXOFK5DOYQ4HNHNYVAH37",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:05:24Z",
+      "createdTx": "cd5fcf0ce0529cbad47e658bf2f6ae62b64051bf302f290e3747ecdac488d1e1"
+    },
+    {
+      "role": "reviewer-41",
+      "account": "GBRDRXETEHHBAFZHJMOSHILPZOKD34MAPQBKSCLBDSKT4ODW5EFRJME2",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:05:29Z",
+      "createdTx": "9a034d7934caa6ff21cdb105851bfb9ba4004532ecd94767d51af146b625dcbb"
+    },
+    {
+      "role": "reviewer-42",
+      "account": "GCXKAXNOAPRP5VIEZRQXZEC6OWZSMTGT2RT73UPWNBTJMXJ3CFBCFAXK",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:05:34Z",
+      "createdTx": "5f80b6bf4c92a1b905a6ce7067826511c07e179cb379afb33c0dfaa0e30c9659"
+    },
+    {
+      "role": "reviewer-43",
+      "account": "GDFMYRC3SWFDYSZXQTS7RTIZT6T2P2ZZHC24JLO2B5S7K766BPPV7DUK",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:05:39Z",
+      "createdTx": "c64063d43907131b6a0213f21cc2bb85533d70a49a626e238dca52692d05a9b6"
+    },
+    {
+      "role": "reviewer-44",
+      "account": "GASPS6IXNJBG7YHVVQW3ILIIEUHJL34LGCJO4WHPIKXQTCOQUMD2NBC4",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:05:44Z",
+      "createdTx": "002a29db7a4d5235a580bd697356c30f33f3bf5832ab3b9e882913e14efd8f1b"
+    },
+    {
+      "role": "reviewer-45",
+      "account": "GA3MCWCH6FCJNCNR266HLUFEYIC6FEBTHBJRF7ZXKUYVFHQBWLQT5CCZ",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:05:49Z",
+      "createdTx": "98c20e59959f2b85d9648ebbb166feb75a984eb42fe8829f212e05fd443a0e40"
+    },
+    {
+      "role": "reviewer-46",
+      "account": "GB5VU3SEQKVTCCAKHOP66L4HAYQI5VDKTZMLGXLWW23V5CVHJTQDT5RY",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:05:54Z",
+      "createdTx": "85a982e39f6e14eba76b21dad6c23150ffe26c8c8c6c4d39fd160a3a50ceedcf"
+    },
+    {
+      "role": "reviewer-47",
+      "account": "GDNEAU6H5PQS6J4ZNFHTDB4N3K5UMG5WGW37OVUQEIYTEMMJKHBA3BNP",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:05:59Z",
+      "createdTx": "dee669176114f9930a94e2ec55655a186e22162c8f338dd7aeed3dccd13baae6"
+    },
+    {
+      "role": "reviewer-48",
+      "account": "GCKIL6IY5XEUIN74KYIHEDMF6CFDGCIFDE576XKWWWXG3YND3AKM2BDZ",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:06:04Z",
+      "createdTx": "f262001ce94ae06c475846538d13bae176f99451ccfd863ed3ed973c3f06065b"
+    },
+    {
+      "role": "reviewer-49",
+      "account": "GBTNLLSCSLFDF6SDNPAJZY7OZQCUKAMAYRLKQNFB6MH7PGSA37XB4XWY",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:06:09Z",
+      "createdTx": "f4ad5239a11a75a4fb85b194adbd616c1a1cceb969f26cbd3f62bc374b1dcbbd"
+    },
+    {
+      "role": "reviewer-50",
+      "account": "GDBPPZR5FAD3T53VYO57BLPO7GFVY6HE7RYDVL32SOHLX57VHJTQWGTE",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:06:14Z",
+      "createdTx": "2547e93fea49bd3537c07b8c53c6f2a735c02f733e9451e18ed98a80237410fc"
+    },
+    {
+      "role": "reviewer-51",
+      "account": "GD6NOSAAJ2WTL7G2UQK4OJWV6XX2J5SZRJ6FB5ZLB4DDJCRERM4M7GAD",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:06:19Z",
+      "createdTx": "da5db4a9aaca67416624d9228fc8d37d9e4c50e86901b2ef77ccc01aeca05cfc"
+    },
+    {
+      "role": "stranger",
+      "account": "GCC36RXB7WFJ5M3W3DH3MQK6NCFYMN6JC4YV65LFPUWAZIEW7WDD3N3V",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T04:54:49Z",
+      "createdTx": "ff5fada13fcf14d6c3438abce583545f6818383365e43a24159fc585930c82d4"
+    },
+    {
+      "role": "keeper-operator",
+      "account": "GAYSXPZBAV5B4WWHBV2WYAKRMFDWDRUYZFZBLHTAPS6ZVUNRFGICMTE5",
+      "fundedInThisRun": false,
+      "createdBy": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "createdAt": "2026-12-07T05:06:24Z",
+      "createdTx": "d6d33adb93add86a01aef9a57579dca624cc7dd4fd113d46a67826798116f5ef"
+    }
+  ],
+  "signIns": [
+    {
+      "role": "owner-1",
+      "account": "GD2XIR3VUO4K7M66HYPSQIJ6QZFMA53DL56SET37UOSZFSAH3S42C7QE",
+      "endpoint": "https://staging.doqtri.xyz/api/auth/sep10",
+      "serverSigningKey": "GAUIOMWD7MHWOA3F7QP3XAUFZQBTCBF5RJZZNCTPXHRYM2XQJVFXC7QL",
+      "challengeStatus": 200,
+      "tokenStatus": 200,
+      "tokenIssuer": "https://staging.doqtri.xyz/api/auth/sep10",
+      "tokenSubjectIsAccount": true,
+      "sessionStatus": 200,
+      "sessionAddressIsAccount": true
+    },
+    {
+      "role": "reviewer-01",
+      "account": "GBPJVYFWDRL3KPWMSKUWNM7RJJMYQVSLFRSYAMVS7ILX4JQMX545X7DQ",
+      "endpoint": "https://staging.doqtri.xyz/api/auth/sep10",
+      "serverSigningKey": "GAUIOMWD7MHWOA3F7QP3XAUFZQBTCBF5RJZZNCTPXHRYM2XQJVFXC7QL",
+      "challengeStatus": 200,
+      "tokenStatus": 200,
+      "tokenIssuer": "https://staging.doqtri.xyz/api/auth/sep10",
+      "tokenSubjectIsAccount": true,
+      "sessionStatus": 200,
+      "sessionAddressIsAccount": true
+    }
+  ],
+  "documents": [
+    {
+      "docId": "doq68-20261207T063551-a",
+      "owner": "owner-1",
+      "versions": [
+        {
+          "version": 1,
+          "file": "docs/sprint-2/evidence/e2e-20261207T063551/doq68-20261207T063551-a-v1.md",
+          "sha256": "1209c9ecaf6ab728fdf9ddf5fe6d47f979a58e305cf5e098417314e081cd3959",
+          "tx": "6518200752d3db673f0dccc219d10db997970f553e06158e48ed45c8dfba08d4",
+          "ledger": 6120347
+        },
+        {
+          "version": 2,
+          "file": "docs/sprint-2/evidence/e2e-20261207T063551/doq68-20261207T063551-a-v2.md",
+          "sha256": "e34283f4185060c93010ea2806a3129b356928c27ef98363ca4db53aa100117b",
+          "tx": "7b810eea7963414f70240c8d2649880ac5daf764cc524e57cf0926222ebcca5a",
+          "ledger": 6120353
+        },
+        {
+          "version": 3,
+          "file": "docs/sprint-2/evidence/e2e-20261207T063551/doq68-20261207T063551-a-v3.md",
+          "sha256": "370bb7aee538f0c797ccb55c873b276df06bd69d2bd6cc15a2f3f1417937e9e4",
+          "tx": "ce0ff8234e7f9d0ab56c9693dd2bf3c37ca64e0441972eb4c2a98f0f8b1e7461",
+          "ledger": 6120354
+        }
+      ]
+    },
+    {
+      "docId": "doq68-20261207T063551-b",
+      "owner": "owner-1",
+      "versions": [
+        {
+          "version": 1,
+          "file": "docs/sprint-2/evidence/e2e-20261207T063551/doq68-20261207T063551-b-v1.md",
+          "sha256": "4d2322203d0f1ab3cb848f171d68d7f27880fc1672e166be97579c39fea6e0e4",
+          "tx": "668630e7030a9684559c28272b7ea58c93bcc9e2ece7f8488b2a3e2086e47c80",
+          "ledger": 6120348
+        },
+        {
+          "version": 2,
+          "file": "docs/sprint-2/evidence/e2e-20261207T063551/doq68-20261207T063551-b-v2.md",
+          "sha256": "1bd7b78e03e9b917b5157284afc8b86142a946805a82e875ca7eaf9581dc1941",
+          "tx": "ef5ba1eca417dfad14e4b60dc3109618283814d7e76ed7f43835d35e2ae8633b",
+          "ledger": 6120355
+        }
+      ]
+    },
+    {
+      "docId": "doq68-20261207T063551-c",
+      "owner": "owner-2",
+      "versions": [
+        {
+          "version": 1,
+          "file": "docs/sprint-2/evidence/e2e-20261207T063551/doq68-20261207T063551-c-v1.md",
+          "sha256": "46282b5267d2d003e0e1e26a22491365b76e2854a000ac7eee4795a8edb0bf93",
+          "tx": "29c87420b59f7c27c1c86f5c790ec6086ff47f3f7ec0c4e097185fe389b74860",
+          "ledger": 6120349
+        }
+      ]
+    },
+    {
+      "docId": "doq68-20261207T063551-d",
+      "owner": "owner-2",
+      "versions": [
+        {
+          "version": 1,
+          "file": "docs/sprint-2/evidence/e2e-20261207T063551/doq68-20261207T063551-d-v1.md",
+          "sha256": "e7c4466ca609aaeda5ad36ceefeeb364662389558065491e1d561572bdda3444",
+          "tx": "20daf7a89537925de11eed980db55a5191aeb8a634795258adb45025aa8ceebe",
+          "ledger": 6120350
+        },
+        {
+          "version": 2,
+          "file": "docs/sprint-2/evidence/e2e-20261207T063551/doq68-20261207T063551-d-v2.md",
+          "sha256": "1585255aaeec734baedc7a25938b931348478611272b42325154b65b9c6a8a2d",
+          "tx": "ab9e492cf0f19cd635f45e94424db3ccd26ac40acb2ed8c64c2f464ae165afdd",
+          "ledger": 6120356
+        }
+      ]
+    },
+    {
+      "docId": "doq68-20261207T063551-e",
+      "owner": "owner-3",
+      "versions": [
+        {
+          "version": 1,
+          "file": "docs/sprint-2/evidence/e2e-20261207T063551/doq68-20261207T063551-e-v1.md",
+          "sha256": "4b56a836f9f04c4a6b78a109bcb02136d9353ddd6e683358524a5fbe988a07c8",
+          "tx": "ed4d91a7d17a454bf95461cec07dc1e7c9c22be327c5191cb544c893250dc8b3",
+          "ledger": 6120351
+        }
+      ]
+    },
+    {
+      "docId": "doq68-20261207T063551-cap",
+      "owner": "owner-3",
+      "versions": [
+        {
+          "version": 1,
+          "file": "docs/sprint-2/evidence/e2e-20261207T063551/doq68-20261207T063551-cap-v1.md",
+          "sha256": "019d234d0138a4d1d5caeadb594af2636614ebb9a408633e1aebe7a27d3ccf47",
+          "tx": "f04ea63ed779fa5a295a5285ef8f66c21063081107874bacb03416e3e2b9fcc5",
+          "ledger": 6120352
+        }
+      ]
+    }
+  ],
+  "refusals": [
+    {
+      "name": "a non-owner assigns a reviewer",
+      "call": "add_reviewer(doq68-20261207T063551-a, stranger)",
+      "role": "stranger",
+      "account": "GCC36RXB7WFJ5M3W3DH3MQK6NCFYMN6JC4YV65LFPUWAZIEW7WDD3N3V",
+      "expectedError": "Error(Auth, InvalidAction)",
+      "errorName": "(the required signer did not authorize the call)",
+      "simulationError": "Error(Auth, InvalidAction)",
+      "hash": "950794badc94c8599c4ac8a402e8b85234e302108c46a981f6353033244fae04",
+      "onChainStatus": "FAILED",
+      "onChainError": "Error(Auth, InvalidAction)"
+    },
+    {
+      "name": "a non-owner removes a reviewer",
+      "call": "remove_reviewer(doq68-20261207T063551-a, reviewer-02)",
+      "role": "stranger",
+      "account": "GCC36RXB7WFJ5M3W3DH3MQK6NCFYMN6JC4YV65LFPUWAZIEW7WDD3N3V",
+      "expectedError": "Error(Auth, InvalidAction)",
+      "errorName": "(the required signer did not authorize the call)",
+      "simulationError": "Error(Auth, InvalidAction)",
+      "hash": "f367ea518f1c6e7357ac147b7e1f4fb1710117379fa2db3ed873e15567bfdd0d",
+      "onChainStatus": "FAILED",
+      "onChainError": "Error(Auth, InvalidAction)"
+    },
+    {
+      "name": "someone else attests in a listed reviewer's name",
+      "call": "attest(doq68-20261207T063551-a, 2, reviewer-02)",
+      "role": "stranger",
+      "account": "GCC36RXB7WFJ5M3W3DH3MQK6NCFYMN6JC4YV65LFPUWAZIEW7WDD3N3V",
+      "expectedError": "Error(Auth, InvalidAction)",
+      "errorName": "(the required signer did not authorize the call)",
+      "simulationError": "Error(Auth, InvalidAction)",
+      "hash": "82dd1f076f96d4cfe45b188a51ad93f6d3d27502bf278e1f6038e5451c7d43da",
+      "onChainStatus": "FAILED",
+      "onChainError": "Error(Auth, InvalidAction)"
+    },
+    {
+      "name": "a non-reviewer attests",
+      "call": "attest(doq68-20261207T063551-a, 3, stranger)",
+      "role": "stranger",
+      "account": "GCC36RXB7WFJ5M3W3DH3MQK6NCFYMN6JC4YV65LFPUWAZIEW7WDD3N3V",
+      "expectedError": "Error(Contract, #2)",
+      "errorName": "NotReviewer",
+      "simulationError": "Error(Contract, #2)",
+      "hash": "363aae0bdc406cd4a88bf3fca0764216c73089a2489a1da4253a093d0d902150",
+      "onChainStatus": "FAILED",
+      "onChainError": "Error(Contract, #2)"
+    },
+    {
+      "name": "a removed reviewer attests",
+      "call": "attest(doq68-20261207T063551-c, 1, reviewer-05)",
+      "role": "reviewer-05",
+      "account": "GBJUO32BEVL5RVWGIGZB5C6XWA7INGHIOBQW5STFCP4A36Y5I433Y7RW",
+      "expectedError": "Error(Contract, #2)",
+      "errorName": "NotReviewer",
+      "simulationError": "Error(Contract, #2)",
+      "hash": "dd53613b3238b7f16765c96f183b7d2e55744968e532b62d43f12a59dc8b9de5",
+      "onChainStatus": "FAILED",
+      "onChainError": "Error(Contract, #2)"
+    },
+    {
+      "name": "a duplicate attestation",
+      "call": "attest(doq68-20261207T063551-a, 3, reviewer-01)",
+      "role": "reviewer-01",
+      "account": "GBPJVYFWDRL3KPWMSKUWNM7RJJMYQVSLFRSYAMVS7ILX4JQMX545X7DQ",
+      "expectedError": "Error(Contract, #6)",
+      "errorName": "AlreadyAttested",
+      "simulationError": "Error(Contract, #6)",
+      "hash": "47186e9d8f2de2c6b5c5d665b568b5ebc138ec6551d5c7674ebcaa3a0e3a4971",
+      "onChainStatus": "FAILED",
+      "onChainError": "Error(Contract, #6)"
+    },
+    {
+      "name": "an attestation of a version that does not exist",
+      "call": "attest(doq68-20261207T063551-a, 99, reviewer-01)",
+      "role": "reviewer-01",
+      "account": "GBPJVYFWDRL3KPWMSKUWNM7RJJMYQVSLFRSYAMVS7ILX4JQMX545X7DQ",
+      "expectedError": "Error(Contract, #5)",
+      "errorName": "InvalidVersion",
+      "simulationError": "Error(Contract, #5)",
+      "hash": "027da7c78de2dede909812f22a5b94b7152a81198f4d41612c45c07e3a234561",
+      "onChainStatus": "FAILED",
+      "onChainError": "Error(Contract, #5)"
+    },
+    {
+      "name": "an attestation of version 0",
+      "call": "attest(doq68-20261207T063551-a, 0, reviewer-01)",
+      "role": "reviewer-01",
+      "account": "GBPJVYFWDRL3KPWMSKUWNM7RJJMYQVSLFRSYAMVS7ILX4JQMX545X7DQ",
+      "expectedError": "Error(Contract, #5)",
+      "errorName": "InvalidVersion",
+      "simulationError": "Error(Contract, #5)",
+      "hash": "9f16a31de44465260275f18e4f75eb77b11d3aa5709d933882d31381a03aec8f",
+      "onChainStatus": "FAILED",
+      "onChainError": "Error(Contract, #5)"
+    },
+    {
+      "name": "a reviewer for a document that was never anchored",
+      "call": "add_reviewer(doq68-20261207T063551-never-anchored, reviewer-01)",
+      "role": "owner-1",
+      "account": "GD2XIR3VUO4K7M66HYPSQIJ6QZFMA53DL56SET37UOSZFSAH3S42C7QE",
+      "expectedError": "Error(Contract, #1)",
+      "errorName": "DocumentNotFound",
+      "simulationError": "Error(Contract, #1)",
+      "hash": "234fdda8a921e259a457dcd586ad7e62d45d3bc35bb7c6d86e6d024896501972",
+      "onChainStatus": "FAILED",
+      "onChainError": "Error(Contract, #1)"
+    },
+    {
+      "name": "a reviewer who is already listed",
+      "call": "add_reviewer(doq68-20261207T063551-a, reviewer-01)",
+      "role": "owner-1",
+      "account": "GD2XIR3VUO4K7M66HYPSQIJ6QZFMA53DL56SET37UOSZFSAH3S42C7QE",
+      "expectedError": "Error(Contract, #3)",
+      "errorName": "ReviewerExists",
+      "simulationError": "Error(Contract, #3)",
+      "hash": "450a66ff32ae44f11b561504bf6fefc3ecff0e32b87da245df52fb9dd71a7b5b",
+      "onChainStatus": "FAILED",
+      "onChainError": "Error(Contract, #3)"
+    },
+    {
+      "name": "the removal of someone who is not a reviewer",
+      "call": "remove_reviewer(doq68-20261207T063551-a, stranger)",
+      "role": "owner-1",
+      "account": "GD2XIR3VUO4K7M66HYPSQIJ6QZFMA53DL56SET37UOSZFSAH3S42C7QE",
+      "expectedError": "Error(Contract, #2)",
+      "errorName": "NotReviewer",
+      "simulationError": "Error(Contract, #2)",
+      "hash": "6d1fd9576d311746c4b31ea656e04650bd295d83b42268309ddd64ced534b133",
+      "onChainStatus": "FAILED",
+      "onChainError": "Error(Contract, #2)"
+    },
+    {
+      "name": "a reviewer above the cap of 20",
+      "call": "add_reviewer(doq68-20261207T063551-cap, reviewer-21)",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "expectedError": "Error(Contract, #4)",
+      "errorName": "TooManyReviewers",
+      "simulationError": "Error(Contract, #4)",
+      "hash": "6350cdf5479f67ed90867228232c46bc99037de2ffa87c8e93b8a0e57d751352",
+      "onChainStatus": "FAILED",
+      "onChainError": "Error(Contract, #4)"
+    },
+    {
+      "name": "an attestation above the cap of 50 per version",
+      "call": "attest(doq68-20261207T063551-cap, 1, reviewer-51)",
+      "role": "reviewer-51",
+      "account": "GD6NOSAAJ2WTL7G2UQK4OJWV6XX2J5SZRJ6FB5ZLB4DDJCRERM4M7GAD",
+      "expectedError": "Error(Contract, #7)",
+      "errorName": "TooManyAttestations",
+      "simulationError": "Error(Contract, #7)",
+      "hash": "d84be26c4f896113e4eee8135f11b1fc5173e6f8b246323f6ad33e31bd0c23b6",
+      "onChainStatus": "FAILED",
+      "onChainError": "Error(Contract, #7)"
+    }
+  ],
+  "keeper": [
+    {
+      "step": "inspect",
+      "note": "Read-only. This run's entries have the contracts' own 90 days; the instance and code entries have more.",
+      "command": "node keeper/bin/doqtri-keeper.mjs inspect --contract \"CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ:registry\" --contract \"CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD:generic\" --no-expert --no-events --keys docs/sprint-2/evidence/e2e-20261207T063551/keeper-keys.txt --threshold-days 100 --extend-to-days 120 --rpc \"https://soroban-testnet.stellar.org\" --network-passphrase \"Test SDF Network ; September 2015\" --json docs/sprint-2/evidence/e2e-20261207T063551/keeper-inspect.json",
+      "exitCode": 0,
+      "report": "docs/sprint-2/evidence/e2e-20261207T063551/keeper-inspect.json",
+      "latestLedger": 6120544,
+      "counts": {
+        "inspected": 26,
+        "live": 4,
+        "expiring": 22
+      },
+      "transactions": []
+    },
+    {
+      "step": "extend",
+      "note": "The threshold is forced to 100 days so that this run's entries are selected; with the default 30 days nothing would be.",
+      "command": "node keeper/bin/doqtri-keeper.mjs extend --contract \"CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ:registry\" --contract \"CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD:generic\" --no-expert --no-events --keys docs/sprint-2/evidence/e2e-20261207T063551/keeper-keys.txt --threshold-days 100 --extend-to-days 120 --rpc \"https://soroban-testnet.stellar.org\" --network-passphrase \"Test SDF Network ; September 2015\" --json docs/sprint-2/evidence/e2e-20261207T063551/keeper-extend.json",
+      "exitCode": 0,
+      "report": "docs/sprint-2/evidence/e2e-20261207T063551/keeper-extend.json",
+      "latestLedger": 6120544,
+      "counts": {
+        "inspected": 26,
+        "live": 4,
+        "expiring": 22,
+        "extended": 22,
+        "planned": 22,
+        "skipped": 4,
+        "unrestorable": 0,
+        "failed": 0,
+        "unconfirmed": 0
+      },
+      "transactions": [
+        "b90035e98a3858d2a12c1ace80b0132d0e2a491e023c89027690ad6928bc86d4",
+        "62c37a041eed2479b19e2b4d55ca3975f5e56af19a321c155483b43311617067"
+      ]
+    },
+    {
+      "step": "extend repeat",
+      "note": "The same command again: everything is now above the threshold, so nothing is selected and nothing is sent.",
+      "command": "node keeper/bin/doqtri-keeper.mjs extend --contract \"CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ:registry\" --contract \"CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD:generic\" --no-expert --no-events --keys docs/sprint-2/evidence/e2e-20261207T063551/keeper-keys.txt --threshold-days 100 --extend-to-days 120 --rpc \"https://soroban-testnet.stellar.org\" --network-passphrase \"Test SDF Network ; September 2015\" --json docs/sprint-2/evidence/e2e-20261207T063551/keeper-extend-repeat.json",
+      "exitCode": 0,
+      "report": "docs/sprint-2/evidence/e2e-20261207T063551/keeper-extend-repeat.json",
+      "latestLedger": 6120547,
+      "counts": {
+        "inspected": 26,
+        "live": 26,
+        "extended": 0,
+        "planned": 0,
+        "skipped": 26,
+        "unrestorable": 0,
+        "failed": 0,
+        "unconfirmed": 0
+      },
+      "transactions": []
+    }
+  ],
+  "verifications": [
+    {
+      "what": "file: the current version of document a",
+      "command": "npx @usedoqtri/stellar-verify@0.1.0 file docs/sprint-2/evidence/e2e-20261207T063551/doq68-20261207T063551-a-v3.md doq68-20261207T063551-a",
+      "expected": "match",
+      "result": "match",
+      "exitCode": 0,
+      "reasons": [
+        "anchored at v3 with SHA-256 370bb7aee538f0c797ccb55c873b276df06bd69d2bd6cc15a2f3f1417937e9e4"
+      ]
+    },
+    {
+      "what": "file: the current version of document b",
+      "command": "npx @usedoqtri/stellar-verify@0.1.0 file docs/sprint-2/evidence/e2e-20261207T063551/doq68-20261207T063551-b-v2.md doq68-20261207T063551-b",
+      "expected": "match",
+      "result": "match",
+      "exitCode": 0,
+      "reasons": [
+        "anchored at v2 with SHA-256 1bd7b78e03e9b917b5157284afc8b86142a946805a82e875ca7eaf9581dc1941"
+      ]
+    },
+    {
+      "what": "file: a document anchored once",
+      "command": "npx @usedoqtri/stellar-verify@0.1.0 file docs/sprint-2/evidence/e2e-20261207T063551/doq68-20261207T063551-c-v1.md doq68-20261207T063551-c",
+      "expected": "match",
+      "result": "match",
+      "exitCode": 0,
+      "reasons": [
+        "anchored at v1 with SHA-256 46282b5267d2d003e0e1e26a22491365b76e2854a000ac7eee4795a8edb0bf93"
+      ]
+    },
+    {
+      "what": "file: an older version of document a",
+      "command": "npx @usedoqtri/stellar-verify@0.1.0 file docs/sprint-2/evidence/e2e-20261207T063551/doq68-20261207T063551-a-v1.md doq68-20261207T063551-a",
+      "expected": "mismatch",
+      "result": "mismatch",
+      "exitCode": 1,
+      "reasons": [
+        "SHA-256 1209c9ecaf6ab728fdf9ddf5fe6d47f979a58e305cf5e098417314e081cd3959 differs from the anchored hash of the current version v3, 370bb7aee538f0c797ccb55c873b276df06bd69d2bd6cc15a2f3f1417937e9e4. The registry keeps only the latest hash; an older version is checked with its bundle (doqtri-verify bundle)."
+      ]
+    },
+    {
+      "what": "file: a tampered copy of document a",
+      "command": "npx @usedoqtri/stellar-verify@0.1.0 file docs/sprint-2/evidence/e2e-20261207T063551/doq68-20261207T063551-a-v3.tampered.md doq68-20261207T063551-a",
+      "expected": "mismatch",
+      "result": "mismatch",
+      "exitCode": 1,
+      "reasons": [
+        "SHA-256 4db7e6b99f16e15e032ecf067b026f2ec582196175805526f9f92ef032f59214 differs from the anchored hash of the current version v3, 370bb7aee538f0c797ccb55c873b276df06bd69d2bd6cc15a2f3f1417937e9e4. The registry keeps only the latest hash; an older version is checked with its bundle (doqtri-verify bundle)."
+      ]
+    },
+    {
+      "what": "document: anchored",
+      "command": "npx @usedoqtri/stellar-verify@0.1.0 document doq68-20261207T063551-e",
+      "expected": "match",
+      "result": "match",
+      "exitCode": 0,
+      "reasons": [
+        "anchored at v1 with SHA-256 4b56a836f9f04c4a6b78a109bcb02136d9353ddd6e683358524a5fbe988a07c8"
+      ]
+    },
+    {
+      "what": "document: at this hash and version",
+      "command": "npx @usedoqtri/stellar-verify@0.1.0 document doq68-20261207T063551-d --hash 1585255aaeec734baedc7a25938b931348478611272b42325154b65b9c6a8a2d --version 2",
+      "expected": "match",
+      "result": "match",
+      "exitCode": 0,
+      "reasons": [
+        "anchored at v2 with SHA-256 1585255aaeec734baedc7a25938b931348478611272b42325154b65b9c6a8a2d"
+      ]
+    },
+    {
+      "what": "document: at a version it never reached",
+      "command": "npx @usedoqtri/stellar-verify@0.1.0 document doq68-20261207T063551-d --version 9",
+      "expected": "mismatch",
+      "result": "mismatch",
+      "exitCode": 1,
+      "reasons": [
+        "the current version on chain is v2, expected v9"
+      ]
+    },
+    {
+      "what": "document: never anchored",
+      "command": "npx @usedoqtri/stellar-verify@0.1.0 document doq68-20261207T063551-never-anchored",
+      "expected": "mismatch",
+      "result": "mismatch",
+      "exitCode": 1,
+      "reasons": [
+        "doq68-20261207T063551-never-anchored is not anchored on registry CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ"
+      ]
+    },
+    {
+      "what": "bundle: the current version, with its file",
+      "command": "npx @usedoqtri/stellar-verify@0.1.0 bundle docs/sprint-2/evidence/e2e-20261207T063551/doq68-20261207T063551-a-v3.doqtri-bundle.json --file docs/sprint-2/evidence/e2e-20261207T063551/doq68-20261207T063551-a-v3.md",
+      "expected": "match",
+      "result": "match",
+      "exitCode": 0,
+      "reasons": [
+        "v3 is the current version on chain, with SHA-256 370bb7aee538f0c797ccb55c873b276df06bd69d2bd6cc15a2f3f1417937e9e4",
+        "transaction ce0ff8234e7f9d0ab56c9693dd2bf3c37ca64e0441972eb4c2a98f0f8b1e7461 (update_document, ledger 6120354) anchored SHA-256 370bb7aee538f0c797ccb55c873b276df06bd69d2bd6cc15a2f3f1417937e9e4 as v3"
+      ]
+    },
+    {
+      "what": "bundle: an older version, by its transaction",
+      "command": "npx @usedoqtri/stellar-verify@0.1.0 bundle docs/sprint-2/evidence/e2e-20261207T063551/doq68-20261207T063551-a-v1.doqtri-bundle.json --file docs/sprint-2/evidence/e2e-20261207T063551/doq68-20261207T063551-a-v1.md",
+      "expected": "match",
+      "result": "match",
+      "exitCode": 0,
+      "reasons": [
+        "transaction 6518200752d3db673f0dccc219d10db997970f553e06158e48ed45c8dfba08d4 (register_document, ledger 6120347) anchored SHA-256 1209c9ecaf6ab728fdf9ddf5fe6d47f979a58e305cf5e098417314e081cd3959 as v1",
+        "the document has since moved on to v3"
+      ]
+    },
+    {
+      "what": "bundle: a tampered hash, with the tampered file",
+      "command": "npx @usedoqtri/stellar-verify@0.1.0 bundle docs/sprint-2/evidence/e2e-20261207T063551/doq68-20261207T063551-a-v3.tampered.doqtri-bundle.json --file docs/sprint-2/evidence/e2e-20261207T063551/doq68-20261207T063551-a-v3.tampered.md",
+      "expected": "mismatch",
+      "result": "mismatch",
+      "exitCode": 1,
+      "reasons": [
+        "v3's anchored SHA-256 is 370bb7aee538f0c797ccb55c873b276df06bd69d2bd6cc15a2f3f1417937e9e4, not the bundle's 4db7e6b99f16e15e032ecf067b026f2ec582196175805526f9f92ef032f59214",
+        "transaction ce0ff8234e7f9d0ab56c9693dd2bf3c37ca64e0441972eb4c2a98f0f8b1e7461 anchored SHA-256 370bb7aee538f0c797ccb55c873b276df06bd69d2bd6cc15a2f3f1417937e9e4, not 4db7e6b99f16e15e032ecf067b026f2ec582196175805526f9f92ef032f59214"
+      ]
+    },
+    {
+      "what": "attestation: the current version",
+      "command": "npx @usedoqtri/stellar-verify@0.1.0 attestation doq68-20261207T063551-a 3 GCI2KRCWDWCOUGQNZM5DP47RUA23QZN6TSUBLRI2B2DKZX7VF5ANLQ5D",
+      "expected": "match",
+      "result": "match",
+      "exitCode": 0,
+      "reasons": [
+        "GCI2KRCWDWCOUGQNZM5DP47RUA23QZN6TSUBLRI2B2DKZX7VF5ANLQ5D attested v3 of doq68-20261207T063551-a in ledger 6120366"
+      ]
+    },
+    {
+      "what": "attestation: an older version",
+      "command": "npx @usedoqtri/stellar-verify@0.1.0 attestation doq68-20261207T063551-a 1 GBPJVYFWDRL3KPWMSKUWNM7RJJMYQVSLFRSYAMVS7ILX4JQMX545X7DQ",
+      "expected": "match",
+      "result": "match",
+      "exitCode": 0,
+      "reasons": [
+        "GBPJVYFWDRL3KPWMSKUWNM7RJJMYQVSLFRSYAMVS7ILX4JQMX545X7DQ attested v1 of doq68-20261207T063551-a in ledger 6120360"
+      ]
+    },
+    {
+      "what": "attestation: by a reviewer removed afterwards",
+      "command": "npx @usedoqtri/stellar-verify@0.1.0 attestation doq68-20261207T063551-c 1 GDYPRFXEKSBELEYIVG5XGMZ55AR5HESQVIPAI5XPFHDYUABU2FOEZLDV",
+      "expected": "match",
+      "result": "match",
+      "exitCode": 0,
+      "reasons": [
+        "GDYPRFXEKSBELEYIVG5XGMZ55AR5HESQVIPAI5XPFHDYUABU2FOEZLDV attested v1 of doq68-20261207T063551-c in ledger 6120378"
+      ]
+    },
+    {
+      "what": "attestation: the last of 50 on one version",
+      "command": "npx @usedoqtri/stellar-verify@0.1.0 attestation doq68-20261207T063551-cap 1 GDBPPZR5FAD3T53VYO57BLPO7GFVY6HE7RYDVL32SOHLX57VHJTQWGTE",
+      "expected": "match",
+      "result": "match",
+      "exitCode": 0,
+      "reasons": [
+        "GDBPPZR5FAD3T53VYO57BLPO7GFVY6HE7RYDVL32SOHLX57VHJTQWGTE attested v1 of doq68-20261207T063551-cap in ledger 6120542"
+      ]
+    },
+    {
+      "what": "attestation: a stranger who never signed",
+      "command": "npx @usedoqtri/stellar-verify@0.1.0 attestation doq68-20261207T063551-a 3 GCC36RXB7WFJ5M3W3DH3MQK6NCFYMN6JC4YV65LFPUWAZIEW7WDD3N3V",
+      "expected": "mismatch",
+      "result": "mismatch",
+      "exitCode": 1,
+      "reasons": [
+        "no attestation: GCC36RXB7WFJ5M3W3DH3MQK6NCFYMN6JC4YV65LFPUWAZIEW7WDD3N3V has not attested v3 of doq68-20261207T063551-a, and is not on its reviewer list"
+      ]
+    },
+    {
+      "what": "attestation: a removed reviewer who never signed",
+      "command": "npx @usedoqtri/stellar-verify@0.1.0 attestation doq68-20261207T063551-c 1 GBJUO32BEVL5RVWGIGZB5C6XWA7INGHIOBQW5STFCP4A36Y5I433Y7RW",
+      "expected": "mismatch",
+      "result": "mismatch",
+      "exitCode": 1,
+      "reasons": [
+        "no attestation: GBJUO32BEVL5RVWGIGZB5C6XWA7INGHIOBQW5STFCP4A36Y5I433Y7RW has not attested v1 of doq68-20261207T063551-c, and is not on its reviewer list"
+      ]
+    },
+    {
+      "what": "attestation: the reviewer refused above the cap",
+      "command": "npx @usedoqtri/stellar-verify@0.1.0 attestation doq68-20261207T063551-cap 1 GD6NOSAAJ2WTL7G2UQK4OJWV6XX2J5SZRJ6FB5ZLB4DDJCRERM4M7GAD",
+      "expected": "mismatch",
+      "result": "mismatch",
+      "exitCode": 1,
+      "reasons": [
+        "no attestation: GD6NOSAAJ2WTL7G2UQK4OJWV6XX2J5SZRJ6FB5ZLB4DDJCRERM4M7GAD is a reviewer of doq68-20261207T063551-cap but has not attested v1"
+      ]
+    }
+  ],
+  "transactions": [
+    {
+      "kind": "register_document",
+      "detail": "doq68-20261207T063551-a v1",
+      "role": "owner-1",
+      "account": "GD2XIR3VUO4K7M66HYPSQIJ6QZFMA53DL56SET37UOSZFSAH3S42C7QE",
+      "hash": "6518200752d3db673f0dccc219d10db997970f553e06158e48ed45c8dfba08d4",
+      "expected": "success",
+      "ledger": 6120347,
+      "time": "2026-12-07T06:36:24Z",
+      "successful": true,
+      "feeCharged": 878837
+    },
+    {
+      "kind": "register_document",
+      "detail": "doq68-20261207T063551-b v1",
+      "role": "owner-1",
+      "account": "GD2XIR3VUO4K7M66HYPSQIJ6QZFMA53DL56SET37UOSZFSAH3S42C7QE",
+      "hash": "668630e7030a9684559c28272b7ea58c93bcc9e2ece7f8488b2a3e2086e47c80",
+      "expected": "success",
+      "ledger": 6120348,
+      "time": "2026-12-07T06:36:29Z",
+      "successful": true,
+      "feeCharged": 878837
+    },
+    {
+      "kind": "register_document",
+      "detail": "doq68-20261207T063551-c v1",
+      "role": "owner-2",
+      "account": "GAD5OXDGQK7N5NEU3RM4XH6DFETAJKGORCI2WC5SZIL2X3JZCY56BD5Z",
+      "hash": "29c87420b59f7c27c1c86f5c790ec6086ff47f3f7ec0c4e097185fe389b74860",
+      "expected": "success",
+      "ledger": 6120349,
+      "time": "2026-12-07T06:36:34Z",
+      "successful": true,
+      "feeCharged": 878837
+    },
+    {
+      "kind": "register_document",
+      "detail": "doq68-20261207T063551-d v1",
+      "role": "owner-2",
+      "account": "GAD5OXDGQK7N5NEU3RM4XH6DFETAJKGORCI2WC5SZIL2X3JZCY56BD5Z",
+      "hash": "20daf7a89537925de11eed980db55a5191aeb8a634795258adb45025aa8ceebe",
+      "expected": "success",
+      "ledger": 6120350,
+      "time": "2026-12-07T06:36:39Z",
+      "successful": true,
+      "feeCharged": 878837
+    },
+    {
+      "kind": "register_document",
+      "detail": "doq68-20261207T063551-e v1",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "ed4d91a7d17a454bf95461cec07dc1e7c9c22be327c5191cb544c893250dc8b3",
+      "expected": "success",
+      "ledger": 6120351,
+      "time": "2026-12-07T06:36:44Z",
+      "successful": true,
+      "feeCharged": 878837
+    },
+    {
+      "kind": "register_document",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "f04ea63ed779fa5a295a5285ef8f66c21063081107874bacb03416e3e2b9fcc5",
+      "expected": "success",
+      "ledger": 6120352,
+      "time": "2026-12-07T06:36:49Z",
+      "successful": true,
+      "feeCharged": 889525
+    },
+    {
+      "kind": "update_document",
+      "detail": "doq68-20261207T063551-a v2",
+      "role": "owner-1",
+      "account": "GD2XIR3VUO4K7M66HYPSQIJ6QZFMA53DL56SET37UOSZFSAH3S42C7QE",
+      "hash": "7b810eea7963414f70240c8d2649880ac5daf764cc524e57cf0926222ebcca5a",
+      "expected": "success",
+      "ledger": 6120353,
+      "time": "2026-12-07T06:36:54Z",
+      "successful": true,
+      "feeCharged": 4319
+    },
+    {
+      "kind": "update_document",
+      "detail": "doq68-20261207T063551-a v3",
+      "role": "owner-1",
+      "account": "GD2XIR3VUO4K7M66HYPSQIJ6QZFMA53DL56SET37UOSZFSAH3S42C7QE",
+      "hash": "ce0ff8234e7f9d0ab56c9693dd2bf3c37ca64e0441972eb4c2a98f0f8b1e7461",
+      "expected": "success",
+      "ledger": 6120354,
+      "time": "2026-12-07T06:36:59Z",
+      "successful": true,
+      "feeCharged": 4319
+    },
+    {
+      "kind": "update_document",
+      "detail": "doq68-20261207T063551-b v2",
+      "role": "owner-1",
+      "account": "GD2XIR3VUO4K7M66HYPSQIJ6QZFMA53DL56SET37UOSZFSAH3S42C7QE",
+      "hash": "ef5ba1eca417dfad14e4b60dc3109618283814d7e76ed7f43835d35e2ae8633b",
+      "expected": "success",
+      "ledger": 6120355,
+      "time": "2026-12-07T06:37:04Z",
+      "successful": true,
+      "feeCharged": 4319
+    },
+    {
+      "kind": "update_document",
+      "detail": "doq68-20261207T063551-d v2",
+      "role": "owner-2",
+      "account": "GAD5OXDGQK7N5NEU3RM4XH6DFETAJKGORCI2WC5SZIL2X3JZCY56BD5Z",
+      "hash": "ab9e492cf0f19cd635f45e94424db3ccd26ac40acb2ed8c64c2f464ae165afdd",
+      "expected": "success",
+      "ledger": 6120356,
+      "time": "2026-12-07T06:37:09Z",
+      "successful": true,
+      "feeCharged": 4319
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-01 on doq68-20261207T063551-a",
+      "role": "owner-1",
+      "account": "GD2XIR3VUO4K7M66HYPSQIJ6QZFMA53DL56SET37UOSZFSAH3S42C7QE",
+      "hash": "c0ab646198f6f30dea1910fb948b1195d9e998c1208a32b0b2507d097280fb28",
+      "expected": "success",
+      "ledger": 6120357,
+      "time": "2026-12-07T06:37:14Z",
+      "successful": true,
+      "feeCharged": 858382
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-02 on doq68-20261207T063551-a",
+      "role": "owner-1",
+      "account": "GD2XIR3VUO4K7M66HYPSQIJ6QZFMA53DL56SET37UOSZFSAH3S42C7QE",
+      "hash": "6f6cc854641dd6c4560eeb8d20db013914ed87b1937bc3aea706d0c234c02bda",
+      "expected": "success",
+      "ledger": 6120358,
+      "time": "2026-12-07T06:37:19Z",
+      "successful": true,
+      "feeCharged": 505753
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-03 on doq68-20261207T063551-a",
+      "role": "owner-1",
+      "account": "GD2XIR3VUO4K7M66HYPSQIJ6QZFMA53DL56SET37UOSZFSAH3S42C7QE",
+      "hash": "e1d3fd6711d83f3c3af1646e7451be058650fca1e3bbd295bb352ccf7e6607ea",
+      "expected": "success",
+      "ledger": 6120359,
+      "time": "2026-12-07T06:37:24Z",
+      "successful": true,
+      "feeCharged": 505842
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-a v1",
+      "role": "reviewer-01",
+      "account": "GBPJVYFWDRL3KPWMSKUWNM7RJJMYQVSLFRSYAMVS7ILX4JQMX545X7DQ",
+      "hash": "c63aace3efa0cac15eaaa276a71383e3a00f1b25195f623dc50ba979882fecfe",
+      "expected": "success",
+      "ledger": 6120360,
+      "time": "2026-12-07T06:37:29Z",
+      "successful": true,
+      "feeCharged": 1008008
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-a v1",
+      "role": "reviewer-02",
+      "account": "GCI2KRCWDWCOUGQNZM5DP47RUA23QZN6TSUBLRI2B2DKZX7VF5ANLQ5D",
+      "hash": "ed78bce9b9e04a8772e93f65a58a93a1bff985a87961c93b6681fd28331bc038",
+      "expected": "success",
+      "ledger": 6120361,
+      "time": "2026-12-07T06:37:34Z",
+      "successful": true,
+      "feeCharged": 634106
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-a v1",
+      "role": "reviewer-03",
+      "account": "GDBT2YRDF6UFZAMTEK364RIJNPH43AQESGYEUWUUK3XQQEWVHLWRHDF5",
+      "hash": "f4f2c6442add63f39dba1d1803947f0b7bcd3ad1dca351afdce884036ec3b614",
+      "expected": "success",
+      "ledger": 6120362,
+      "time": "2026-12-07T06:37:39Z",
+      "successful": true,
+      "feeCharged": 634220
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-a v2",
+      "role": "reviewer-01",
+      "account": "GBPJVYFWDRL3KPWMSKUWNM7RJJMYQVSLFRSYAMVS7ILX4JQMX545X7DQ",
+      "hash": "79deaa1ff253449c43fcfc9622af7ce109473850b52c78baa3a51334289ec557",
+      "expected": "success",
+      "ledger": 6120363,
+      "time": "2026-12-07T06:37:44Z",
+      "successful": true,
+      "feeCharged": 1008008
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-a v2",
+      "role": "reviewer-03",
+      "account": "GDBT2YRDF6UFZAMTEK364RIJNPH43AQESGYEUWUUK3XQQEWVHLWRHDF5",
+      "hash": "d85cc011b24a1ad9a29353cd4f3976ecea444a5b27e8c53da7c1be42a205ad1a",
+      "expected": "success",
+      "ledger": 6120364,
+      "time": "2026-12-07T06:37:49Z",
+      "successful": true,
+      "feeCharged": 634108
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-a v3",
+      "role": "reviewer-01",
+      "account": "GBPJVYFWDRL3KPWMSKUWNM7RJJMYQVSLFRSYAMVS7ILX4JQMX545X7DQ",
+      "hash": "268490e51e6ea259d52c98875ca7f6b39c52e9b13fc900786e4c0a453a9c0207",
+      "expected": "success",
+      "ledger": 6120365,
+      "time": "2026-12-07T06:37:54Z",
+      "successful": true,
+      "feeCharged": 1103874
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-a v3",
+      "role": "reviewer-02",
+      "account": "GCI2KRCWDWCOUGQNZM5DP47RUA23QZN6TSUBLRI2B2DKZX7VF5ANLQ5D",
+      "hash": "e2cc3788b8488d13918a3ba5bc93e5df76f39bd6edbd8c1582f08eebd46d621f",
+      "expected": "success",
+      "ledger": 6120366,
+      "time": "2026-12-07T06:37:59Z",
+      "successful": true,
+      "feeCharged": 729988
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-a v3",
+      "role": "reviewer-03",
+      "account": "GDBT2YRDF6UFZAMTEK364RIJNPH43AQESGYEUWUUK3XQQEWVHLWRHDF5",
+      "hash": "42b93184283226128920dfa7af654b948027054eff121a8af1b6bed66488868d",
+      "expected": "success",
+      "ledger": 6120367,
+      "time": "2026-12-07T06:38:04Z",
+      "successful": true,
+      "feeCharged": 730120
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-01 on doq68-20261207T063551-b",
+      "role": "owner-1",
+      "account": "GD2XIR3VUO4K7M66HYPSQIJ6QZFMA53DL56SET37UOSZFSAH3S42C7QE",
+      "hash": "c4df302b61dcf0ca92cc82b6c904103b299689c136cc29ef4fa1b962ec762e2d",
+      "expected": "success",
+      "ledger": 6120368,
+      "time": "2026-12-07T06:38:09Z",
+      "successful": true,
+      "feeCharged": 858382
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-02 on doq68-20261207T063551-b",
+      "role": "owner-1",
+      "account": "GD2XIR3VUO4K7M66HYPSQIJ6QZFMA53DL56SET37UOSZFSAH3S42C7QE",
+      "hash": "8e226263722ad883c8fe2fe7f0a18b161b898791f858069ea0f3b0a586f0a521",
+      "expected": "success",
+      "ledger": 6120369,
+      "time": "2026-12-07T06:38:14Z",
+      "successful": true,
+      "feeCharged": 505753
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-b v1",
+      "role": "reviewer-01",
+      "account": "GBPJVYFWDRL3KPWMSKUWNM7RJJMYQVSLFRSYAMVS7ILX4JQMX545X7DQ",
+      "hash": "754855cbfc39609fa2aad75cc971b192201cf26c4f7afc8e9f4f66a7de1eade3",
+      "expected": "success",
+      "ledger": 6120370,
+      "time": "2026-12-07T06:38:19Z",
+      "successful": true,
+      "feeCharged": 1008005
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-b v1",
+      "role": "reviewer-02",
+      "account": "GCI2KRCWDWCOUGQNZM5DP47RUA23QZN6TSUBLRI2B2DKZX7VF5ANLQ5D",
+      "hash": "54a5604d516ea3a081563fcbb46ec3dd2db87642e1ac700ceeddc2234eeced35",
+      "expected": "success",
+      "ledger": 6120371,
+      "time": "2026-12-07T06:38:24Z",
+      "successful": true,
+      "feeCharged": 634103
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-b v2",
+      "role": "reviewer-01",
+      "account": "GBPJVYFWDRL3KPWMSKUWNM7RJJMYQVSLFRSYAMVS7ILX4JQMX545X7DQ",
+      "hash": "bf7a8ed520c93f805dec93c583d69d5f5c1ec768a89bcf56517cb4164b945769",
+      "expected": "success",
+      "ledger": 6120372,
+      "time": "2026-12-07T06:38:29Z",
+      "successful": true,
+      "feeCharged": 1103870
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-b v2",
+      "role": "reviewer-02",
+      "account": "GCI2KRCWDWCOUGQNZM5DP47RUA23QZN6TSUBLRI2B2DKZX7VF5ANLQ5D",
+      "hash": "b7532882af2e43712ea29fb62e63b1644c6497381c927c473ba861dedd8b82d0",
+      "expected": "success",
+      "ledger": 6120373,
+      "time": "2026-12-07T06:38:34Z",
+      "successful": true,
+      "feeCharged": 729985
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-03 on doq68-20261207T063551-c",
+      "role": "owner-2",
+      "account": "GAD5OXDGQK7N5NEU3RM4XH6DFETAJKGORCI2WC5SZIL2X3JZCY56BD5Z",
+      "hash": "d4514b729074ac12577c33d30a34f2ddeec75d00cc1c5fe14402a4605390ba22",
+      "expected": "success",
+      "ledger": 6120374,
+      "time": "2026-12-07T06:38:39Z",
+      "successful": true,
+      "feeCharged": 858382
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-04 on doq68-20261207T063551-c",
+      "role": "owner-2",
+      "account": "GAD5OXDGQK7N5NEU3RM4XH6DFETAJKGORCI2WC5SZIL2X3JZCY56BD5Z",
+      "hash": "1ed54c52db8e5913d2b0055ccce031eb2f385a640773cee0d57650b5f59a045c",
+      "expected": "success",
+      "ledger": 6120375,
+      "time": "2026-12-07T06:38:44Z",
+      "successful": true,
+      "feeCharged": 505753
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-05 on doq68-20261207T063551-c",
+      "role": "owner-2",
+      "account": "GAD5OXDGQK7N5NEU3RM4XH6DFETAJKGORCI2WC5SZIL2X3JZCY56BD5Z",
+      "hash": "c551fd043042d35e510fd7fbfde87ed18f5f9a7b0f974722e4011bf714bb6a57",
+      "expected": "success",
+      "ledger": 6120376,
+      "time": "2026-12-07T06:38:49Z",
+      "successful": true,
+      "feeCharged": 505842
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-c v1",
+      "role": "reviewer-03",
+      "account": "GDBT2YRDF6UFZAMTEK364RIJNPH43AQESGYEUWUUK3XQQEWVHLWRHDF5",
+      "hash": "44fbe0b0c8a759b40cd27d6acf5e396255dfce9701bc20076eefaf82397c8683",
+      "expected": "success",
+      "ledger": 6120377,
+      "time": "2026-12-07T06:38:54Z",
+      "successful": true,
+      "feeCharged": 1103874
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-c v1",
+      "role": "reviewer-04",
+      "account": "GDYPRFXEKSBELEYIVG5XGMZ55AR5HESQVIPAI5XPFHDYUABU2FOEZLDV",
+      "hash": "26605c07f8152c31fe9ab2af89a665567828178cf579c21df3bf22805b6922ff",
+      "expected": "success",
+      "ledger": 6120378,
+      "time": "2026-12-07T06:38:59Z",
+      "successful": true,
+      "feeCharged": 729988
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-05 from doq68-20261207T063551-c",
+      "role": "owner-2",
+      "account": "GAD5OXDGQK7N5NEU3RM4XH6DFETAJKGORCI2WC5SZIL2X3JZCY56BD5Z",
+      "hash": "1f2f700ef531e736a804a9eeb9abb0f1b82fbf86ec2c6a4b18bb766e009ede0f",
+      "expected": "success",
+      "ledger": 6120379,
+      "time": "2026-12-07T06:39:04Z",
+      "successful": true,
+      "feeCharged": 5240
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-04 from doq68-20261207T063551-c",
+      "role": "owner-2",
+      "account": "GAD5OXDGQK7N5NEU3RM4XH6DFETAJKGORCI2WC5SZIL2X3JZCY56BD5Z",
+      "hash": "51f1f3fb7e09bc98b94d73bc855d45aea8c15a35030133f58fc2ce413a462512",
+      "expected": "success",
+      "ledger": 6120380,
+      "time": "2026-12-07T06:39:09Z",
+      "successful": true,
+      "feeCharged": 5152
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-04 on doq68-20261207T063551-d",
+      "role": "owner-2",
+      "account": "GAD5OXDGQK7N5NEU3RM4XH6DFETAJKGORCI2WC5SZIL2X3JZCY56BD5Z",
+      "hash": "2b63486026a3d4d55792a6b98376a38f66df5f922da07f432708cd1bd5bbfffd",
+      "expected": "success",
+      "ledger": 6120381,
+      "time": "2026-12-07T06:39:14Z",
+      "successful": true,
+      "feeCharged": 858382
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-05 on doq68-20261207T063551-d",
+      "role": "owner-2",
+      "account": "GAD5OXDGQK7N5NEU3RM4XH6DFETAJKGORCI2WC5SZIL2X3JZCY56BD5Z",
+      "hash": "41889c77026876127c36564d49e38202f9728429965a0be062d42327aa8ee499",
+      "expected": "success",
+      "ledger": 6120382,
+      "time": "2026-12-07T06:39:19Z",
+      "successful": true,
+      "feeCharged": 505753
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-d v1",
+      "role": "reviewer-04",
+      "account": "GDYPRFXEKSBELEYIVG5XGMZ55AR5HESQVIPAI5XPFHDYUABU2FOEZLDV",
+      "hash": "ad90f8e8d29a828abb2a2cd766eb1886aaa9710f63e0ee30b1a3760e71cf8d54",
+      "expected": "success",
+      "ledger": 6120383,
+      "time": "2026-12-07T06:39:24Z",
+      "successful": true,
+      "feeCharged": 1008005
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-d v1",
+      "role": "reviewer-05",
+      "account": "GBJUO32BEVL5RVWGIGZB5C6XWA7INGHIOBQW5STFCP4A36Y5I433Y7RW",
+      "hash": "c2b810436f0b8ab321eaa20879f4f013d28373151721bb7bd7b04b017c6b729a",
+      "expected": "success",
+      "ledger": 6120384,
+      "time": "2026-12-07T06:39:29Z",
+      "successful": true,
+      "feeCharged": 634103
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-d v2",
+      "role": "reviewer-04",
+      "account": "GDYPRFXEKSBELEYIVG5XGMZ55AR5HESQVIPAI5XPFHDYUABU2FOEZLDV",
+      "hash": "92c0b25c989fcf582700a704f6ca6688d2abf2c7c251407bfdc527303b951f68",
+      "expected": "success",
+      "ledger": 6120385,
+      "time": "2026-12-07T06:39:34Z",
+      "successful": true,
+      "feeCharged": 1104385
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-d v2",
+      "role": "reviewer-05",
+      "account": "GBJUO32BEVL5RVWGIGZB5C6XWA7INGHIOBQW5STFCP4A36Y5I433Y7RW",
+      "hash": "34325af6af2acae38e0ee541450bf014deca29727264874c0647d48d43f95d90",
+      "expected": "success",
+      "ledger": 6120386,
+      "time": "2026-12-07T06:39:39Z",
+      "successful": true,
+      "feeCharged": 730325
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-01 on doq68-20261207T063551-e",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "c7c61a4ab08002cfaa337e22ae533972abe198b5fb80b8f9d6af75621e6b745c",
+      "expected": "success",
+      "ledger": 6120387,
+      "time": "2026-12-07T06:39:44Z",
+      "successful": true,
+      "feeCharged": 858782
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-05 on doq68-20261207T063551-e",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "6320409619a87541cf3fb4604d039c6ef41c925da27b35bc24720e1850ced3e4",
+      "expected": "success",
+      "ledger": 6120388,
+      "time": "2026-12-07T06:39:49Z",
+      "successful": true,
+      "feeCharged": 505988
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-e v1",
+      "role": "reviewer-01",
+      "account": "GBPJVYFWDRL3KPWMSKUWNM7RJJMYQVSLFRSYAMVS7ILX4JQMX545X7DQ",
+      "hash": "c19deebc774c5becbf668466e84b886dcea919041a739fb7015e77b5040cdcd8",
+      "expected": "success",
+      "ledger": 6120389,
+      "time": "2026-12-07T06:39:54Z",
+      "successful": true,
+      "feeCharged": 1104385
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-e v1",
+      "role": "reviewer-05",
+      "account": "GBJUO32BEVL5RVWGIGZB5C6XWA7INGHIOBQW5STFCP4A36Y5I433Y7RW",
+      "hash": "408c1f734bd1b535127852ca233d87404693deab243cc6bf8341d86127ddaf7c",
+      "expected": "success",
+      "ledger": 6120390,
+      "time": "2026-12-07T06:39:59Z",
+      "successful": true,
+      "feeCharged": 730325
+    },
+    {
+      "kind": "refused add_reviewer",
+      "detail": "a non-owner assigns a reviewer",
+      "role": "stranger",
+      "account": "GCC36RXB7WFJ5M3W3DH3MQK6NCFYMN6JC4YV65LFPUWAZIEW7WDD3N3V",
+      "hash": "950794badc94c8599c4ac8a402e8b85234e302108c46a981f6353033244fae04",
+      "expected": "failed",
+      "ledger": 6120391,
+      "time": "2026-12-07T06:40:04Z",
+      "successful": false,
+      "feeCharged": 5480
+    },
+    {
+      "kind": "refused remove_reviewer",
+      "detail": "a non-owner removes a reviewer",
+      "role": "stranger",
+      "account": "GCC36RXB7WFJ5M3W3DH3MQK6NCFYMN6JC4YV65LFPUWAZIEW7WDD3N3V",
+      "hash": "f367ea518f1c6e7357ac147b7e1f4fb1710117379fa2db3ed873e15567bfdd0d",
+      "expected": "failed",
+      "ledger": 6120392,
+      "time": "2026-12-07T06:40:09Z",
+      "successful": false,
+      "feeCharged": 5420
+    },
+    {
+      "kind": "refused attest",
+      "detail": "someone else attests in a listed reviewer's name",
+      "role": "stranger",
+      "account": "GCC36RXB7WFJ5M3W3DH3MQK6NCFYMN6JC4YV65LFPUWAZIEW7WDD3N3V",
+      "hash": "82dd1f076f96d4cfe45b188a51ad93f6d3d27502bf278e1f6038e5451c7d43da",
+      "expected": "failed",
+      "ledger": 6120393,
+      "time": "2026-12-07T06:40:14Z",
+      "successful": false,
+      "feeCharged": 6129
+    },
+    {
+      "kind": "refused attest",
+      "detail": "a non-reviewer attests",
+      "role": "stranger",
+      "account": "GCC36RXB7WFJ5M3W3DH3MQK6NCFYMN6JC4YV65LFPUWAZIEW7WDD3N3V",
+      "hash": "363aae0bdc406cd4a88bf3fca0764216c73089a2489a1da4253a093d0d902150",
+      "expected": "failed",
+      "ledger": 6120394,
+      "time": "2026-12-07T06:40:19Z",
+      "successful": false,
+      "feeCharged": 6129
+    },
+    {
+      "kind": "refused attest",
+      "detail": "a removed reviewer attests",
+      "role": "reviewer-05",
+      "account": "GBJUO32BEVL5RVWGIGZB5C6XWA7INGHIOBQW5STFCP4A36Y5I433Y7RW",
+      "hash": "dd53613b3238b7f16765c96f183b7d2e55744968e532b62d43f12a59dc8b9de5",
+      "expected": "failed",
+      "ledger": 6120395,
+      "time": "2026-12-07T06:40:24Z",
+      "successful": false,
+      "feeCharged": 6129
+    },
+    {
+      "kind": "refused attest",
+      "detail": "a duplicate attestation",
+      "role": "reviewer-01",
+      "account": "GBPJVYFWDRL3KPWMSKUWNM7RJJMYQVSLFRSYAMVS7ILX4JQMX545X7DQ",
+      "hash": "47186e9d8f2de2c6b5c5d665b568b5ebc138ec6551d5c7674ebcaa3a0e3a4971",
+      "expected": "failed",
+      "ledger": 6120396,
+      "time": "2026-12-07T06:40:29Z",
+      "successful": false,
+      "feeCharged": 6129
+    },
+    {
+      "kind": "refused attest",
+      "detail": "an attestation of a version that does not exist",
+      "role": "reviewer-01",
+      "account": "GBPJVYFWDRL3KPWMSKUWNM7RJJMYQVSLFRSYAMVS7ILX4JQMX545X7DQ",
+      "hash": "027da7c78de2dede909812f22a5b94b7152a81198f4d41612c45c07e3a234561",
+      "expected": "failed",
+      "ledger": 6120397,
+      "time": "2026-12-07T06:40:34Z",
+      "successful": false,
+      "feeCharged": 6129
+    },
+    {
+      "kind": "refused attest",
+      "detail": "an attestation of version 0",
+      "role": "reviewer-01",
+      "account": "GBPJVYFWDRL3KPWMSKUWNM7RJJMYQVSLFRSYAMVS7ILX4JQMX545X7DQ",
+      "hash": "9f16a31de44465260275f18e4f75eb77b11d3aa5709d933882d31381a03aec8f",
+      "expected": "failed",
+      "ledger": 6120398,
+      "time": "2026-12-07T06:40:39Z",
+      "successful": false,
+      "feeCharged": 6129
+    },
+    {
+      "kind": "refused add_reviewer",
+      "detail": "a reviewer for a document that was never anchored",
+      "role": "owner-1",
+      "account": "GD2XIR3VUO4K7M66HYPSQIJ6QZFMA53DL56SET37UOSZFSAH3S42C7QE",
+      "hash": "234fdda8a921e259a457dcd586ad7e62d45d3bc35bb7c6d86e6d024896501972",
+      "expected": "failed",
+      "ledger": 6120399,
+      "time": "2026-12-07T06:40:44Z",
+      "successful": false,
+      "feeCharged": 5611
+    },
+    {
+      "kind": "refused add_reviewer",
+      "detail": "a reviewer who is already listed",
+      "role": "owner-1",
+      "account": "GD2XIR3VUO4K7M66HYPSQIJ6QZFMA53DL56SET37UOSZFSAH3S42C7QE",
+      "hash": "450a66ff32ae44f11b561504bf6fefc3ecff0e32b87da245df52fb9dd71a7b5b",
+      "expected": "failed",
+      "ledger": 6120400,
+      "time": "2026-12-07T06:40:49Z",
+      "successful": false,
+      "feeCharged": 5480
+    },
+    {
+      "kind": "refused remove_reviewer",
+      "detail": "the removal of someone who is not a reviewer",
+      "role": "owner-1",
+      "account": "GD2XIR3VUO4K7M66HYPSQIJ6QZFMA53DL56SET37UOSZFSAH3S42C7QE",
+      "hash": "6d1fd9576d311746c4b31ea656e04650bd295d83b42268309ddd64ced534b133",
+      "expected": "failed",
+      "ledger": 6120401,
+      "time": "2026-12-07T06:40:54Z",
+      "successful": false,
+      "feeCharged": 5420
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-01 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "4776f38c307a67fd40d6153e78a47a82e721ae7fbab74bea8bc33921aa3406f2",
+      "expected": "success",
+      "ledger": 6120402,
+      "time": "2026-12-07T06:40:59Z",
+      "successful": true,
+      "feeCharged": 869494
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-02 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "33a7895bc2c8e5d56e9bfe3d5b62c446c1ac6a096e9a20bf2d9e252ed07372af",
+      "expected": "success",
+      "ledger": 6120403,
+      "time": "2026-12-07T06:41:04Z",
+      "successful": true,
+      "feeCharged": 506044
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-03 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "6b8944673c1dd99b572fcf7a1c8eb72288253acf173d35cf7b94d29308ec5544",
+      "expected": "success",
+      "ledger": 6120404,
+      "time": "2026-12-07T06:41:09Z",
+      "successful": true,
+      "feeCharged": 506133
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-04 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "552cfaaf209efc416d65801936dc4aaa1b788c0b011533a64d40619251ff0247",
+      "expected": "success",
+      "ledger": 6120405,
+      "time": "2026-12-07T06:41:14Z",
+      "successful": true,
+      "feeCharged": 506221
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-05 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "a0ebc0b426caf975764a8473270a7f35f83a7bb6a2ca31ca05e3e2e133e982f6",
+      "expected": "success",
+      "ledger": 6120406,
+      "time": "2026-12-07T06:41:19Z",
+      "successful": true,
+      "feeCharged": 506310
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-06 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "0eef22dd705098c988834a5350950c1f0d7f5784f6dd22bb8fed2640dda797be",
+      "expected": "success",
+      "ledger": 6120407,
+      "time": "2026-12-07T06:41:24Z",
+      "successful": true,
+      "feeCharged": 506398
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-07 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "90585d3240c17010f32f97be2d719fb83e774250565d8ff7342419d0bbe64abd",
+      "expected": "success",
+      "ledger": 6120408,
+      "time": "2026-12-07T06:41:29Z",
+      "successful": true,
+      "feeCharged": 506486
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-08 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "27668f9b938061c869630c3eb2c00180822c1ed900b104f4efebd254290ac91d",
+      "expected": "success",
+      "ledger": 6120409,
+      "time": "2026-12-07T06:41:34Z",
+      "successful": true,
+      "feeCharged": 506574
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-09 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "af9c78b5ad09f1ec6e090c106ae5ae8a870b978c1f74aa6b4b8ded71878f02c8",
+      "expected": "success",
+      "ledger": 6120410,
+      "time": "2026-12-07T06:41:39Z",
+      "successful": true,
+      "feeCharged": 506663
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-10 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "fb46820fc012c2b9d83a811422d7c23d11a21aac597366c5e8fa4690fa46f24c",
+      "expected": "success",
+      "ledger": 6120411,
+      "time": "2026-12-07T06:41:44Z",
+      "successful": true,
+      "feeCharged": 506751
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-11 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "1d2c9c58006ded684b6d171100b1ea6f70199e9e7b3b619c53cef1347cf9450e",
+      "expected": "success",
+      "ledger": 6120412,
+      "time": "2026-12-07T06:41:49Z",
+      "successful": true,
+      "feeCharged": 506839
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-12 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "839ad7f563bbc740a4f8b3790ee1b618da0d3067be944c3d0c006e7bc8f731c4",
+      "expected": "success",
+      "ledger": 6120413,
+      "time": "2026-12-07T06:41:54Z",
+      "successful": true,
+      "feeCharged": 506927
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-13 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "f4b7931d4b060c24de3bb1de36f5a562e48f2a0bf921d0bc1db38826414cabc2",
+      "expected": "success",
+      "ledger": 6120414,
+      "time": "2026-12-07T06:41:59Z",
+      "successful": true,
+      "feeCharged": 507016
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-14 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "db36bdb0263e121ab047168a39c698ee4c8430c7ace33823805125bf584b46ce",
+      "expected": "success",
+      "ledger": 6120415,
+      "time": "2026-12-07T06:42:04Z",
+      "successful": true,
+      "feeCharged": 507104
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-15 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "c4429efc1d6ee7eb276f11ad985753736a908730070b8b7becf9b20c11c5138d",
+      "expected": "success",
+      "ledger": 6120416,
+      "time": "2026-12-07T06:42:09Z",
+      "successful": true,
+      "feeCharged": 507191
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-16 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "d97d2c321bac12704cfade98b49b747db00702801779c6ad7fde49bfd145d1b9",
+      "expected": "success",
+      "ledger": 6120417,
+      "time": "2026-12-07T06:42:14Z",
+      "successful": true,
+      "feeCharged": 507280
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-17 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "81d40739f029c52f2064662057fa371bb9206102a068b2b8ed98afe3165c5376",
+      "expected": "success",
+      "ledger": 6120418,
+      "time": "2026-12-07T06:42:19Z",
+      "successful": true,
+      "feeCharged": 507368
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-18 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "22363f3dac7bf20063b8aeebb71d8c0ba1b8cccf445b07d00b966705ff38bc41",
+      "expected": "success",
+      "ledger": 6120419,
+      "time": "2026-12-07T06:42:24Z",
+      "successful": true,
+      "feeCharged": 507456
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-19 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "990eec3258eba05e5e1c7e313320bb8028bef8a4393bf28dff0de36d85702814",
+      "expected": "success",
+      "ledger": 6120420,
+      "time": "2026-12-07T06:42:29Z",
+      "successful": true,
+      "feeCharged": 507545
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-20 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "15a5a0ac87a7ebcdb1c5b82577c1767275ca61155ebe3b2ead446f656709a974",
+      "expected": "success",
+      "ledger": 6120421,
+      "time": "2026-12-07T06:42:34Z",
+      "successful": true,
+      "feeCharged": 507633
+    },
+    {
+      "kind": "refused add_reviewer",
+      "detail": "a reviewer above the cap of 20",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "6350cdf5479f67ed90867228232c46bc99037de2ffa87c8e93b8a0e57d751352",
+      "expected": "failed",
+      "ledger": 6120422,
+      "time": "2026-12-07T06:42:39Z",
+      "successful": false,
+      "feeCharged": 7420
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-01",
+      "account": "GBPJVYFWDRL3KPWMSKUWNM7RJJMYQVSLFRSYAMVS7ILX4JQMX545X7DQ",
+      "hash": "4ff0e2aa970a53d9100bc1b725781bdf6d74614191e729c97e8b95cf7c4525ef",
+      "expected": "success",
+      "ledger": 6120423,
+      "time": "2026-12-07T06:42:44Z",
+      "successful": true,
+      "feeCharged": 1115161
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-02",
+      "account": "GCI2KRCWDWCOUGQNZM5DP47RUA23QZN6TSUBLRI2B2DKZX7VF5ANLQ5D",
+      "hash": "89d3e0f8fd2676f79078e6b5d98045266c0006bbc7308460f38e8a85041263e8",
+      "expected": "success",
+      "ledger": 6120424,
+      "time": "2026-12-07T06:42:49Z",
+      "successful": true,
+      "feeCharged": 730446
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-03",
+      "account": "GDBT2YRDF6UFZAMTEK364RIJNPH43AQESGYEUWUUK3XQQEWVHLWRHDF5",
+      "hash": "b2e40a6283352b05d7b838ca88172a53da4bfecd51bde55dab99c12c3fbb7195",
+      "expected": "success",
+      "ledger": 6120425,
+      "time": "2026-12-07T06:42:54Z",
+      "successful": true,
+      "feeCharged": 730577
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-04",
+      "account": "GDYPRFXEKSBELEYIVG5XGMZ55AR5HESQVIPAI5XPFHDYUABU2FOEZLDV",
+      "hash": "9f6c09e8197e932df34e87989ab55cf0b161c2a60affff2447079f02a78a2fc1",
+      "expected": "success",
+      "ledger": 6120426,
+      "time": "2026-12-07T06:42:59Z",
+      "successful": true,
+      "feeCharged": 730708
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-05",
+      "account": "GBJUO32BEVL5RVWGIGZB5C6XWA7INGHIOBQW5STFCP4A36Y5I433Y7RW",
+      "hash": "c341a9735f69550af1b42d8eb06f7e3ed7dba153fdd57adc85859899292cb193",
+      "expected": "success",
+      "ledger": 6120427,
+      "time": "2026-12-07T06:43:04Z",
+      "successful": true,
+      "feeCharged": 730839
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-06",
+      "account": "GAE74RK37WU3BMR4WEYXDPU2CZTRNL74H2TEG7HVLT56AOIGDJ7ZICBV",
+      "hash": "cb26457d5aaf2040d77ac7ede530f2f3111824a8aa564d4300e6d82e230149da",
+      "expected": "success",
+      "ledger": 6120428,
+      "time": "2026-12-07T06:43:09Z",
+      "successful": true,
+      "feeCharged": 730970
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-07",
+      "account": "GC7JM4T2RSSLANPPMDMT7F65YYVLYM3K7CCSJMSE2H7VK2QIPBYOBSVF",
+      "hash": "c225fb49ca055d1166ee72faadd6ef5d2c12b155232702d53b784b18ee064567",
+      "expected": "success",
+      "ledger": 6120429,
+      "time": "2026-12-07T06:43:14Z",
+      "successful": true,
+      "feeCharged": 731101
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-08",
+      "account": "GCXC4B5XZT2ICPYYCW6L7QEHN72IVAQXKRLMDME636BO4C6P7VY4VFEZ",
+      "hash": "9bc2f19c6b501cb3d6ed47c946021e6df7fb95714c5da40b25adcaed02e68e2e",
+      "expected": "success",
+      "ledger": 6120430,
+      "time": "2026-12-07T06:43:19Z",
+      "successful": true,
+      "feeCharged": 731233
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-09",
+      "account": "GBF4DXCG676HOZ63XWFROKJ45RL7L2JN4NWN7DN4Z7P6Z5FTNMNQV7LJ",
+      "hash": "a0cb396598888530ec00bc7f716eb483c40bc131957e5113faf28e02bec3555e",
+      "expected": "success",
+      "ledger": 6120431,
+      "time": "2026-12-07T06:43:24Z",
+      "successful": true,
+      "feeCharged": 731363
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-10",
+      "account": "GDL4EGT72CYWJ52X56DZF55X7BTV6CJZTPQ7XH5WJCZERXK6OLKK4EXR",
+      "hash": "0bf2f03147116c67e55a161ffe94656a113bae24ade1cb3bce3872f9701da6ff",
+      "expected": "success",
+      "ledger": 6120432,
+      "time": "2026-12-07T06:43:29Z",
+      "successful": true,
+      "feeCharged": 731495
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-11",
+      "account": "GBKNEKSW627BTAN2TSD2I2X77B6EUYQIVLQK2LUZLJLRMSYHFI5D7SFL",
+      "hash": "73544fb58826dbe483fb8471ef4a1f87722edcce6080b42e3470c74370d8c895",
+      "expected": "success",
+      "ledger": 6120433,
+      "time": "2026-12-07T06:43:34Z",
+      "successful": true,
+      "feeCharged": 731625
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-12",
+      "account": "GB5XRXVXRTIGCSDJIZRE7ZIVA2JNYJIJ4Z5CM5PU7M5UPFDKYEXTDBUF",
+      "hash": "77ef4ecf30e2ae9c7e41e47413ea538667d48e1c68a0f15518e1277e53ad0d18",
+      "expected": "success",
+      "ledger": 6120434,
+      "time": "2026-12-07T06:43:39Z",
+      "successful": true,
+      "feeCharged": 731757
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-13",
+      "account": "GBKKKORZ2GLWBM3VMNUZLBBE4S2WCWX4ZGV2LFT74R5B24X42GBRMSM4",
+      "hash": "cd3a5bd64dba59f633979132f9dd7d05bf94b2815025b371940c76d13d657660",
+      "expected": "success",
+      "ledger": 6120435,
+      "time": "2026-12-07T06:43:44Z",
+      "successful": true,
+      "feeCharged": 731887
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-14",
+      "account": "GBBVGVEFEQWC5PKDJQ4A6JKAQ7GKEGEPELENVZRWOK3Y3W4VLDF2IZ77",
+      "hash": "1f1a1bbb294e1bc727a813e67b286d37b0d54fd0205b55479e03e2d00a4e6f60",
+      "expected": "success",
+      "ledger": 6120436,
+      "time": "2026-12-07T06:43:49Z",
+      "successful": true,
+      "feeCharged": 732018
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-15",
+      "account": "GAPJMH5NTAO7U743LLSKAHAJG5XLK5IOOXQZNJHWK3EV6NJ772ZCKB4N",
+      "hash": "53db9b27fdef8960368899e6a4a54840ef1b6f61724b06b9f0016fd736583f0d",
+      "expected": "success",
+      "ledger": 6120437,
+      "time": "2026-12-07T06:43:54Z",
+      "successful": true,
+      "feeCharged": 732149
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-16",
+      "account": "GADSWTZM4OBEF4TWVU3NY2FTY3VCBT4ZOBZPXWDSZ4S4KA2HQJE7454A",
+      "hash": "facc91da6b29f6fe79b7d18de6eb0312dcbdb94db89486a48dac409cae9cb5c1",
+      "expected": "success",
+      "ledger": 6120438,
+      "time": "2026-12-07T06:43:59Z",
+      "successful": true,
+      "feeCharged": 732280
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-17",
+      "account": "GDALBVK2KSOBDZODZER4OE2S42P2IDI3XWAJ3Z4WXWXXMLOFCETEP7VK",
+      "hash": "6c9260c28b8c0738120fe99a20ee6ece4fb35e7a335882bf0bd010cb026d3b84",
+      "expected": "success",
+      "ledger": 6120439,
+      "time": "2026-12-07T06:44:04Z",
+      "successful": true,
+      "feeCharged": 732412
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-18",
+      "account": "GAIPIJRY5FFY4CPAM7X334V5UGBASXUJGG4F5G3C2P44ITDYYEGBYZ5J",
+      "hash": "440132ae1845374d3866d061b6c30317c396c18f988c2b1b0bb98af7bbb092b4",
+      "expected": "success",
+      "ledger": 6120440,
+      "time": "2026-12-07T06:44:09Z",
+      "successful": true,
+      "feeCharged": 732542
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-19",
+      "account": "GDOMNMOYQKPLHURWNM4Z5GE77QMAFRXSONACHHK5TUM63UQAWEEXDJ4L",
+      "hash": "5429cee6eb232ab1bfbcfddd0d1298ad313739aa91bad0bca4ce3a33f7f852a7",
+      "expected": "success",
+      "ledger": 6120441,
+      "time": "2026-12-07T06:44:14Z",
+      "successful": true,
+      "feeCharged": 732673
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-20",
+      "account": "GAO2ZGX32MGBLRBGPDNABVC5L2W7M4OSE454HEXBD5UIGIJPJWUHN3VI",
+      "hash": "696db52c86c4ab552655f3acfb42dbcc677f9d99f39b13f66d3bf4b3c8b9470a",
+      "expected": "success",
+      "ledger": 6120442,
+      "time": "2026-12-07T06:44:19Z",
+      "successful": true,
+      "feeCharged": 732805
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-01 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "d50c567848121f5c27b0d0f5e58e9b7ea7eecc205fd369e8aa6d5ecb5e0cccfa",
+      "expected": "success",
+      "ledger": 6120443,
+      "time": "2026-12-07T06:44:24Z",
+      "successful": true,
+      "feeCharged": 6761
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-02 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "736148e80fbc03cc9b389fe6545ce304f52f96455a2a5e4b6381372ef229b343",
+      "expected": "success",
+      "ledger": 6120444,
+      "time": "2026-12-07T06:44:29Z",
+      "successful": true,
+      "feeCharged": 6674
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-03 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "f9d527de4a4239e17da729317a4b961cc767b90341486668b9bb21859a211525",
+      "expected": "success",
+      "ledger": 6120445,
+      "time": "2026-12-07T06:44:34Z",
+      "successful": true,
+      "feeCharged": 6587
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-04 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "8cafb3851e1bfe5de4901261e27be40125689c1f058bc3b1856faa4338e3e62f",
+      "expected": "success",
+      "ledger": 6120446,
+      "time": "2026-12-07T06:44:39Z",
+      "successful": true,
+      "feeCharged": 6501
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-05 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "04e5520766a6fa9c2651bccc9d1b593d2fdf8a5545bc9db1cdd3d88db3d71e9f",
+      "expected": "success",
+      "ledger": 6120447,
+      "time": "2026-12-07T06:44:44Z",
+      "successful": true,
+      "feeCharged": 6415
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-06 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "a9c9fe209366c5073706b3a61aeadbeef352ba4feb6e937f3b56cc1f325f4c43",
+      "expected": "success",
+      "ledger": 6120448,
+      "time": "2026-12-07T06:44:49Z",
+      "successful": true,
+      "feeCharged": 6329
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-07 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "5079dc13726aba56346ea9d9c9bd283764db54b15deb5606446e91c0934b9cd5",
+      "expected": "success",
+      "ledger": 6120449,
+      "time": "2026-12-07T06:44:54Z",
+      "successful": true,
+      "feeCharged": 6242
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-08 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "b89d5677d239435d6fe42d15b0033f58a3e4e2ee32ed2f190552c665eec76194",
+      "expected": "success",
+      "ledger": 6120450,
+      "time": "2026-12-07T06:44:59Z",
+      "successful": true,
+      "feeCharged": 6155
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-09 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "9818ce7f76577a97ea71f2b08e4b94ee47d9c980b05b27315ecfe14601fcf8de",
+      "expected": "success",
+      "ledger": 6120451,
+      "time": "2026-12-07T06:45:04Z",
+      "successful": true,
+      "feeCharged": 6069
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-10 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "e8c04280a888e52e1c89deb24cd4da45dbe408ac395d7518611c4fabe58506c9",
+      "expected": "success",
+      "ledger": 6120452,
+      "time": "2026-12-07T06:45:09Z",
+      "successful": true,
+      "feeCharged": 5983
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-11 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "d8fc697f79b2aa6d704792650d12e140838f9d1423dd86742faf70a045928f59",
+      "expected": "success",
+      "ledger": 6120453,
+      "time": "2026-12-07T06:45:14Z",
+      "successful": true,
+      "feeCharged": 5896
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-12 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "b4e54f07e7fbc82f6d76ea919b7108b46f5b08b01d4685ac1c51bb27e1ebbc99",
+      "expected": "success",
+      "ledger": 6120454,
+      "time": "2026-12-07T06:45:19Z",
+      "successful": true,
+      "feeCharged": 5809
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-13 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "b30d32c5f6d13b07358f8c735a16c5344baa1a6e72b6fe162a2f5d92dd02ee9d",
+      "expected": "success",
+      "ledger": 6120455,
+      "time": "2026-12-07T06:45:24Z",
+      "successful": true,
+      "feeCharged": 5723
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-14 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "ef55545e9b52896763517a379baa57ac05fdf3b8a6e269ebd6845c1c792781cb",
+      "expected": "success",
+      "ledger": 6120456,
+      "time": "2026-12-07T06:45:29Z",
+      "successful": true,
+      "feeCharged": 5637
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-15 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "316e0f7d0a2d99b77530e29df0c492ef34ad02076909f13039e4cce09f928c82",
+      "expected": "success",
+      "ledger": 6120457,
+      "time": "2026-12-07T06:45:34Z",
+      "successful": true,
+      "feeCharged": 5550
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-16 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "7f63f780cd4f2e4419a89bff126d996a870a38963232ee086d727ca61f2039c7",
+      "expected": "success",
+      "ledger": 6120458,
+      "time": "2026-12-07T06:45:39Z",
+      "successful": true,
+      "feeCharged": 5463
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-17 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "73434ae386e52bd9499973fafa072f407432aabc28e01ac31d6b0a601a19aa07",
+      "expected": "success",
+      "ledger": 6120459,
+      "time": "2026-12-07T06:45:44Z",
+      "successful": true,
+      "feeCharged": 5377
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-18 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "1d3b4debc63ecde2ea92596227f7ee25856b1db2d1a218f76839d7cbc694f6ae",
+      "expected": "success",
+      "ledger": 6120460,
+      "time": "2026-12-07T06:45:49Z",
+      "successful": true,
+      "feeCharged": 5291
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-19 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "866107330435391240ea31f40a96a1d65b874fd4ba8e63da59e4310924f10244",
+      "expected": "success",
+      "ledger": 6120461,
+      "time": "2026-12-07T06:45:54Z",
+      "successful": true,
+      "feeCharged": 5204
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-20 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "5e270cfcf1441e3c66f8adc2a5bce8e14ad120d939543a65351f83dcfcc638f7",
+      "expected": "success",
+      "ledger": 6120462,
+      "time": "2026-12-07T06:45:59Z",
+      "successful": true,
+      "feeCharged": 5118
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-21 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "f84d681600ff32f898eb32c99ac492d131d190214cdd5a388e1f2194a993f922",
+      "expected": "success",
+      "ledger": 6120463,
+      "time": "2026-12-07T06:46:04Z",
+      "successful": true,
+      "feeCharged": 506172
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-22 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "1e89d5937f3ab1742d3517f995cec8ea9f43758256ce625be1b861a6820d0e8e",
+      "expected": "success",
+      "ledger": 6120464,
+      "time": "2026-12-07T06:46:09Z",
+      "successful": true,
+      "feeCharged": 506260
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-23 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "eb4bb9038a150faa59ef2155986ad9bc77cd3e6685529d14e98f4e45e7735e74",
+      "expected": "success",
+      "ledger": 6120465,
+      "time": "2026-12-07T06:46:14Z",
+      "successful": true,
+      "feeCharged": 506349
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-24 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "5264a18488dcab693683cd405b8f0310d27b5ecb57c5afd01773cf876f1e5554",
+      "expected": "success",
+      "ledger": 6120466,
+      "time": "2026-12-07T06:46:19Z",
+      "successful": true,
+      "feeCharged": 506436
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-25 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "49b957173af45f36e76e4680647c9cdc0a431527ac95f86f64d96030876be1fb",
+      "expected": "success",
+      "ledger": 6120467,
+      "time": "2026-12-07T06:46:24Z",
+      "successful": true,
+      "feeCharged": 506525
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-26 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "c8bf2dbc517e7b7f590b0e85e3bceca695188a725bef2ada469d025048cfd0ac",
+      "expected": "success",
+      "ledger": 6120468,
+      "time": "2026-12-07T06:46:29Z",
+      "successful": true,
+      "feeCharged": 506614
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-27 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "536c3025fd196dad8430d78e3735c7486ff98c51f0c60b6479dad675a89a5b98",
+      "expected": "success",
+      "ledger": 6120469,
+      "time": "2026-12-07T06:46:34Z",
+      "successful": true,
+      "feeCharged": 506701
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-28 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "3157d2285611fdf722c53f2da8567806927cd67462404dcaac2c2e103e2ae7e7",
+      "expected": "success",
+      "ledger": 6120470,
+      "time": "2026-12-07T06:46:39Z",
+      "successful": true,
+      "feeCharged": 506789
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-29 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "ed4359ad359201bb34815efde6e308f70e67950b666bb27107dff9dfec6b23ab",
+      "expected": "success",
+      "ledger": 6120471,
+      "time": "2026-12-07T06:46:44Z",
+      "successful": true,
+      "feeCharged": 506879
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-30 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "3ef0eb737bcd0c8e0c03cb05e354181a600cb78e52c52ea6dcad6b210f75c4ab",
+      "expected": "success",
+      "ledger": 6120472,
+      "time": "2026-12-07T06:46:49Z",
+      "successful": true,
+      "feeCharged": 506966
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-31 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "5073ba16ca5f96a7113c54c8e35ab30e6790793893abc5a0d7834425f56b4a53",
+      "expected": "success",
+      "ledger": 6120473,
+      "time": "2026-12-07T06:46:54Z",
+      "successful": true,
+      "feeCharged": 507054
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-32 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "e7bbda5d264cb432b7bb3d9ddd37556381a16675979471b560526c19d198c116",
+      "expected": "success",
+      "ledger": 6120474,
+      "time": "2026-12-07T06:46:59Z",
+      "successful": true,
+      "feeCharged": 507143
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-33 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "fb438b221d6e249cdd95d20b2e58845d21e3b32ad261aa66ed03e6f240af2e83",
+      "expected": "success",
+      "ledger": 6120475,
+      "time": "2026-12-07T06:47:04Z",
+      "successful": true,
+      "feeCharged": 507231
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-34 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "5b060d5c7ae9eabe1f6a1bdf0f0ac8b37cce52c806fa127f84cb260bf7da8640",
+      "expected": "success",
+      "ledger": 6120476,
+      "time": "2026-12-07T06:47:09Z",
+      "successful": true,
+      "feeCharged": 507319
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-35 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "2b21cba52d7a8208b858f49b43d084ff05984184b7a5d28c9fb91688dae42a99",
+      "expected": "success",
+      "ledger": 6120477,
+      "time": "2026-12-07T06:47:14Z",
+      "successful": true,
+      "feeCharged": 507407
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-36 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "3dc90cbb6e11742e0cca069baefee5177ab1e311c4aac71a2bfa4a86defb3def",
+      "expected": "success",
+      "ledger": 6120478,
+      "time": "2026-12-07T06:47:19Z",
+      "successful": true,
+      "feeCharged": 507495
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-37 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "bcb95d94376b48aefa6f06f500f16490fec9c1ae9048839f664c7e32a566bdae",
+      "expected": "success",
+      "ledger": 6120479,
+      "time": "2026-12-07T06:47:24Z",
+      "successful": true,
+      "feeCharged": 507583
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-38 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "af5ae5721ff24d407af3452c6b1fefbc962f0ed59c54b49e1fe015c4a2adaef1",
+      "expected": "success",
+      "ledger": 6120480,
+      "time": "2026-12-07T06:47:29Z",
+      "successful": true,
+      "feeCharged": 507672
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-39 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "2335554d26686aabcd06118e390fd25497165324e51bfc227c6869be86ddb10d",
+      "expected": "success",
+      "ledger": 6120481,
+      "time": "2026-12-07T06:47:34Z",
+      "successful": true,
+      "feeCharged": 507760
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-40 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "8265a06bd7b2d404e1db3013fb584f827619361bba3064d1e5fa55dac8ccf3a3",
+      "expected": "success",
+      "ledger": 6120482,
+      "time": "2026-12-07T06:47:39Z",
+      "successful": true,
+      "feeCharged": 507848
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-21",
+      "account": "GDO54RRE7NR5PPGPNUMLQ3GJ7P3O5XIACEFHA7SMXL4LCZEMYEROA5KN",
+      "hash": "11eb1c0302fdda41280655256f3a3733f113ad5ece014495ce22d042bea87348",
+      "expected": "success",
+      "ledger": 6120483,
+      "time": "2026-12-07T06:47:44Z",
+      "successful": true,
+      "feeCharged": 733216
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-22",
+      "account": "GC7O34Y54DTSB6MKPQYHVXXN5C2ZKDLK62PN3U3FG2WAMNWKFMBCJG3Q",
+      "hash": "ffc39ef6f0275dd495981078099fe2b1b7b1417dc98ef5ebce3a3dd9e3d8a175",
+      "expected": "success",
+      "ledger": 6120484,
+      "time": "2026-12-07T06:47:49Z",
+      "successful": true,
+      "feeCharged": 733347
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-23",
+      "account": "GBH6FGEKXFW2MHFGUTD7E7IRM5MFKL65XRQSAD4TWD5H5Z6FPPTZOXTY",
+      "hash": "577afd511e9bc2e6ce21e95d8e47b48d3a5659fa4084138e4e8d2306f94db8bb",
+      "expected": "success",
+      "ledger": 6120485,
+      "time": "2026-12-07T06:47:54Z",
+      "successful": true,
+      "feeCharged": 733478
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-24",
+      "account": "GBB3DJRK2T23VQCXL3SG75QMZUNDEVD3THVRYIQ3AW7IWARG747K3F7K",
+      "hash": "baf3248073e89256ae5bbd179adadabd1c046525b847bdca4780e5c1f9d30ef2",
+      "expected": "success",
+      "ledger": 6120486,
+      "time": "2026-12-07T06:47:59Z",
+      "successful": true,
+      "feeCharged": 733609
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-25",
+      "account": "GCLTJY57RTDNIFMXOMG44FFDIBCGTS6UIYGO5TUKLDMKS257B4TE3UFA",
+      "hash": "2fd19392a7d234ddfaf76d35d3c1834651855b3da5c4bbee08b9bf4ee1f018f7",
+      "expected": "success",
+      "ledger": 6120487,
+      "time": "2026-12-07T06:48:04Z",
+      "successful": true,
+      "feeCharged": 733739
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-26",
+      "account": "GA3YHHZNX5AB4C5GZDQWMYGCHFS6NM2FNFDXY4HVSJXZIVEUD6TONOZQ",
+      "hash": "6bda28d0e30db78c237b378a66f9a18a0dedf7fce86060f6b9ce80ec7d6bca90",
+      "expected": "success",
+      "ledger": 6120488,
+      "time": "2026-12-07T06:48:09Z",
+      "successful": true,
+      "feeCharged": 733871
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-27",
+      "account": "GCXMM4FJSEVZFL3I4KF5A23YHI73MWJKW3S6T5JLGGFOECD2KXP3SNJ2",
+      "hash": "5e721532a49ed9d0680bcd9ff436900390f9f325786589a6a228e809073f8821",
+      "expected": "success",
+      "ledger": 6120489,
+      "time": "2026-12-07T06:48:14Z",
+      "successful": true,
+      "feeCharged": 734001
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-28",
+      "account": "GAJSFCJMO4K272HYVBIWZPBTISMWGQ67CROSSQLNHURKKTAEU4VHY5FT",
+      "hash": "2c8ced522da35642ff14442445a2aefd781221a0b0afefd0f7dfa2b42a283a3d",
+      "expected": "success",
+      "ledger": 6120490,
+      "time": "2026-12-07T06:48:19Z",
+      "successful": true,
+      "feeCharged": 734133
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-29",
+      "account": "GDZTNWID34SVU7VP7JXXXNIFXPEXKKFPNV7PY2HCTVULJUITUQ54KPMR",
+      "hash": "abdaf12d10cb2abbda335184e40e087cc0ebbf2637559cdabffe625d937e8d17",
+      "expected": "success",
+      "ledger": 6120491,
+      "time": "2026-12-07T06:48:24Z",
+      "successful": true,
+      "feeCharged": 734263
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-30",
+      "account": "GBGZSA7QCVXR6X4TNRTDIB7E4W252G6Z54342HLSZBANSVJQDCIE7XEG",
+      "hash": "d25540bc8f85fdb36538306c2eaeeb4bc9a360e3c34cf90215ad8791ca4b959c",
+      "expected": "success",
+      "ledger": 6120492,
+      "time": "2026-12-07T06:48:29Z",
+      "successful": true,
+      "feeCharged": 734394
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-31",
+      "account": "GB2NNDGRZWMQORXCYACZXL4TMSAZMUFJCILK5Y62D2RVLSQXEKQSDWXK",
+      "hash": "9d56652d300be2a28c4addd7bd8c989f752d83a34ba5e2174332b06bf53c0f0a",
+      "expected": "success",
+      "ledger": 6120493,
+      "time": "2026-12-07T06:48:34Z",
+      "successful": true,
+      "feeCharged": 734525
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-32",
+      "account": "GCQT7E7SINYGBTBVGGFPECEUU7NZBDPQ2VR7QBZV5Y7WUDD7W3RAF4LB",
+      "hash": "c3325413f723eac67f7322a444a4474a5f073678b41914a02fb763c6ddc08982",
+      "expected": "success",
+      "ledger": 6120494,
+      "time": "2026-12-07T06:48:39Z",
+      "successful": true,
+      "feeCharged": 734656
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-33",
+      "account": "GA7LKUDN3NUTDPCZ4Q7BRW543QNOLPITGF7XMIQHQPKD72FJTUVPMQVP",
+      "hash": "d9088c591666ec0ccbd6229880a405646896e5a97a9313155509a75a10285bb5",
+      "expected": "success",
+      "ledger": 6120495,
+      "time": "2026-12-07T06:48:44Z",
+      "successful": true,
+      "feeCharged": 734788
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-34",
+      "account": "GCZR3DWSV274OCNH3ZRZ2ZFNAUGDJFPEQ4JD3TH7KXEHAJGJFGLIIU5Q",
+      "hash": "4d623765c74aacdfa46651d568cea64e769032dd3b6fabca21ba0cc33bcf319f",
+      "expected": "success",
+      "ledger": 6120496,
+      "time": "2026-12-07T06:48:49Z",
+      "successful": true,
+      "feeCharged": 734919
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-35",
+      "account": "GDTZAEV3VY36I7E42CGDLLSMPLR3NENX32N3ZL6WSVIWOVQV7ZVZEM2N",
+      "hash": "af88f064e43a5b13a2531fe395d12856312aa75824cfd00570d3834fc12296d8",
+      "expected": "success",
+      "ledger": 6120497,
+      "time": "2026-12-07T06:48:54Z",
+      "successful": true,
+      "feeCharged": 735049
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-36",
+      "account": "GA4T3SC766RN6MTEFG6EAZEXLVSSTFZUARC7LCI3RU7XJGVD2INNEEQS",
+      "hash": "06137ce600237125ac3cf31b3f9207575d02645a83d971a89c280daf4dfb318c",
+      "expected": "success",
+      "ledger": 6120498,
+      "time": "2026-12-07T06:48:59Z",
+      "successful": true,
+      "feeCharged": 735181
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-37",
+      "account": "GBG5OVH227ZEGR23TLIR5DZLVU74P7IDNZNI46UVB4FIX6HLJKPLUNAV",
+      "hash": "b3818bda62176f309e33f6c4b6fc412441e4b7e7f8f5a2e4b288887ab17e0908",
+      "expected": "success",
+      "ledger": 6120499,
+      "time": "2026-12-07T06:49:04Z",
+      "successful": true,
+      "feeCharged": 735312
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-38",
+      "account": "GDTTWM2MPQHZJ3YUOHH4KHEOAKGBMAL4SLO6ITVYIPXJ5DT7ICJUVWQR",
+      "hash": "436705dbd8b62cd04dab1fd91499d7d915a946522f573d5c1f8d309fc1b03bfa",
+      "expected": "success",
+      "ledger": 6120500,
+      "time": "2026-12-07T06:49:09Z",
+      "successful": true,
+      "feeCharged": 735443
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-39",
+      "account": "GCGTRV4FSA7BLJJSDQTMMKMW3JAZKUVOEH2OCQTUFHZM75TQGYJCVQNC",
+      "hash": "5633963ed9474e48af5864133f7df247e02881d7bd2256ef68b04cf271ee613e",
+      "expected": "success",
+      "ledger": 6120501,
+      "time": "2026-12-07T06:49:14Z",
+      "successful": true,
+      "feeCharged": 735574
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-40",
+      "account": "GCWM47XO2YEZ2MTGQVJFZVBBHV2QXAXUSQ3RXOFK5DOYQ4HNHNYVAH37",
+      "hash": "d419812f6f1d0de2c3d8979e15d8c7a62d926700f752b3b352b182446abdc356",
+      "expected": "success",
+      "ledger": 6120502,
+      "time": "2026-12-07T06:49:19Z",
+      "successful": true,
+      "feeCharged": 735704
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-21 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "01a2c2f2e694dcf37207cc137583f7836ba07dc425d591af2a058ce15aab1564",
+      "expected": "success",
+      "ledger": 6120503,
+      "time": "2026-12-07T06:49:24Z",
+      "successful": true,
+      "feeCharged": 6761
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-22 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "68f0467313c19b934237d15ece7c84c9bea243ca6cf3a08403b273ada5653631",
+      "expected": "success",
+      "ledger": 6120504,
+      "time": "2026-12-07T06:49:29Z",
+      "successful": true,
+      "feeCharged": 6674
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-23 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "31e9bdf75c2e79b852d107bf3bffc41b037907aeca9f68b18058a05df5d6c158",
+      "expected": "success",
+      "ledger": 6120505,
+      "time": "2026-12-07T06:49:34Z",
+      "successful": true,
+      "feeCharged": 6587
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-24 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "36e27001e639058bf990a38f5954b5b69bac26c78b664cba4afcec9b4cc83d06",
+      "expected": "success",
+      "ledger": 6120506,
+      "time": "2026-12-07T06:49:39Z",
+      "successful": true,
+      "feeCharged": 6501
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-25 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "fcef1417a3e04b5cb6382aec199884dad8d6ef8f724f7de7f510802ea19e3a68",
+      "expected": "success",
+      "ledger": 6120507,
+      "time": "2026-12-07T06:49:44Z",
+      "successful": true,
+      "feeCharged": 6415
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-26 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "6cb33dc49d3ea0ffa45851077f7332dcf4a1e414a1e95b5a4c7d95ceb26cb091",
+      "expected": "success",
+      "ledger": 6120508,
+      "time": "2026-12-07T06:49:49Z",
+      "successful": true,
+      "feeCharged": 6329
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-27 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "3bea5e066e42cc4d10b004bf9b2a14a3c19d961e69fe673bdb147f306f767bc3",
+      "expected": "success",
+      "ledger": 6120509,
+      "time": "2026-12-07T06:49:54Z",
+      "successful": true,
+      "feeCharged": 6242
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-28 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "26a460ef0912b08c5e1b217f99265dffb6933aec8998f251193b5908066daf3a",
+      "expected": "success",
+      "ledger": 6120510,
+      "time": "2026-12-07T06:49:59Z",
+      "successful": true,
+      "feeCharged": 6155
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-29 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "d170070190844eb73bda1fcd37078f5d37fc0b6e2fc6291e18345015e2e9c2db",
+      "expected": "success",
+      "ledger": 6120511,
+      "time": "2026-12-07T06:50:04Z",
+      "successful": true,
+      "feeCharged": 6069
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-30 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "11b465419cd3564d348d0daf2613da33958cf6d281fc55b27c4c3ad713b3976a",
+      "expected": "success",
+      "ledger": 6120512,
+      "time": "2026-12-07T06:50:09Z",
+      "successful": true,
+      "feeCharged": 5983
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-31 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "c7b6fe2e4236a1b0e365e7e58bf187bdc395089f24a8cbd29afeb37749899d8b",
+      "expected": "success",
+      "ledger": 6120513,
+      "time": "2026-12-07T06:50:14Z",
+      "successful": true,
+      "feeCharged": 5896
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-32 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "fd692657824cce7d0b2ad7683888b8ed3cfe2ef724570eafd493ebfcc9702e48",
+      "expected": "success",
+      "ledger": 6120514,
+      "time": "2026-12-07T06:50:19Z",
+      "successful": true,
+      "feeCharged": 5809
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-33 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "9c4a0c6ef897d6f8045dfbfb4488ae384f0ca8c5e7fcc52096e3fc291ce26c15",
+      "expected": "success",
+      "ledger": 6120515,
+      "time": "2026-12-07T06:50:24Z",
+      "successful": true,
+      "feeCharged": 5723
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-34 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "21310b1b4263c22132f4740010d6689ac79fa887138a94d873f1231b677f2d6d",
+      "expected": "success",
+      "ledger": 6120516,
+      "time": "2026-12-07T06:50:29Z",
+      "successful": true,
+      "feeCharged": 5637
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-35 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "635d31560e5d94cc871f426d54b9d4306933d7b3ce12ef2a6ccb687cd5b7ff5c",
+      "expected": "success",
+      "ledger": 6120517,
+      "time": "2026-12-07T06:50:34Z",
+      "successful": true,
+      "feeCharged": 5550
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-36 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "4f2f1c0a3d0366939d9c03dbccc55167c24b3bfcd22a645874c0891945205090",
+      "expected": "success",
+      "ledger": 6120518,
+      "time": "2026-12-07T06:50:39Z",
+      "successful": true,
+      "feeCharged": 5463
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-37 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "73986d89e62210c6cf0478e85ccb4675cf4b287245db292371d05f468d8a6799",
+      "expected": "success",
+      "ledger": 6120519,
+      "time": "2026-12-07T06:50:44Z",
+      "successful": true,
+      "feeCharged": 5377
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-38 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "0fe5ab641247c2a2dc5071a09b927d311a9474e77c5fc480cd49859aa291ca44",
+      "expected": "success",
+      "ledger": 6120520,
+      "time": "2026-12-07T06:50:49Z",
+      "successful": true,
+      "feeCharged": 5291
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-39 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "3777ccd22becd7103458a9744f8d840727a3a0b1dd1eed12baf22a1e0370a42a",
+      "expected": "success",
+      "ledger": 6120521,
+      "time": "2026-12-07T06:50:54Z",
+      "successful": true,
+      "feeCharged": 5204
+    },
+    {
+      "kind": "remove_reviewer",
+      "detail": "reviewer-40 from doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "266afdbc9d31d66d1a02ef6839fbc78a8e8eab8ac5782dd33992314f7b2ee5d6",
+      "expected": "success",
+      "ledger": 6120522,
+      "time": "2026-12-07T06:50:59Z",
+      "successful": true,
+      "feeCharged": 5118
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-41 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "c958e1721a573c9b6c0da3d7d055a30ad445594a53e3cf25416d7d2e15dbdff3",
+      "expected": "success",
+      "ledger": 6120523,
+      "time": "2026-12-07T06:51:04Z",
+      "successful": true,
+      "feeCharged": 506388
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-42 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "db618bb0885ef7c133cc26dd426bdfc3cf3ea56fcba22e619e4b16f4c04a9265",
+      "expected": "success",
+      "ledger": 6120524,
+      "time": "2026-12-07T06:51:09Z",
+      "successful": true,
+      "feeCharged": 506476
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-43 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "0738a29e6abaed8b49c3dd446abb0945f5d154de9500d7a57aa04beb2ebd7b4d",
+      "expected": "success",
+      "ledger": 6120525,
+      "time": "2026-12-07T06:51:14Z",
+      "successful": true,
+      "feeCharged": 506564
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-44 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "eed0bce49d739d2e8ca59d806f7eff49bdc514979db5b6235c0f19f6f53b1a92",
+      "expected": "success",
+      "ledger": 6120526,
+      "time": "2026-12-07T06:51:19Z",
+      "successful": true,
+      "feeCharged": 506652
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-45 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "2a7282bc0892df27fc1ef364bc719d43bf8a90518e038de7db4a7729d717ad61",
+      "expected": "success",
+      "ledger": 6120527,
+      "time": "2026-12-07T06:51:24Z",
+      "successful": true,
+      "feeCharged": 506741
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-46 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "54c0fb6c107bb4da407c2118a26c1dc2eab89169393c480872ef0fb90c4bb269",
+      "expected": "success",
+      "ledger": 6120528,
+      "time": "2026-12-07T06:51:29Z",
+      "successful": true,
+      "feeCharged": 506829
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-47 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "01564182b33044dd2ee9ab0dd33bc9e32d413daf1b38b269762ed13e838a01e9",
+      "expected": "success",
+      "ledger": 6120529,
+      "time": "2026-12-07T06:51:34Z",
+      "successful": true,
+      "feeCharged": 506917
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-48 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "da80028fcf3ed97b1699275d02468cd2091167c49b4ba908b8e7bdbe424911a8",
+      "expected": "success",
+      "ledger": 6120530,
+      "time": "2026-12-07T06:51:39Z",
+      "successful": true,
+      "feeCharged": 507005
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-49 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "f69f12c8e2ceb820f19aac27b01d2f5ec02cc9f6564a74b64181307692c2d28c",
+      "expected": "success",
+      "ledger": 6120531,
+      "time": "2026-12-07T06:51:44Z",
+      "successful": true,
+      "feeCharged": 507094
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-50 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "5718614c09b32f7e7fb931954c97f8ca6c004be127a2d57c93c3130f02108486",
+      "expected": "success",
+      "ledger": 6120532,
+      "time": "2026-12-07T06:51:49Z",
+      "successful": true,
+      "feeCharged": 507182
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-41",
+      "account": "GBRDRXETEHHBAFZHJMOSHILPZOKD34MAPQBKSCLBDSKT4ODW5EFRJME2",
+      "hash": "a77a7d4df1e18eae8c11182e9eae81ad6809b3c5a9fb84ab6d7509bc8c097827",
+      "expected": "success",
+      "ledger": 6120533,
+      "time": "2026-12-07T06:51:54Z",
+      "successful": true,
+      "feeCharged": 736090
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-42",
+      "account": "GCXKAXNOAPRP5VIEZRQXZEC6OWZSMTGT2RT73UPWNBTJMXJ3CFBCFAXK",
+      "hash": "dd94fdebaff67b43c3d729822572fe96ed5b0482f2a3acdae78be3bae75ae788",
+      "expected": "success",
+      "ledger": 6120534,
+      "time": "2026-12-07T06:51:59Z",
+      "successful": true,
+      "feeCharged": 736220
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-43",
+      "account": "GDFMYRC3SWFDYSZXQTS7RTIZT6T2P2ZZHC24JLO2B5S7K766BPPV7DUK",
+      "hash": "fa898f2098388cb37c6438adad214f3f3b1d4e2219527f0c9a0e4b5089f7bc06",
+      "expected": "success",
+      "ledger": 6120535,
+      "time": "2026-12-07T06:52:04Z",
+      "successful": true,
+      "feeCharged": 736352
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-44",
+      "account": "GASPS6IXNJBG7YHVVQW3ILIIEUHJL34LGCJO4WHPIKXQTCOQUMD2NBC4",
+      "hash": "24c7f0a497c81b185a1f6cbf288523a9809834109bd35605ac03e0435a8a47b0",
+      "expected": "success",
+      "ledger": 6120536,
+      "time": "2026-12-07T06:52:09Z",
+      "successful": true,
+      "feeCharged": 736482
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-45",
+      "account": "GA3MCWCH6FCJNCNR266HLUFEYIC6FEBTHBJRF7ZXKUYVFHQBWLQT5CCZ",
+      "hash": "f4a17074f18683504a459dfbfbfb681da36b34898294cbd1f849405ab4997576",
+      "expected": "success",
+      "ledger": 6120537,
+      "time": "2026-12-07T06:52:14Z",
+      "successful": true,
+      "feeCharged": 736613
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-46",
+      "account": "GB5VU3SEQKVTCCAKHOP66L4HAYQI5VDKTZMLGXLWW23V5CVHJTQDT5RY",
+      "hash": "7f44dabb76d456571c7a3eb9bb1d7d34c692739f9467375effc2bce6ad5a9c19",
+      "expected": "success",
+      "ledger": 6120538,
+      "time": "2026-12-07T06:52:19Z",
+      "successful": true,
+      "feeCharged": 736745
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-47",
+      "account": "GDNEAU6H5PQS6J4ZNFHTDB4N3K5UMG5WGW37OVUQEIYTEMMJKHBA3BNP",
+      "hash": "009f406e7bdd8bba083d2103e1884c5842241989fdd03b5767320dc2b4c57da9",
+      "expected": "success",
+      "ledger": 6120539,
+      "time": "2026-12-07T06:52:24Z",
+      "successful": true,
+      "feeCharged": 736876
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-48",
+      "account": "GCKIL6IY5XEUIN74KYIHEDMF6CFDGCIFDE576XKWWWXG3YND3AKM2BDZ",
+      "hash": "cc4a8eacfc493956819c879f19b3e4c1440b351468b980876736afc066232ae7",
+      "expected": "success",
+      "ledger": 6120540,
+      "time": "2026-12-07T06:52:29Z",
+      "successful": true,
+      "feeCharged": 737007
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-49",
+      "account": "GBTNLLSCSLFDF6SDNPAJZY7OZQCUKAMAYRLKQNFB6MH7PGSA37XB4XWY",
+      "hash": "965f5a43b7933d80dad092f70b223b14f62b19a3a08a19db461f9cb3c0c0e531",
+      "expected": "success",
+      "ledger": 6120541,
+      "time": "2026-12-07T06:52:34Z",
+      "successful": true,
+      "feeCharged": 737138
+    },
+    {
+      "kind": "attest",
+      "detail": "doq68-20261207T063551-cap v1",
+      "role": "reviewer-50",
+      "account": "GDBPPZR5FAD3T53VYO57BLPO7GFVY6HE7RYDVL32SOHLX57VHJTQWGTE",
+      "hash": "29cd8a21c11be9b6ddbee19eeb225d8401a483abf737a5486651cb0a482c2e09",
+      "expected": "success",
+      "ledger": 6120542,
+      "time": "2026-12-07T06:52:39Z",
+      "successful": true,
+      "feeCharged": 737268
+    },
+    {
+      "kind": "add_reviewer",
+      "detail": "reviewer-51 on doq68-20261207T063551-cap",
+      "role": "owner-3",
+      "account": "GBS6BMZ77L233LLT2O5YRWPNVTQ3HK4W6VCGSQINRZHWAXLQN6MWKFOO",
+      "hash": "cbe766cf74868244ee64cdfb53ed04f13c698673edb6baade4be18f0a5014927",
+      "expected": "success",
+      "ledger": 6120543,
+      "time": "2026-12-07T06:52:44Z",
+      "successful": true,
+      "feeCharged": 507266
+    },
+    {
+      "kind": "refused attest",
+      "detail": "an attestation above the cap of 50 per version",
+      "role": "reviewer-51",
+      "account": "GD6NOSAAJ2WTL7G2UQK4OJWV6XX2J5SZRJ6FB5ZLB4DDJCRERM4M7GAD",
+      "hash": "d84be26c4f896113e4eee8135f11b1fc5173e6f8b246323f6ad33e31bd0c23b6",
+      "expected": "failed",
+      "ledger": 6120544,
+      "time": "2026-12-07T06:52:49Z",
+      "successful": false,
+      "feeCharged": 13800
+    },
+    {
+      "kind": "keeper extend",
+      "detail": "20 entries",
+      "role": "keeper-operator",
+      "account": "GAYSXPZBAV5B4WWHBV2WYAKRMFDWDRUYZFZBLHTAPS6ZVUNRFGICMTE5",
+      "hash": "b90035e98a3858d2a12c1ace80b0132d0e2a491e023c89027690ad6928bc86d4",
+      "expected": "success",
+      "ledger": 6120546,
+      "time": "2026-12-07T06:52:59Z",
+      "successful": true,
+      "feeCharged": 11062613
+    },
+    {
+      "kind": "keeper extend",
+      "detail": "2 entries",
+      "role": "keeper-operator",
+      "account": "GAYSXPZBAV5B4WWHBV2WYAKRMFDWDRUYZFZBLHTAPS6ZVUNRFGICMTE5",
+      "hash": "62c37a041eed2479b19e2b4d55ca3975f5e56af19a321c155483b43311617067",
+      "expected": "success",
+      "ledger": 6120547,
+      "time": "2026-12-07T06:53:04Z",
+      "successful": true,
+      "feeCharged": 12830198
+    }
+  ],
+  "targets": [
+    {
+      "target": "Testnet transactions from the suite",
+      "needed": 120,
+      "got": 187,
+      "met": true,
+      "note": "successful ones only; 13 more failed on purpose (the refusals) and are not counted"
+    },
+    {
+      "target": "Attestations",
+      "needed": 20,
+      "got": 70,
+      "met": true,
+      "note": "successful attest transactions"
+    },
+    {
+      "target": "Reviewer assignments",
+      "needed": 10,
+      "got": 63,
+      "met": true,
+      "note": "successful add_reviewer transactions"
+    },
+    {
+      "target": "Reviewer removals",
+      "needed": 1,
+      "got": 42,
+      "met": true,
+      "note": "successful remove_reviewer transactions"
+    },
+    {
+      "target": "TTL-extension transactions",
+      "needed": 20,
+      "got": "2 + 58 on record",
+      "met": true,
+      "note": "this run's own first, then those on record before it: 1 on 2026-12-03 by a Friendbot-funded throwaway account made for that keeper run ([keeper.md](../keeper.md)); 57 on 2026-12-07 by Doqtri's own deployer account, in one keeper run ([keeper-extend-2026-12-07.md](keeper-extend-2026-12-07.md))"
+    },
+    {
+      "target": "TTL extensions signed by a throwaway account that is not Doqtri's deployer",
+      "needed": 1,
+      "got": "2 + 1 on record",
+      "met": true,
+      "note": "this run's are signed by its keeper operator: Friendbot-funded, key generated by the suite, not the deployer, not an admin of either contract, owner of no document. On record: 1 on 2026-12-03 by a Friendbot-funded throwaway account made for that keeper run ([keeper.md](../keeper.md))"
+    },
+    {
+      "target": "Verifications",
+      "needed": 10,
+      "got": 19,
+      "met": true,
+      "note": "19 run; counted when the result is the expected one"
+    },
+    {
+      "target": "Refusals shown by a failed transaction",
+      "needed": 5,
+      "got": 13,
+      "met": true,
+      "note": "13 tried; counted when the on-chain error is the expected one"
+    }
+  ],
+  "feesChargedStroops": 117750725
+}

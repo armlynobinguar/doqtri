@@ -111,6 +111,32 @@ Every semantic change bumps an on-chain version; every shipped node leaves a rec
 - **Save & anchor:** one button registers or updates the note's hash on Stellar
 - Link mindmap nodes to GitHub issues and pull requests; the PR's state suggests the node's status
 - Version history with transaction receipts, and a public audit page per document
+- **Verified on Stellar badge:** `/api/badge/<docId>` is a shields-style SVG for a README, showing the
+  anchored version and how many nodes are Verified, read from the ledger like the audit page
+- **Embeddable proof card:** `/embed/d/<docId>` (`?theme=light` for light) shows the latest version,
+  planned vs shipped, the network and the anchoring transaction in any site's iframe; oEmbed at
+  `/api/oembed` lets Notion and others unfurl it. **Share / Embed** on the audit page and in the ship
+  panel copies the Markdown, HTML and link snippets, with a live preview
+- **Plan vs shipped diff:** `/d/<docId>/diff?from=v2&to=v5` compares any two anchored versions:
+  nodes added and status changes (with how many moved to Verified) from the ledger, each linked to
+  its transaction, plus added, dropped, renamed and moved headings when both versions' text is known
+  by hash (the owner's published headings, Doqtri's stored copy of the version, or a copy the viewer
+  adds in the browser)
+- **Auto-verify from GitHub:** connect a repository in Settings → GitHub and add its webhook. When a
+  PR linked to a node is merged, the node moves to Built; once every check on its head commit is
+  green, to Verified (never back). A workspace can let the Doqtri GitHub bot anchor these moves
+  itself (it becomes an on-chain editor, revocable in one click), or confirm them in the ship panel
+  with one signature. The audit page, diff and badge label the bot's statuses "auto-verified by
+  GitHub", with the PR and its checks
+- **Review sign-off:** invite reviewers by Stellar address or by email; each signs a write-once
+  attestation on the DoqtriSignoff contract with Freighter or their passkey wallet. A version shows
+  "waiting for sign-off (1/2)" until every reviewer signed; the audit page lists who signed with
+  their transactions, and the badge, the embed card and the diff say "Signed off by N", all read
+  from the chain
+- **Snapshots of every anchored version:** each version's text is stored when it is anchored, and a
+  past version's `.md` can be added from the ship panel's version history. A snapshot is used only
+  after its SHA-256 is checked against that version's on-chain hash (in the visitor's browser when the
+  owner publishes the text); a mismatch is shown and never used
 
 **Accounts and wallets**
 - **Email sign-up with passkey wallets:** a Stellar smart wallet unlocked by Face ID, fingerprint
@@ -130,6 +156,24 @@ You don't have to trust Doqtri's database to check a claim:
 3. Anyone can open the public audit page at `/d/[docId]`. It rebuilds the version history from
    the ledger and checks that the current content hash matches the anchored one.
 4. Every entry links to its transaction on Stellar Expert, so the check doesn't depend on Doqtri.
+5. Any two versions can be compared at `/d/[docId]/diff`. Node statuses per version are rebuilt
+   from the ledger; headings are only on-chain as part of the hash, so heading changes are shown
+   only from text that hashes to the anchored value.
+6. Doqtri stores the text of each anchored version, but a stored snapshot proves nothing on its
+   own. Before one is used it is hashed and compared with the hash the ledger holds for that version
+   ("verified against chain"); anything else is a "mismatch" and is never used. When the owner
+   publishes the text, the visitor's browser does the hashing; when they publish only headings, the
+   server checks it and sends the headings alone.
+
+7. Review sign-offs are attestations on the DoqtriSignoff contract, signed by each reviewer's own
+   wallet and write-once per version. Pages count them from the contract ("waiting for sign-off
+   (1/2)", "Signed off by N"); Doqtri's invites only say who was asked.
+
+8. A status set from GitHub is signed either by the owner (one-tap confirm) or by the Doqtri
+   GitHub bot, a separate address the workspace made an editor on-chain. The ledger records the
+   signer, so the audit page names the bot and links the PR and its checks. The editor role would let
+   the bot do more than set statuses; Doqtri's server only ever has it call `set_node_status_as`,
+   to Built or Verified, forward only, and never changes a note's hash.
 
 What it proves: which version existed, when, and who signed it. It doesn't judge whether the
 work itself is good.
@@ -192,6 +236,24 @@ samples), **Community** (buy, use, tip, report a copy) and **Yours** (your
 published templates and what they earned). Admins review copy reports at
 `/admin/reports`. Deploying to another network: `market/deploy.sh` (see the
 plan's phase 4 runbook).
+
+### Reviewer sign-off (testnet)
+
+`DoqtriSignoff` (`signoff/`) records reviewer attestations on anchored documents. Each deployment
+is bound to one registry and has no admin or upgrade. Full record:
+[signoff/DEPLOYMENTS.md](./signoff/DEPLOYMENTS.md).
+
+| Field | Value |
+| --- | --- |
+| **Contract ID** | [`CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD`](https://stellar.expert/explorer/testnet/contract/CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD) |
+| **Bound registry** | `CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ` |
+| **Deployed** | 2026-12-03 |
+
+In the app, with `NEXT_PUBLIC_SIGNOFF_CONTRACT_ID` set: **Request review** on anchored notes,
+sign-offs on the audit page, and its calls in the public stats at `/api/stats`. Reviewers can be
+invited by Stellar address or by the email of a Doqtri account with a passkey wallet; invites are
+stored in Supabase (`signoff_invites`) and show in the reviewer's **Reviews** inbox (`/vault/reviews`).
+Who reviews and who signed are always read from the contract, never from the invites.
 
 ### Stellar Mainnet
 
@@ -305,9 +367,30 @@ npm run test:e2e  # Playwright; needs real Supabase keys
 | `OPENAI_API_KEY` (`OPENAI_MODEL`, `AI_DAILY_LIMIT`) | AI import and regenerate |
 | `NEXT_PUBLIC_NETWORK_PASSPHRASE`, `NEXT_PUBLIC_CONTRACT_ID` (+ RPC / Horizon URLs) | Choosing the network; defaults to the testnet contract |
 | `DOQTRI_RELAYER_SECRET`, `CHANNELS_API_KEY` | Passkey wallets: the relayer that submits email users' writes |
-| `GITHUB_TOKEN` | GitHub links on mindmap nodes (higher API rate limit) |
+| `GITHUB_TOKEN` | GitHub links on mindmap nodes (higher API rate limit); also read by auto-verify |
+| `GITHUB_WEBHOOK_SEED`, `GITHUB_APP_WEBHOOK_SECRET`, `DOQTRI_GITHUB_BOT_SECRET` | Auto-verify from GitHub: repo-webhook secrets, a GitHub App's secret, and the bot key that anchors for opted-in workspaces (see below) |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Captcha on sign-up |
 | `DOQTRI_ADMINS`, `CHAIN_*` limits | Admin pages and on-chain rate limits |
+
+### GitHub auto-verify setup
+
+1. Apply `doqtri/backend/migrations/20261206120000_github_auto_verify.sql`.
+2. Set `GITHUB_WEBHOOK_SEED` (32+ random characters) and `GITHUB_TOKEN` (read-only; needed for
+   private repos and GitHub's rate limit). Optionally `GITHUB_APP_WEBHOOK_SECRET` for a GitHub App,
+   whose deliveries go to `/api/github/webhook` with no `?c=`.
+3. For unattended anchoring, set `DOQTRI_GITHUB_BOT_SECRET` to a Stellar secret kept only in the
+   server env. Fund its account on mainnet (testnet uses Friendbot). It needs the v3 registry
+   (`NEXT_PUBLIC_REGISTRY_EDITORS=1`).
+4. In the app, a workspace admin opens **Settings → GitHub** (account menu), connects `owner/name`,
+   and adds the webhook on GitHub with the payload URL and secret shown there, content type JSON, and
+   the events `pull_request`, `check_suite` and `status`.
+5. Optionally **Turn on** auto-anchor: one signature adds the bot as an editor of the workspace
+   on-chain; **Revoke the bot** removes it. Without it, moves wait in each note's ship panel under
+   **From GitHub** for one signature. Personal workspaces always use that one-tap confirm.
+
+The webhook verifies `X-Hub-Signature-256` in constant time, refuses other events, processes each
+`X-GitHub-Delivery` once (a redelivery runs again only after an error), rate-limits per repository,
+and reads every PR from GitHub's API before moving a node, so the payload alone can't move one.
 
 ### Network selection
 
@@ -484,6 +567,14 @@ Every gap the 50 testnet testers reported is now closed:
 - [x] Referral links unique to each user — [`f2a88514`](https://github.com/armlynobinguar/doqtri/commit/f2a88514)
 - [x] A simpler profile page with one "needs attention" banner — [`540f5a47`](https://github.com/armlynobinguar/doqtri/commit/540f5a47)
 - [x] Mindmap styles saved per user and synced across devices; every node shown by default — [`b30683e2`](https://github.com/armlynobinguar/doqtri/commit/b30683e2), [`476b18b4`](https://github.com/armlynobinguar/doqtri/commit/476b18b4)
+- [x] A "Verified on Stellar" README badge and an embeddable proof card with oEmbed (DOQ-72)
+- [x] Plan vs shipped diff between any two anchored versions, on the audit page (DOQ-73)
+- [x] Snapshots of each anchored version, verified against their on-chain hash, so the diff compares
+      headings for every version (DOQ-74)
+- [x] Sign-off in the app: invites by address or email, a Reviews inbox, "waiting for sign-off (1/2)",
+      and "Signed off by N" on the badge, embed card and diff, read from DoqtriSignoff (DOQ-75)
+- [x] Auto-verify from GitHub: a signed webhook moves linked nodes to Built and Verified, anchored by
+      an opt-in, revocable bot editor or confirmed with one tap (DOQ-76)
 
 ### Next
 

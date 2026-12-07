@@ -159,7 +159,7 @@ function writeClient(publicKey: string) {
 }
 
 /** The simulation's error text, which names the contract error code. */
-function simulationError(tx: unknown): string | undefined {
+export function simulationError(tx: unknown): string | undefined {
   const error = (tx as { simulation?: { error?: unknown } }).simulation?.error;
   return typeof error === "string" ? error : undefined;
 }
@@ -220,7 +220,7 @@ function unwrapResult<T>(
  * the funding message rather than a confusing simulation error. Smart wallets
  * pay through the relay, so there is nothing to read.
  */
-async function buildChecked<T>(
+export async function buildChecked<T>(
   source: string,
   build: () => Promise<contract.AssembledTransaction<T>>,
 ): Promise<{ tx: contract.AssembledTransaction<T>; balance: AccountBalance | null }> {
@@ -237,7 +237,7 @@ async function buildChecked<T>(
  * and before the wallet is asked to sign anything, against the balance read
  * while building.
  */
-function preflight(balance: AccountBalance | null, tx: { built?: { fee: string } }): void {
+export function preflight(balance: AccountBalance | null, tx: { built?: { fee: string } }): void {
   if (balance) assertBalanceCovers(balance, Number(tx.built?.fee ?? 0));
 }
 
@@ -282,8 +282,8 @@ async function signSendAndConfirm<T>(tx: contract.AssembledTransaction<T>, hasVe
   return { txHash: sent.hash, version: versionOf(result), feeStroops };
 }
 
-/** Signs and submits with whichever signer `source` is; returns the receipt. */
-async function send<T>(
+/** Signs and submits with whichever signer `source` is; returns the receipt. Also DoqtriSignoff's writes (signoff-client.ts). */
+export async function send<T>(
   source: string,
   tx: contract.AssembledTransaction<T>,
   hasVersion: boolean,
@@ -430,6 +430,17 @@ export const DoqtriRegistry = {
   async readDocWorkspace(docId: string): Promise<string | null> {
     const tx = await readClient().get_doc_workspace({ doc_id: docId });
     return tx.result ?? null;
+  },
+
+  /**
+   * Whether `who` may write the workspace's documents on-chain (its owner,
+   * an admin or an editor); false for an unknown workspace. Throws on
+   * transport errors. Used to see whether a workspace made the GitHub bot
+   * an editor (DOQ-76).
+   */
+  async readIsEditor(workspaceId: string, who: string): Promise<boolean> {
+    const tx = await readClient().is_editor({ workspace_id: workspaceId, who });
+    return tx.result === true;
   },
 
   async registerDocument(
@@ -645,6 +656,27 @@ export const DoqtriRegistry = {
         writeClient(source).add_editor({ workspace_id: workspaceId, admin: source, editor }),
       );
       unwrapResult(tx.result, "add_editor failed", simulationError(tx));
+      preflight(balance, tx);
+      return await send(source, tx, false);
+    } catch (e) {
+      mapInvokeError(e);
+    }
+  },
+
+  /**
+   * Takes `editor` off the workspace's on-chain member list, signed by
+   * `source` (its owner or an admin). The settings page's "Revoke" for the
+   * GitHub bot (DOQ-76). Only with REGISTRY_EDITORS.
+   */
+  async removeEditor(source: string, workspaceId: string, editor: string): Promise<WriteReceipt> {
+    if (!REGISTRY_EDITORS) {
+      throw new DoqtriError("NOT_ENABLED", "Workspace calls aren't enabled on this registry yet.");
+    }
+    try {
+      const { tx, balance } = await buildChecked(source, () =>
+        writeClient(source).remove_editor({ workspace_id: workspaceId, caller: source, editor }),
+      );
+      unwrapResult(tx.result, "remove_editor failed", simulationError(tx));
       preflight(balance, tx);
       return await send(source, tx, false);
     } catch (e) {

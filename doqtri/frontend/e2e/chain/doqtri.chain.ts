@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { editableEditor, readNote, seedNote, serviceRest, setEditorSelection, uniqueTitle } from "../helpers";
 import { activateWorkspace, createTeamWorkspace, deleteWorkspace, setMember } from "../teams";
 import { createChainUser, deleteChainUser, type ChainUser } from "./accounts";
+import { E2E_DOQTRI_ORIGIN } from "../qdit-stub/config";
 import { MARKET_CONTRACT_ID } from "@/lib/stellar/config";
 import { readMarketConfig } from "@/lib/stellar/market-reads";
 import { assertTestnet, CHAIN_STEP_TIMEOUT_MS, rpcCall, untilConfirmed } from "./testnet";
@@ -154,7 +155,7 @@ test("the audit page shows the versions, the build status, and checks a copy", a
     const anchored = (await readNote(anchoredId)).markdown;
     // The page is cached for 30 s; reload until it reflects the writes.
     await untilConfirmed("audit page catching up", async () => {
-      await visitor.goto(`http://localhost:3000/d/${anchoredId}`);
+      await visitor.goto(`${E2E_DOQTRI_ORIGIN}/d/${anchoredId}`);
       await expect(visitor.getByRole("heading", { name: "Version history" })).toBeVisible({ timeout: 2_000 });
       await expect(visitor.getByText("v2", { exact: true }).first()).toBeVisible({ timeout: 2_000 });
       await expect(visitor.getByRole("heading", { name: "Build status" })).toBeVisible({ timeout: 2_000 });

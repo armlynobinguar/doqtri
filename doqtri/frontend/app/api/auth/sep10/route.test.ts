@@ -103,10 +103,21 @@ describe("GET /api/auth/sep10", () => {
     expect(ops[1].value.toString()).toBe("doqtri-abc123.vercel.app");
   });
 
-  it("answers 400 for a C… contract account, pointing at SEP-45", async () => {
-    const res = await get("account=CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ");
+  it("answers 400 for a C… contract account, pointing at SEP-45 and saying whether it is served", async () => {
+    const contract = "CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ";
+    const res = await get(`account=${contract}`);
     expect(res.status).toBe(400);
-    expect(((await res.json()) as { error: string }).error).toMatch(/SEP-45/);
+    // Off: the message DOQ-65 shipped with.
+    expect(((await res.json()) as { error: string }).error).toBe(
+      "Contract accounts (C…) sign in through SEP-45, which is not available yet.",
+    );
+
+    vi.stubEnv("STELLAR_WEB_AUTH_SEP45", "1");
+    vi.stubEnv("STELLAR_WEB_AUTH_CONTRACT_ID", contract);
+    const served = await get(`account=${contract}`);
+    expect(served.status).toBe(400);
+    expect(((await served.json()) as { error: string }).error).toBe("Contract accounts (C…) sign in through SEP-45.");
+    vi.stubEnv("STELLAR_WEB_AUTH_SEP45", "");
   });
 
   it("answers 400 for a missing or malformed account, a memo, or another home_domain", async () => {

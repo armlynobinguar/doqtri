@@ -145,10 +145,12 @@ const more = history?.truncated ? await getDocEvents(supabase, docId, history.ev
 
 At most 500 events come back per call, oldest first. A capped page ends at a ledger boundary
 (the ledger it would split goes to the next page) and has `truncated: true`; ask again with
-`afterLedger` = the last event's ledger. `getDocEvents()` reads the registry; for signoff events
-call `chain_doc_events(<signoff contract>, doc_id)` directly.
+`afterLedger` = the last event's ledger. `getDocEvents()` reads the registry by default; pass a
+contract id as its fourth argument for another indexed contract.
 
-Not wired into the audit page yet; DOQ-62 (attestation view) and version history use it.
+The audit page's "Review sign-off" section (DOQ-62, `lib/stellar/signoff-audit.ts`) reads
+DoqtriSignoff's events this way, only for transaction links: the reviewers and attestations
+themselves come from the contract. Version history does not use the indexer yet.
 
 ## Running it by hand
 

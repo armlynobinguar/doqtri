@@ -71,6 +71,13 @@ export type ChainVersion = {
   contentHash: string;
   txHash: string;
   closedAt: string;
+  /** The ledger the write closed in, from Horizon's paging token; absent when it had none. */
+  ledger?: number;
+  /**
+   * The registry the write went to: the current one, or a legacy registry a
+   * migrated note was first anchored on (LEGACY_CONTRACT_IDS).
+   */
+  registry?: string;
   /**
    * The wallet that signed this write; null for an owner-only write whose
    * signer could not be read, which the note's owner at the time signed.
@@ -390,6 +397,8 @@ export function buildHistory(
           contentHash: call.hash,
           txHash: op.transaction_hash,
           closedAt: op.created_at,
+          ledger: operationLedger(op),
+          registry: writeRegistry(op, registries),
           ...signed,
         });
       }
@@ -410,6 +419,8 @@ export function buildHistory(
         contentHash: call.hash,
         txHash: op.transaction_hash,
         closedAt: op.created_at,
+        ledger: operationLedger(op),
+        registry: writeRegistry(op, registries),
         ...signed,
       });
     } else {
@@ -638,8 +649,16 @@ export function signedWriteTransactions(events: readonly RegistryEvent[], docId:
 /** Bounds one page view's event scan: RPC pages of up to 1000 events. */
 const EVENT_PAGE = 1000;
 const MAX_EVENT_PAGES = 12;
-/** The event window is read in this many slices, newest first. */
+/** The event window is read in at least this many slices, newest first. */
 const EVENT_SLICES = 4;
+/**
+ * At most this many ledgers per slice. Testnet's RPC scans about 10,000
+ * ledgers per getEvents request and past that answers an empty page with
+ * the cursor moved on, which a slice takes as its end (seen live, DOQ-76):
+ * four slices over a week-long window (~120,000 ledgers) then missed every
+ * event but the oldest slice's first 10,000 ledgers, the newest included.
+ */
+export const MAX_SLICE_LEDGERS = 9_000;
 
 /** A registry event with the ledger it closed in. */
 export type LedgerEvent = RegistryEvent & { ledger: number };
@@ -649,6 +668,22 @@ export type EventSource = {
   getHealth(): Promise<{ oldestLedger: number; latestLedger: number }>;
   getEvents(request: rpc.Api.GetEventsRequest): Promise<{ events: LedgerEvent[]; cursor: string }>;
 };
+
+/**
+ * The registry an operation decodeInvocation accepted wrote to: the called
+ * contract, or for a forwarded write the target it wraps (`forward`'s fifth argument).
+ */
+function writeRegistry(op: HorizonOperation, registries: readonly string[]): string {
+  const params = op.parameters!;
+  const called = Address.fromScVal(decode(params[0].value)).toString();
+  return registries.includes(called) ? called : Address.fromScVal(decode(params[6].value)).toString();
+}
+
+/** The ledger a Horizon operation closed in: its paging token is a TOID. */
+function operationLedger(op: HorizonOperation): number | undefined {
+  const ledger = op.paging_token ? cursorLedger(op.paging_token) : Number.NaN;
+  return Number.isSafeInteger(ledger) && ledger > 0 ? ledger : undefined;
+}
 
 /** The ledger an RPC cursor (`<toid>-<index>`) points into, or NaN. */
 function cursorLedger(cursor: string): number {
@@ -670,13 +705,19 @@ function cursorLedger(cursor: string): number {
 export async function scanRegistryEvents(
   server: EventSource,
   filters: rpc.Api.EventFilter[],
-  { pageLimit = EVENT_PAGE, maxPages = MAX_EVENT_PAGES, slices = EVENT_SLICES } = {},
+  options: { pageLimit?: number; maxPages?: number; slices?: number } = {},
 ): Promise<{ events: LedgerEvent[]; complete: boolean }> {
   const { oldestLedger, latestLedger } = await server.getHealth();
   // The window's oldest ledger moves on as ledgers close; start a little
   // inside it so the first request is not refused as out of range.
   const first = oldestLedger + 10;
   const last = latestLedger + 1;
+  // Unless the caller chose, enough slices that none is wider than one
+  // request reads (MAX_SLICE_LEDGERS), and pages to read each of them.
+  const needed = Math.ceil((last - first) / MAX_SLICE_LEDGERS);
+  const pageLimit = options.pageLimit ?? EVENT_PAGE;
+  const slices = options.slices ?? Math.max(EVENT_SLICES, needed);
+  const maxPages = options.maxPages ?? Math.max(MAX_EVENT_PAGES, slices + 4);
   const span = Math.max(1, Math.ceil((last - first) / slices));
   const events: LedgerEvent[] = [];
   let pages = 0;

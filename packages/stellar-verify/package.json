@@ -1,0 +1,51 @@
+{
+  "name": "@usedoqtri/stellar-verify",
+  "version": "0.1.0",
+  "description": "Check a Doqtri document, file, export bundle or reviewer attestation against Stellar testnet without trusting Doqtri's website or database.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/armlynobinguar/doqtri.git",
+    "directory": "packages/stellar-verify"
+  },
+  "homepage": "https://github.com/armlynobinguar/doqtri/tree/main/packages/stellar-verify#readme",
+  "keywords": [
+    "stellar",
+    "soroban",
+    "doqtri",
+    "attestation",
+    "verifier"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./schema.json": "./schema.json"
+  },
+  "bin": {
+    "doqtri-verify": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "schema.json",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^16.4.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "typescript": "^5.9"
+  }
+}

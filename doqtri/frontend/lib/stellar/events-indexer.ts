@@ -362,14 +362,20 @@ export type DocEvents = {
 export const DOC_EVENTS_PAGE = 500;
 
 /**
- * One registry document's indexed events, oldest first, through
- * chain_doc_events() (callable by anon too). Null for a malformed doc id.
- * `afterLedger` pages: only events after that ledger. Not wired into the
- * audit page yet: DOQ-62 and version history use it.
+ * One document's indexed events, oldest first, through chain_doc_events()
+ * (callable by anon too): the registry's by default, or another indexed
+ * contract's (the audit page's sign-offs read SIGNOFF_CONTRACT_ID's, DOQ-62).
+ * Null for a malformed doc id. `afterLedger` pages: only events after that
+ * ledger.
  */
-export async function getDocEvents(client: SupabaseClient, docId: string, afterLedger?: number): Promise<DocEvents | null> {
+export async function getDocEvents(
+  client: SupabaseClient,
+  docId: string,
+  afterLedger?: number,
+  contractId: string = CONTRACT_ID,
+): Promise<DocEvents | null> {
   const { data, error } = await client.rpc("chain_doc_events", {
-    p_contract_id: CONTRACT_ID,
+    p_contract_id: contractId,
     p_doc_id: docId,
     p_after_ledger: afterLedger ?? null,
   });
