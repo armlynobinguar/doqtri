@@ -63,14 +63,25 @@ stellar contract deploy --wasm-hash 99738baa94faf95cdfc7f7b373fdb21e9db76e475ad7
   mainnet registry.
 - Once set, stellar.toml lists the contract and the events indexer
   (`GET /api/chain/jobs`) starts storing DoqtriSignoff events.
-- Optional: push a `signoff-v0.1.0` tag to run the release workflow below.
+- Done on 2026-12-03: the `signoff-v0.1.0` tag was pushed and the release
+  workflow ran. Its result is below.
 
 ### Build workflow
 
 `.github/workflows/signoff-release.yml` runs Stellar Expert's
 [soroban-build-workflow](https://github.com/stellar-expert/soroban-build-workflow)
 on a `signoff-v*` tag (for example `signoff-v0.1.0`), with
-`relative_path: signoff` and `package: doqtri-signoff`. It has not been run yet.
+`relative_path: signoff` and `package: doqtri-signoff`.
+
+It ran once, on 2026-12-03, for the tag `signoff-v0.1.0` at commit `adeadbd5`
+(the contract source and Cargo files in `signoff/` are the same there as in
+`b6f57e9c`; only `DEPLOYMENTS.md` and `README.md` differ):
+[run 47231372323](https://github.com/armlynobinguar/doqtri/actions/runs/47231372323),
+[release](https://github.com/armlynobinguar/doqtri/releases/tag/signoff-v0.1.0_signoff_doqtri-signoff_pkg0.1.0_cli28.1.0).
+The release's `doqtri-signoff_v0.1.0.wasm` has sha256
+`5883e30f7e53470329365f6a2b67087c09dc1aa6d6699461b5b15ac6211aca9f` (8802 bytes).
+That is not the deployed hash `99738baa…6358`, as expected below. On 2026-12-07
+Stellar Expert's API gave `validation.status: unverified` for the contract.
 
 **It can build this layout.** `signoff/` is a member of the root Cargo
 workspace; run from `signoff/`, `cargo metadata` finds the package and its
