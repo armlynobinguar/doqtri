@@ -1,0 +1,46 @@
+{
+  "command": "extend",
+  "network": "testnet",
+  "latestLedger": 6117670,
+  "dryRun": true,
+  "counts": {
+    "inspected": 1131,
+    "live": 1131,
+    "extended": 0,
+    "planned": 0,
+    "skipped": 1131,
+    "unrestorable": 0,
+    "failed": 0,
+    "unconfirmed": 0
+  },
+  "feeStroops": 0,
+  "transactions": [],
+  "failed": [],
+  "unconfirmed": [],
+  "unrestorable": [],
+  "plan": {
+    "thresholdLedgers": 1728000,
+    "extendToLedgers": 2073600,
+    "batchSize": 20,
+    "batches": 0,
+    "batchesSent": 0
+  },
+  "maxFeeXlm": 130,
+  "contracts": [
+    {
+      "id": "CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ",
+      "provider": "registry"
+    },
+    {
+      "id": "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD",
+      "provider": "generic"
+    }
+  ],
+  "coverage": {
+    "CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ": {
+      "documents": 750,
+      "nodeCountOnChain": 317,
+      "nodeKeysKnown": 317
+    }
+  }
+}
