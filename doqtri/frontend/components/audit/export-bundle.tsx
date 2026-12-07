@@ -6,7 +6,7 @@ import { exportBundleFilename, type ExportBundle } from "@/lib/stellar/export-bu
 
 /**
  * Downloads the current version's export bundle (DOQ-64), which a reviewer
- * checks without this site: `npx @doqtri/stellar-verify bundle <file>`.
+ * checks without this site: `npx @usedoqtri/stellar-verify bundle <file>`.
  */
 export function ExportBundleButton({ bundle }: { bundle: ExportBundle }) {
   function download() {
@@ -25,7 +25,7 @@ export function ExportBundleButton({ bundle }: { bundle: ExportBundle }) {
         size="sm"
         variant="outline"
         data-testid="export-bundle"
-        title="Download this version's record, to check with @doqtri/stellar-verify"
+        title="Download this version's record, to check with @usedoqtri/stellar-verify"
         onClick={download}
       >
         <DownloadIcon />
@@ -33,7 +33,7 @@ export function ExportBundleButton({ bundle }: { bundle: ExportBundle }) {
       </Button>
       <span className="text-muted-foreground text-[12px]">
         Check it without this site:{" "}
-        <code className="font-mono">npx @doqtri/stellar-verify bundle {exportBundleFilename(bundle)}</code>
+        <code className="font-mono">npx @usedoqtri/stellar-verify bundle {exportBundleFilename(bundle)}</code>
       </span>
     </div>
   );

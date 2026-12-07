@@ -1,5 +1,5 @@
 {
-  "name": "@doqtri/stellar-verify",
+  "name": "@usedoqtri/stellar-verify",
   "version": "0.1.0",
   "description": "Check a Doqtri document, file, export bundle or reviewer attestation against Stellar testnet without trusting Doqtri's website or database.",
   "license": "MIT",

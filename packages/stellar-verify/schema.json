@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/armlynobinguar/doqtri/blob/main/packages/stellar-verify/schema.json",
   "title": "Doqtri export bundle (doqtri-bundle/v1)",
-  "description": "One anchored version of a Doqtri document, as the audit page /d/<docId> exports it. Every value is a claim: @doqtri/stellar-verify checks it against Stellar RPC, and refuses a bundle whose network or contract ids differ from the ones it is configured to trust.",
+  "description": "One anchored version of a Doqtri document, as the audit page /d/<docId> exports it. Every value is a claim: @usedoqtri/stellar-verify checks it against Stellar RPC, and refuses a bundle whose network or contract ids differ from the ones it is configured to trust.",
   "type": "object",
   "additionalProperties": false,
   "required": [
