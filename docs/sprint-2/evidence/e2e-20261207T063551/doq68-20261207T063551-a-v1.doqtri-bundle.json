@@ -1,0 +1,11 @@
+{
+  "format": "doqtri-bundle/v1",
+  "doc_id": "doq68-20261207T063551-a",
+  "version": 1,
+  "sha256": "1209c9ecaf6ab728fdf9ddf5fe6d47f979a58e305cf5e098417314e081cd3959",
+  "tx_hash": "6518200752d3db673f0dccc219d10db997970f553e06158e48ed45c8dfba08d4",
+  "ledger": 6120347,
+  "network_passphrase": "Test SDF Network ; September 2015",
+  "registry_contract_id": "CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ",
+  "signoff_contract_id": "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD"
+}
