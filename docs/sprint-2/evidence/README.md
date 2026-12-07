@@ -14,7 +14,7 @@ Facts on this page were checked on 2026-12-07 (UTC). Where something is not met,
 | Scripted suite, the one final complete run | [e2e-20261207T063551.md](e2e-20261207T063551.md): 200 transactions, each linked |
 | Verifier on npm | [`@usedoqtri/stellar-verify`](https://www.npmjs.com/package/@usedoqtri/stellar-verify) 0.1.0 |
 | stellar.toml | <https://www.doqtri.xyz/.well-known/stellar.toml> |
-| Audit page example, no sign-in needed | <https://www.doqtri.xyz/d/doq64-verify-202612031656>. Its sign-off was made by a script, not in the app |
+| Audit page examples, no sign-in needed | <https://www.doqtri.xyz/d/764f668a-401c-4abd-8e63-fb2a810156bd>: review requested and signed off in the app on 2026-12-07. <https://www.doqtri.xyz/d/doq64-verify-202612031656>: its sign-off was made by a script, not in the app |
 | Every target and its result | [Targets](#targets-sow-36) and [Core acceptance criteria](#core-acceptance-criteria-sow-41) |
 | Demo video | [Demo video](#demo-video) |
 
@@ -30,13 +30,12 @@ Each is explained where it belongs below.
 6. **Wallets.** SEP-10 was run with SDK keypairs. No browser wallet is recorded as tested yet.
 7. **Package name.** The SOW says `@doqtri/stellar-verify`. That npm scope was not available, so the package is `@usedoqtri/stellar-verify`.
 8. **Demo video.** Its link is not on this page yet. The SOW also asks for a recording of the verifier and for the fee step to be shown. Both are planned as scenes of this video, so neither has a link yet.
-9. **Request review and Sign off in the app.** Built and merged. Attestations show on the audit page. No run of the in-app actions is recorded: the sign-off on the audit page example was made by a script. The demo video is to cover it once linked.
+9. **Request review and Sign off in the app.** Built and merged. One run in the app is on the ledger and linked under [Demo video](#demo-video). The ledger does not record which program sent a transaction, so what ties that run to the app's buttons is the demo video, which is not linked yet.
 
 ### Open until submission
 
 - On 2026-12-14, the end of the sprint: read the registry's WASM hash again ([Registry WASM hash](#registry-wasm-hash)) and run the keeper's `inspect` again, to confirm no entry is within 30 days of expiry.
 - The demo video's link.
-- An audit page whose review was requested and signed off in the app. Its line is under [Demo video](#demo-video).
 - SEP-45 sign-in on a deployed site.
 - A TTL extension sent by an outside party.
 
@@ -145,7 +144,7 @@ Numbers for the suite are from the one final complete run, [e2e-20261207T063551.
 | D1 | DoqtriSignoff is deployed on testnet with `add_reviewer`, `remove_reviewer`, `attest`, `get_reviewers`, `get_attestations` | Pass | [Stellar Expert](https://stellar.expert/explorer/testnet/contract/CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD), [DEPLOYMENTS.md](../../../signoff/DEPLOYMENTS.md) |
 | D1 | Authorization and refusal tests pass | Pass | [CI job](https://github.com/armlynobinguar/doqtri/actions/runs/47774183721/job/146477521122), [refusals on testnet](e2e-20261207T063551.md#refusals) |
 | D1 | Build information published, subject to workflow compatibility | Published. It does not verify the deployed binary | [Build verification](#build-verification) |
-| D1 | Request review and Sign off in the app | Built and merged. Attestations show on the audit page. No recorded run of the in-app actions; the demo video is to cover it once linked | [#156](https://github.com/armlynobinguar/doqtri/pull/156), [#164](https://github.com/armlynobinguar/doqtri/pull/164), [audit page example](https://www.doqtri.xyz/d/doq64-verify-202612031656), made by a script |
+| D1 | Request review and Sign off in the app | Built and merged. One run in the app on 2026-12-07 is on the ledger. The demo video is to show it once linked | [#156](https://github.com/armlynobinguar/doqtri/pull/156), [#164](https://github.com/armlynobinguar/doqtri/pull/164), [audit page of the in-app run](https://www.doqtri.xyz/d/764f668a-401c-4abd-8e63-fb2a810156bd) |
 | D2 | The keeper CLI extends eligible entries | Pass | [keeper-extend-2026-12-07.md](keeper-extend-2026-12-07.md) |
 | D2 | At least one extension from an unrelated funded account | Met by a non-deployer account. Not yet by an outside party | [`497b342d…`](https://stellar.expert/explorer/testnet/tx/497b342d242dc01d1e61c47cc053611e14e2a8e4ba72af909f802df1a9a83207) |
 | D2 | Restores one archived test entry | Pass, on the superseded registry | [`b944d572…`](https://stellar.expert/explorer/testnet/tx/b944d5722fd9edaf70a9bbb8cab51e3e7c79fa07b03e5005e0d9ea83215c6e62) |
@@ -199,7 +198,11 @@ Both were run for the last row. Neither signs or sends anything. The sprint ends
 
 **VIDEO LINK: NOT ADDED YET. Replace this line with the public link to the recording.**
 
-**IN-APP EXAMPLE: NOT ADDED YET. Replace this line with the link to an audit page whose review was requested and signed off in the app.**
+In-app example: <https://www.doqtri.xyz/d/764f668a-401c-4abd-8e63-fb2a810156bd>. On 2026-12-07 the note's owner anchored it ([transaction](https://stellar.expert/explorer/testnet/tx/96f4112c82b5292537dd40b159f735f8197a22436156e61826d149143d2b54a6)), named a reviewer with **Request review** ([transaction](https://stellar.expert/explorer/testnet/tx/1bba15896a6125b3fc72192decbe4e67c4aa420370085c80625125501648bb30)), and the reviewer signed off on version 1 with **Sign off** ([transaction](https://stellar.expert/explorer/testnet/tx/f41c32c146717b29ebc3147c928c08e6a2356a660e779a8e70eeb37b3b4c22d3), ledger 6118643), all in the app on production. The ledger shows the three calls and their signers. It does not show which program sent them. Check the sign-off yourself:
+
+```sh
+npx @usedoqtri/stellar-verify attestation 764f668a-401c-4abd-8e63-fb2a810156bd 1 GCE7Y2QJZZI55L5ZA6JXBZGLB63B66SP3ETQZRGUCS4RXQQGI7TXH6VD
+```
 
 The script it follows is [demo-script.md](../demo-script.md): sign in, save and anchor a note with the fee step, request a review, sign off as the reviewer, the public audit page and Export bundle, the npm verifier with a tampered file, and the keeper.
 
@@ -252,7 +255,7 @@ These could not be checked from public sources while writing this page. They are
 - That a sign-in through SEP-10 completes on the production site. Production's stellar.toml names the endpoint; no challenge was requested from it for this page.
 - The event indexer's stored rows, from any public source. The reading under [Shortfalls](#shortfalls), item 5, is the project's own, of staging. Production's tables were not read. The audit page can also take its transaction links from RPC, so the page does not prove it.
 - The local SEP-45 test run. Its result is stated in pull request #169 only. There is no log to check it against.
-- The in-app Request review and Sign off actions. The browser tests (`signoff.chain.ts`) are not run in CI, no run log is in the repository, and the audit page example was made by a script.
+- That the in-app example's transactions were sent from the app. They are on the ledger with the owner's and the reviewer's signatures; the ledger does not record the sending program. The browser tests (`signoff.chain.ts`) are not run in CI and no run log is in the repository.
 - The on-chain error text of the 13 refusals. The explorer shows the failures; the error codes were not read again from RPC for this page.
 - The content of the demo video. This page has no link to it yet.
 - Reading a CI job's log on GitHub needs a GitHub sign-in, and GitHub keeps logs for a limited time. The job pages show the result without one.
