@@ -1,11 +1,11 @@
-name: Release @doqtri/stellar-verify
+name: Release @usedoqtri/stellar-verify
 
-# Publishes @doqtri/stellar-verify to npm when a `stellar-verify-v<version>` tag
+# Publishes @usedoqtri/stellar-verify to npm when a `stellar-verify-v<version>` tag
 # is pushed, with npm provenance, then installs the published package on a
 # clean runner and checks real testnet records with it.
 #
 # Needs the NPM_TOKEN repository secret: an npm automation token that can
-# publish under the @doqtri scope. Nothing else in the repository reads it.
+# publish under the @usedoqtri scope. Nothing else in the repository reads it.
 #
 # The clean-install job also runs on its own (Actions → Run workflow), to
 # re-check a release that is already on npm.
@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Published @doqtri/stellar-verify version to check"
+        description: "Published @usedoqtri/stellar-verify version to check"
         required: true
         default: "0.1.0"
 
@@ -121,10 +121,10 @@ jobs:
           VERSION: ${{ steps.v.outputs.version }}
         run: |
           for i in $(seq 1 30); do
-            npm view "@doqtri/stellar-verify@$VERSION" version && exit 0
+            npm view "@usedoqtri/stellar-verify@$VERSION" version && exit 0
             sleep 10
           done
-          echo "@doqtri/stellar-verify@$VERSION never appeared on npm" >&2
+          echo "@usedoqtri/stellar-verify@$VERSION never appeared on npm" >&2
           exit 1
 
       - name: An anchored file matches; a changed byte does not
@@ -133,7 +133,7 @@ jobs:
           VERSION: ${{ steps.v.outputs.version }}
         run: |
           set -euo pipefail
-          pkg="@doqtri/stellar-verify@$VERSION"
+          pkg="@usedoqtri/stellar-verify@$VERSION"
           file="$GITHUB_WORKSPACE/packages/stellar-verify/test/fixtures/doq64-fixture.md"
           npx --yes "$pkg" file "$file" doq64-verify-202612031656 | tee match.json
           jq -e '.result == "match"' match.json
@@ -150,7 +150,7 @@ jobs:
           VERSION: ${{ steps.v.outputs.version }}
         run: |
           set -euo pipefail
-          pkg="@doqtri/stellar-verify@$VERSION"
+          pkg="@usedoqtri/stellar-verify@$VERSION"
           npx --yes "$pkg" attestation doq64-verify-202612031656 1 GBQVM6Z4UC4TZ6OSILYA53NCMKAJWFW64MP6W6F5NYCUZP7Z3BVJK4A6 | tee yes.json
           jq -e '.result == "match"' yes.json
           code=0

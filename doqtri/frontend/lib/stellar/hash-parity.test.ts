@@ -18,7 +18,7 @@ const TEXTS = [
   "x".repeat(100_000),
 ];
 
-describe("hash parity with @doqtri/stellar-verify", () => {
+describe("hash parity with @usedoqtri/stellar-verify", () => {
   it.each(TEXTS.map((t) => [JSON.stringify(t).slice(0, 40), t]))("text %s", async (_, text) => {
     expect(verifierSha256Hex(text)).toBe(await sha256Hex(text));
     expect(verifierSha256Hex(new TextEncoder().encode(text))).toBe(await sha256Hex(text));

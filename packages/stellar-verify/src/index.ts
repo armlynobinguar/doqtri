@@ -1,5 +1,5 @@
 /**
- * `@doqtri/stellar-verify`: check Doqtri records on Stellar without trusting
+ * `@usedoqtri/stellar-verify`: check Doqtri records on Stellar without trusting
  * Doqtri's website or database. Reads public Soroban RPC only.
  */
 

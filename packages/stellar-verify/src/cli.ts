@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// npx @doqtri/stellar-verify file | document | bundle | attestation
+// npx @usedoqtri/stellar-verify file | document | bundle | attestation
 //
 // JSON on stdout, always: the result, or { "result": "error", "error": { code, message } }.
 // Exit codes: 0 match, 1 mismatch, 2 usage error or refused input, 3 unavailable,
@@ -15,7 +15,7 @@ export const EXIT = { MATCH: 0, MISMATCH: 1, USAGE: 2, UNAVAILABLE: 3, INTERNAL:
 
 const testnet = NETWORKS[DEFAULT_NETWORK]!;
 
-const USAGE = `@doqtri/stellar-verify: check Doqtri records on Stellar without trusting Doqtri
+const USAGE = `@usedoqtri/stellar-verify: check Doqtri records on Stellar without trusting Doqtri
 
 Usage:
   doqtri-verify file <path> <docId>

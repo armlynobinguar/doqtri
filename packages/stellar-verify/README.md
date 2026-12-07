@@ -1,4 +1,4 @@
-# `@doqtri/stellar-verify`
+# `@usedoqtri/stellar-verify`
 
 Check a Doqtri record on Stellar testnet without trusting Doqtri's website or
 database (the RPC is still trusted: see below). It reads the DoqtriRegistry and
@@ -14,20 +14,20 @@ Node 22.18 or later.
 ```sh
 # A note anchored on testnet: the file below hashes to its v1
 curl -sO https://raw.githubusercontent.com/armlynobinguar/doqtri/main/packages/stellar-verify/test/fixtures/doq64-fixture.md
-npx @doqtri/stellar-verify file doq64-fixture.md doq64-verify-202612031656
+npx @usedoqtri/stellar-verify file doq64-fixture.md doq64-verify-202612031656
 
 # A reviewer's sign-off of that version, and someone who never signed
-npx @doqtri/stellar-verify attestation doq64-verify-202612031656 1 GBQVM6Z4UC4TZ6OSILYA53NCMKAJWFW64MP6W6F5NYCUZP7Z3BVJK4A6
-npx @doqtri/stellar-verify attestation doq64-verify-202612031656 1 GCTXTWBZULSU6I5MUHRZOP2DQCMI76C2K5MUHLS3MCWJYWNBEWIDI3XE
+npx @usedoqtri/stellar-verify attestation doq64-verify-202612031656 1 GBQVM6Z4UC4TZ6OSILYA53NCMKAJWFW64MP6W6F5NYCUZP7Z3BVJK4A6
+npx @usedoqtri/stellar-verify attestation doq64-verify-202612031656 1 GCTXTWBZULSU6I5MUHRZOP2DQCMI76C2K5MUHLS3MCWJYWNBEWIDI3XE
 
 # A bundle downloaded with "Export bundle" on a Doqtri audit page (/d/<docId>)
-npx @doqtri/stellar-verify bundle 7f290b08-f512-46bc-80b7-46644fe8a23d-v2.doqtri-bundle.json --file note.md
+npx @usedoqtri/stellar-verify bundle 7f290b08-f512-46bc-80b7-46644fe8a23d-v2.doqtri-bundle.json --file note.md
 ```
 
 Each prints JSON with `"result"`: `match`, `mismatch` or `unavailable`.
 
 ```ts
-import { verifyAttestation, verifyBundle, verifyDocument, verifyFile } from "@doqtri/stellar-verify";
+import { verifyAttestation, verifyBundle, verifyDocument, verifyFile } from "@usedoqtri/stellar-verify";
 
 const f = await verifyFile("note.md", "7f290b08-f512-46bc-80b7-46644fe8a23d"); // a path or the bytes
 f.result;   // "match" | "mismatch" | "unavailable"
@@ -137,7 +137,7 @@ whether the reviewer is listed.
 | `exported_at` | Informational; optional and never checked |
 
 No other field is allowed. The JSON Schema ships in the package as
-`@doqtri/stellar-verify/schema.json`; `validateBundle` checks the same rules.
+`@usedoqtri/stellar-verify/schema.json`; `validateBundle` checks the same rules.
 
 ## Which contracts
 
