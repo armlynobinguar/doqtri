@@ -22,9 +22,23 @@ npx @usedoqtri/stellar-verify attestation doq64-verify-202612031656 1 GCTXTWBZUL
 
 # A bundle downloaded with "Export bundle" on a Doqtri audit page (/d/<docId>)
 npx @usedoqtri/stellar-verify bundle 7f290b08-f512-46bc-80b7-46644fe8a23d-v2.doqtri-bundle.json --file note.md
+
+# A bundle and its file kept in this repository, then a copy of the file with one change
+B=https://raw.githubusercontent.com/armlynobinguar/doqtri/main/docs/sprint-2/evidence/e2e-20261207T063551
+curl -sO $B/doq68-20261207T063551-a-v3.doqtri-bundle.json -O $B/doq68-20261207T063551-a-v3.md -O $B/doq68-20261207T063551-a-v3.tampered.md
+npx @usedoqtri/stellar-verify bundle doq68-20261207T063551-a-v3.doqtri-bundle.json --file doq68-20261207T063551-a-v3.md
+npx @usedoqtri/stellar-verify file doq68-20261207T063551-a-v3.tampered.md doq68-20261207T063551-a
 ```
 
-Each prints JSON with `"result"`: `match`, `mismatch` or `unavailable`.
+Each prints JSON with `"result"`: `match`, `mismatch` or `unavailable`. The last one is
+`mismatch`, with exit code 1. The bundle check also prints a `"transaction"` result of
+its own. Public RPC keeps a transaction for about 7 days. After that, the bundle of a
+current version still prints `"result": "match"` from the registry, while its
+`"transaction"` result turns `unavailable`.
+
+To check your own note, get two files from the app. **Export bundle** on the note's audit
+page (`/d/<docId>`) downloads `<docId>-v<N>.doqtri-bundle.json`. **Anchored .md** in the
+note's ship panel downloads the exact text whose hash is on-chain.
 
 ```ts
 import { verifyAttestation, verifyBundle, verifyDocument, verifyFile } from "@usedoqtri/stellar-verify";
@@ -68,7 +82,8 @@ what is trusted: `--registry <C…>`, `--signoff <C…>` and
   the chain, a failed transaction, or no attestation by that reviewer (the reasons
   say whether the reviewer is on the document's reviewer list at all).
 - **`unavailable`**: the chain can't say right now. The RPC is down, a ledger entry
-  the read needs is archived (restore it, e.g. with `doqtri-keeper`, and retry), or
+  the read needs is archived (restore it and retry: see
+  [Keep a record live by hand](#keep-a-record-live-by-hand)), or
   there isn't enough data: an older version whose transaction is past the RPC's
   retention window, or a bundle for an older version with no transaction.
 
@@ -76,8 +91,8 @@ what is trusted: `--registry <C…>`, `--signoff <C…>` and
 
 **Hashing.** SHA-256 over the file's raw bytes, exactly as the Doqtri app hashes a
 note before anchoring it (`doqtri/frontend/lib/stellar/hash.ts`): the note's
-markdown as UTF-8, no BOM added, no newline or Unicode normalisation. "Download
-anchored .md" in the app writes those bytes. The app's tests check this package's
+markdown as UTF-8, no BOM added, no newline or Unicode normalisation. "Anchored .md"
+in the app's ship panel writes those bytes. The app's tests check this package's
 hash against the app's own function (`lib/stellar/hash-parity.test.ts`).
 
 **`verifyFile` and `verifyDocument`** read the registry's `get_document`. The
@@ -162,6 +177,76 @@ plain `http://` URL to anything but localhost.
 
 The registry's admin can upgrade it. The verifier pins contract ids, not WASM
 hashes, so it reads whatever code the registry runs.
+
+## Keep a record live by hand
+
+A record can be checked only while its ledger entries are live. Every Soroban entry
+has a time to live (TTL). When it runs out the entry is archived, and the verifier
+answers `unavailable` until someone restores it. Extending and restoring are
+permissionless: any funded account can pay for them. It doesn't have to be Doqtri,
+the contract's deployer or the document's owner.
+
+[`doqtri-keeper`](../../keeper) does this for every entry in batches. Its runbook is
+[docs/sprint-2/keeper.md](../../docs/sprint-2/keeper.md). The `stellar` CLI does the
+same job one entry at a time. The commands below were checked against stellar CLI
+27.0.0.
+
+The entries behind one document:
+
+| Contract | Entry | Key, as JSON |
+| --- | --- | --- |
+| DoqtriRegistry | The document: owner, version, hash | `{"vec":[{"symbol":"Doc"},{"string":"<docId>"}]}` |
+| DoqtriRegistry | One node's status | `{"vec":[{"symbol":"Node"},{"string":"<docId>"},{"string":"<nodeId>"}]}` |
+| DoqtriSignoff | The reviewer list | `{"vec":[{"symbol":"Reviewers"},{"string":"<docId>"}]}` |
+| DoqtriSignoff | One version's attestations | `{"vec":[{"symbol":"Attestations"},{"string":"<docId>"},{"u32":<version>}]}` |
+| Either | The contract instance | no key |
+| Either | The contract code | its WASM hash |
+
+A document in a workspace also has `DocWorkspace` and `Workspace` entries on the
+registry. The runbook lists them. Replace each value in angle brackets, in the table
+and in the commands below, with your own.
+
+```sh
+export STELLAR_RPC_URL=https://soroban-testnet.stellar.org
+export STELLAR_NETWORK_PASSPHRASE="Test SDF Network ; September 2015"
+REG=CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ
+SIG=CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD
+
+# Encode a key. This one is a public test document.
+KEY=$(echo '{"vec":[{"symbol":"Doc"},{"string":"1ddab12a-1b57-49c6-8a32-558ca51deeec"}]}' | stellar xdr encode --type ScVal)
+
+# Read the entry. Free, no account. The last number printed is the ledger it lives until.
+stellar contract read --id $REG --key-xdr "$KEY" --durability persistent --output json
+
+# Read a contract's instance. It names the WASM hash of its code.
+stellar contract read --id $SIG --output json
+```
+
+Extending and restoring send a transaction, so they need a funded account and cost a
+fee. `stellar keys generate me --network testnet --fund` makes a funded testnet
+identity called `me`.
+
+```sh
+# Extend a data entry to 90 days from now. One day is 17,280 ledgers.
+stellar contract extend --id $REG --key-xdr "$KEY" --durability persistent --ledgers-to-extend 1555200 --source-account me
+
+# Extend a contract's instance (no key), then its code
+stellar contract extend --id $SIG --ledgers-to-extend 1555200 --source-account me
+stellar contract extend --wasm-hash <hash from the instance> --ledgers-to-extend 1555200 --source-account me
+
+# Restore an archived entry, then extend it. A restored entry gets only the network's
+# minimum TTL, about 7 days on testnet.
+stellar contract restore --id $REG --key-xdr "$KEY" --durability persistent --source-account me
+```
+
+`--ledgers-to-extend` is the TTL the entry should have counted from now, not a number
+added to what it has. An entry that already has more is left as it is. Add
+`--build-only` to any of these to print the transaction without signing or sending
+it.
+
+Limits: an archived temporary entry can't be restored. Neither contract has
+temporary entries. The network caps how long an entry can live, so a very large
+`--ledgers-to-extend` is refused.
 
 ## Develop
 

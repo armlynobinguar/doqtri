@@ -152,21 +152,24 @@ If DoqtriSignoff needs its own discovery, add a `signoff` provider in `keeper/sr
 These do the same as the keeper, one entry at a time (stellar CLI 27). `--ledgers-to-extend` is the target TTL from now, like the keeper's `--extend-to-days`. 1 day = 17280 ledgers.
 
 ```sh
-NET="--rpc-url https://soroban-testnet.stellar.org --network-passphrase 'Test SDF Network ; September 2015'"
+export STELLAR_RPC_URL=https://soroban-testnet.stellar.org
+export STELLAR_NETWORK_PASSPHRASE="Test SDF Network ; September 2015"
 ID=CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ
 
-# Read one entry (value and live-until). --key-xdr is the ScVal key, here Doc("gian-gabriel-pagador-plan-v2")
-stellar contract read --id $ID --durability persistent --output json $NET \
-  --key-xdr AAAAEAAAAAEAAAACAAAADwAAAANEb2MAAAAADgAAABxnaWFuLWdhYnJpZWwtcGFnYWRvci1wbGFuLXYy
+# Read one entry (value and live-until). --key-xdr is the ScVal key, here Doc("1ddab12a-1b57-49c6-8a32-558ca51deeec")
+stellar contract read --id $ID --durability persistent --output json \
+  --key-xdr AAAAEAAAAAEAAAACAAAADwAAAANEb2MAAAAADgAAACQxZGRhYjEyYS0xYjU3LTQ5YzYtOGEzMi01NThjYTUxZGVlZWM=
 
 # Extend one data entry, the instance (no key), or the code
-stellar contract extend --id $ID --key-xdr <ScVal base64> --durability persistent --ledgers-to-extend 1555200 --source-account <key> $NET
-stellar contract extend --id $ID --ledgers-to-extend 1555200 --source-account <key> $NET
-stellar contract extend --wasm-hash <hex hash> --ledgers-to-extend 1555200 --source-account <key> $NET
+stellar contract extend --id $ID --key-xdr <ScVal base64> --durability persistent --ledgers-to-extend 1555200 --source-account <key>
+stellar contract extend --id $ID --ledgers-to-extend 1555200 --source-account <key>
+stellar contract extend --wasm-hash <hex hash> --ledgers-to-extend 1555200 --source-account <key>
 
 # Restore an archived entry
-stellar contract restore --id $ID --key-xdr <ScVal base64> --durability persistent --source-account <key> $NET
+stellar contract restore --id $ID --key-xdr <ScVal base64> --durability persistent --source-account <key>
 ```
+
+Replace each value in angle brackets with your own before running a command. The verifier guide has the same commands with the keys for DoqtriSignoff: [packages/stellar-verify/README.md](../../packages/stellar-verify/README.md#keep-a-record-live-by-hand).
 
 To get the ScVal for a key, run this in `keeper/`:
 
