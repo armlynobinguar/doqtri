@@ -7,16 +7,18 @@ import type { WriteReceipt } from "@/lib/stellar/contract-client";
 import { formatFeeXlm } from "@/lib/stellar/fee-preview";
 
 /*
- * The ship panel's card for the write it just made. A paid write the relay
+ * The card for the write the ship panel (or a sign-off, DOQ-62) just made. A paid write the relay
  * answered 202 for (DOQ-5) is not a failure: the network took it but no
  * ledger had it yet, so the card says "sent" with a Pending badge and no
  * version, which the write doesn't have until it lands.
  */
 
 export type Receipt = WriteReceipt & {
-  kind: "register" | "update" | "node" | "done";
+  kind: "register" | "update" | "node" | "done" | "reviewer-add" | "reviewer-remove" | "signoff";
   contentHash?: string;
   nodeId?: string;
+  /** The note hash a sign-off recorded (DOQ-62). */
+  noteHash?: string;
 };
 
 /** What a write the relay took but no ledger has confirmed yet says. */
@@ -38,6 +40,12 @@ function receiptLabel(receipt: Receipt): string {
       return "Marked done";
     case "node":
       return `Node “${receipt.nodeId}” synced`;
+    case "reviewer-add":
+      return "Reviewer added";
+    case "reviewer-remove":
+      return "Reviewer removed";
+    case "signoff":
+      return "Signed off";
   }
 }
 
@@ -92,6 +100,11 @@ export function ReceiptCard({ receipt, onCopyHash }: { receipt: Receipt; onCopyH
       <div className="text-muted-foreground font-mono" data-testid="receipt-fee">
         {feeLine(receipt)}
       </div>
+      {receipt.noteHash ? (
+        <div className="text-muted-foreground truncate font-mono" title={receipt.noteHash}>
+          note sha256 {shortHash(receipt.noteHash)}
+        </div>
+      ) : null}
       {receipt.contentHash ? (
         <div className="text-muted-foreground truncate font-mono" title={receipt.contentHash}>
           sha256 {shortHash(receipt.contentHash)}

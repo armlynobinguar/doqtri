@@ -325,3 +325,66 @@ describe("/d/[docId]: Horizon history unreadable (D-85)", () => {
     expect(html).not.toContain("build-status-unread");
   });
 });
+
+describe("/d/[docId] Share / Embed (DOQ-72)", () => {
+  it("offers the badge and card for an anchored document", async () => {
+    vi.stubEnv("NEXT_PUBLIC_QDIT_INTEGRATION", "");
+    const html = await render();
+    expect(html).toContain('data-testid="share-embed-section"');
+    expect(html).toContain(`/api/badge/${DOC}`);
+    expect(html).toContain(`/embed/d/${DOC}`);
+  });
+
+  it("points oEmbed consumers at the card", async () => {
+    const { generateMetadata } = await import("./page");
+    const metadata = await generateMetadata({ params: Promise.resolve({ docId: DOC }) } as never);
+    const types = metadata.alternates?.types as Record<string, string>;
+    const oembed = types["application/json+oembed"];
+    expect(oembed).toContain("/api/oembed?url=");
+    expect(oembed).toContain(encodeURIComponent(`/d/${DOC}`));
+    expect(oembed.endsWith("&format=json")).toBe(true);
+  });
+});
+
+describe("/d/[docId] link to plan vs shipped (DOQ-73)", () => {
+  it("is offered with two or more versions", async () => {
+    vi.stubEnv("NEXT_PUBLIC_QDIT_INTEGRATION", "");
+    const history = historyWith([]);
+    mocks.history = { ...history, versions: [{ ...history.versions[0], version: 2 }, ...history.versions] };
+    const html = await render();
+    expect(html).toContain(`href="/d/${DOC}/diff"`);
+  });
+
+  it("is not offered with one version, or when versions cannot be numbered", async () => {
+    vi.stubEnv("NEXT_PUBLIC_QDIT_INTEGRATION", "");
+    mocks.history = historyWith([]);
+    expect(await render()).not.toContain('data-testid="compare-versions"');
+    const history = historyWith([]);
+    mocks.history = { ...history, versions: [{ ...history.versions[0], version: 2 }, ...history.versions], incomplete: true };
+    expect(await render()).not.toContain('data-testid="compare-versions"');
+  });
+});
+
+describe("statuses the GitHub bot signed (DOQ-76)", () => {
+  it("are labelled auto-verified by GitHub, with the PR and its checks", async () => {
+    const { Keypair } = await import("@stellar/stellar-sdk");
+    const key = Keypair.random();
+    vi.stubEnv("NEXT_PUBLIC_QDIT_INTEGRATION", "");
+    vi.stubEnv("DOQTRI_GITHUB_BOT_SECRET", key.secret());
+    const bot = key.publicKey();
+    const pr = "https://github.com/acme/rocket/pull/12";
+    mocks.history = historyWith([{ ...nodeEvent("h1", "github-bot", pr, 1), signer: bot }]);
+    const html = await render();
+    expect(html).toContain('data-testid="auto-verified"');
+    expect(html).toContain(`auto-verified by GitHub (bot ${bot.slice(0, 4)}…${bot.slice(-4)})`);
+    expect(html).toContain(`href="${pr}/checks"`);
+  });
+
+  it("are not, when only the tool name says github-bot", async () => {
+    const { Keypair } = await import("@stellar/stellar-sdk");
+    vi.stubEnv("NEXT_PUBLIC_QDIT_INTEGRATION", "");
+    vi.stubEnv("DOQTRI_GITHUB_BOT_SECRET", Keypair.random().secret());
+    mocks.history = historyWith([nodeEvent("h1", "github-bot", "https://github.com/acme/rocket/pull/12", 1)]);
+    expect(await render()).not.toContain('data-testid="auto-verified"');
+  });
+});

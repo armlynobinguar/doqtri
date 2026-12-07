@@ -175,4 +175,6 @@ registry ledger entry unchanged.
 
 Deployment is a separate step and is not part of this crate. Each deployment
 is bound to one registry and can't be changed, so mainnet needs its own
-DoqtriSignoff deployment, bound to the final mainnet registry.
+DoqtriSignoff deployment, bound to the final mainnet registry. The testnet
+deployment (contract id, WASM hash, transactions, toolchain) is recorded in
+[DEPLOYMENTS.md](DEPLOYMENTS.md).

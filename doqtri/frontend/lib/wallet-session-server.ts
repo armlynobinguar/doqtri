@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient, type Session, type SupabaseClient, type User } from "@supabase/supabase-js";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { NETWORK } from "@/lib/stellar/smart-wallet-config";
 import { walletEmail, walletPassword } from "@/lib/wallet-auth";
 
 /**
@@ -131,6 +132,69 @@ export async function openWalletSession(address: string): Promise<Response> {
     return Response.json({ error: "Failed to create session" }, { status: 500 });
   }
   return ok(session);
+}
+
+/**
+ * Opens the session of the email account that owns passkey wallet `address`
+ * (server-only; SEP-45, WP-4.8, DOQ-66). As with openWalletSession, the
+ * caller has already proved control of the wallet: a SEP-45 token
+ * (POST /api/auth/wallet/session).
+ *
+ * Unlike a G… wallet, a passkey wallet never makes a user. It belongs to an
+ * email account: one `smart_wallets` row per network, written only by the
+ * relay when it deploys the wallet, and removed with the account. Null when
+ * the address is nobody's wallet here, or its account is gone, banned or
+ * has no confirmed email (503 when Supabase could not say);
+ * the caller answers that exactly as it answers an invalid token, so the
+ * response does not say whether an address has an account.
+ *
+ * The account's password is its owner's, so the session comes from a
+ * one-time sign-in link made and spent here and never emailed. The link is
+ * for the owner's email, and both the link's user and the session's user
+ * must be the wallet's owner: generateLink signs up an address it does not
+ * know (possible only if the owner's email changes between the two calls),
+ * and that user must never be the one signed in. The check stops that
+ * sign-in; it does not undo the stray, unconfirmed user.
+ */
+export async function openSmartWalletSession(address: string): Promise<Response | null> {
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!secret) return Response.json({ error: "Server is not configured" }, { status: 500 });
+  const unavailable = () => Response.json({ error: "Sign-in is unavailable right now. Try again." }, { status: 503 });
+
+  const admin = createSupabaseAdminClient();
+  const { data: wallet, error } = await admin
+    .from("smart_wallets")
+    .select("user_id")
+    .eq("network", NETWORK)
+    .eq("address", address)
+    .maybeSingle();
+  if (error) return unavailable();
+  const userId = wallet?.user_id as string | undefined;
+  if (!userId) return null;
+
+  // Only a real "no such user" or "banned" is answered like an unknown wallet; a failed call is a 503, never a 401.
+  const { data: owner, error: ownerError } = await admin.auth.admin.getUserById(userId);
+  if (ownerError) return ownerError.code === "user_not_found" || ownerError.status === 404 ? null : unavailable();
+  const email = owner?.user?.email;
+  // An unconfirmed email is refused: spending the link below would confirm it.
+  if (!email || !owner.user.email_confirmed_at) return null;
+
+  const { data: link, error: linkError } = await admin.auth.admin.generateLink({ type: "magiclink", email });
+  const tokenHash = link?.properties?.hashed_token;
+  if (linkError || !tokenHash || link.user?.id !== userId) return unavailable();
+
+  // Service-role credentials, as in openWalletSession: no captcha is asked of a server-side sign-in.
+  const authClient = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, secret, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data, error: otpError } = await authClient.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" });
+  if (otpError) return otpError.code === "user_banned" ? null : unavailable();
+  if (data.session?.user.id !== userId) return unavailable();
+  return Response.json({
+    address,
+    access_token: data.session.access_token,
+    refresh_token: data.session.refresh_token,
+  });
 }
 
 type FoundUser = { id: string } | { unclaimed: true };

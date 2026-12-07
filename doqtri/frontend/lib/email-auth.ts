@@ -42,3 +42,13 @@ export function safeNextPath(next: string | null | undefined, fallback = "/vault
 export function withNext(path: string, next: string): string {
   return next === "/vault" ? path : `${path}?next=${encodeURIComponent(next)}`;
 }
+
+/**
+ * The sign-in card's line of context. A visitor sent from a vault page
+ * (DOQ-69) is told sign-in takes them back there.
+ */
+export function signInDescription(next: string): string {
+  return next === "/vault" || !next.startsWith("/vault/")
+    ? "Sign in to open your notes, graph, and mindmap."
+    : "Sign in to open the page you were sent to. You'll go straight back to it.";
+}

@@ -1,0 +1,310 @@
+{
+  "command": "extend",
+  "network": "testnet",
+  "latestLedger": 6120547,
+  "dryRun": false,
+  "counts": {
+    "inspected": 26,
+    "live": 26,
+    "extended": 0,
+    "planned": 0,
+    "skipped": 26,
+    "unrestorable": 0,
+    "failed": 0,
+    "unconfirmed": 0
+  },
+  "feeStroops": 0,
+  "transactions": [],
+  "failed": [],
+  "unconfirmed": [],
+  "unrestorable": [],
+  "rows": [
+    {
+      "key": "AAAABgAAAAGEgdBFgybAGJJj5h2wtuTpGXtOjLLUCK4nmNhl22I+XwAAABQAAAAB",
+      "label": "instance",
+      "contract": "CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ",
+      "durability": "persistent",
+      "liveUntilLedgerSeq": 8191209,
+      "ledgersLeft": 2070662,
+      "daysLeft": 119.8,
+      "status": "live"
+    },
+    {
+      "key": "AAAAB6wljIee8iIN55+EKeDLwL7qV0EhWy9kynJg9Qs339gs",
+      "label": "code ac258c879ef2220d…",
+      "contract": null,
+      "durability": "persistent",
+      "liveUntilLedgerSeq": 8191209,
+      "ledgersLeft": 2070662,
+      "daysLeft": 119.8,
+      "status": "live"
+    },
+    {
+      "key": "AAAABgAAAAEncbC1eHJymcqsz0hK4GFaLi2xMj9B8L2TQsfaPFx1+gAAABQAAAAB",
+      "label": "instance",
+      "contract": "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD",
+      "durability": "persistent",
+      "liveUntilLedgerSeq": 8191265,
+      "ledgersLeft": 2070718,
+      "daysLeft": 119.8,
+      "status": "live"
+    },
+    {
+      "key": "AAAAB5lzi6qU+vlc38f3s3P9sh6dt25HWteG54csDcdlImNY",
+      "label": "code 99738baa94faf95c…",
+      "contract": null,
+      "durability": "persistent",
+      "liveUntilLedgerSeq": 8191265,
+      "ledgersLeft": 2070718,
+      "daysLeft": 119.8,
+      "status": "live"
+    },
+    {
+      "key": "AAAABgAAAAGEgdBFgybAGJJj5h2wtuTpGXtOjLLUCK4nmNhl22I+XwAAABAAAAABAAAAAgAAAA8AAAADRG9jAAAAAA4AAAAXZG9xNjgtMjAyNjEyMDdUMDYzNTUxLWEAAAAAAQ==",
+      "label": "Doc(doq68-20261207T063551-a)",
+      "contract": "CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ",
+      "durability": "persistent",
+      "liveUntilLedgerSeq": 8194146,
+      "ledgersLeft": 2073599,
+      "daysLeft": 120,
+      "status": "live"
+    },
+    {
+      "key": "AAAABgAAAAGEgdBFgybAGJJj5h2wtuTpGXtOjLLUCK4nmNhl22I+XwAAABAAAAABAAAAAgAAAA8AAAADRG9jAAAAAA4AAAAXZG9xNjgtMjAyNjEyMDdUMDYzNTUxLWIAAAAAAQ==",
+      "label": "Doc(doq68-20261207T063551-b)",
+      "contract": "CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ",
+      "durability": "persistent",
+      "liveUntilLedgerSeq": 8194146,
+      "ledgersLeft": 2073599,
+      "daysLeft": 120,
+      "status": "live"
+    },
+    {
+      "key": "AAAABgAAAAGEgdBFgybAGJJj5h2wtuTpGXtOjLLUCK4nmNhl22I+XwAAABAAAAABAAAAAgAAAA8AAAADRG9jAAAAAA4AAAAXZG9xNjgtMjAyNjEyMDdUMDYzNTUxLWMAAAAAAQ==",
+      "label": "Doc(doq68-20261207T063551-c)",
+      "contract": "CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ",
+      "durability": "persistent",
+      "liveUntilLedgerSeq": 8194146,
+      "ledgersLeft": 2073599,
+      "daysLeft": 120,
+      "status": "live"
+    },
+    {
+      "key": "AAAABgAAAAGEgdBFgybAGJJj5h2wtuTpGXtOjLLUCK4nmNhl22I+XwAAABAAAAABAAAAAgAAAA8AAAADRG9jAAAAAA4AAAAXZG9xNjgtMjAyNjEyMDdUMDYzNTUxLWQAAAAAAQ==",
+      "label": "Doc(doq68-20261207T063551-d)",
+      "contract": "CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ",
+      "durability": "persistent",
+      "liveUntilLedgerSeq": 8194146,
+      "ledgersLeft": 2073599,
+      "daysLeft": 120,
+      "status": "live"
+    },
+    {
+      "key": "AAAABgAAAAGEgdBFgybAGJJj5h2wtuTpGXtOjLLUCK4nmNhl22I+XwAAABAAAAABAAAAAgAAAA8AAAADRG9jAAAAAA4AAAAXZG9xNjgtMjAyNjEyMDdUMDYzNTUxLWUAAAAAAQ==",
+      "label": "Doc(doq68-20261207T063551-e)",
+      "contract": "CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ",
+      "durability": "persistent",
+      "liveUntilLedgerSeq": 8194146,
+      "ledgersLeft": 2073599,
+      "daysLeft": 120,
+      "status": "live"
+    },
+    {
+      "key": "AAAABgAAAAGEgdBFgybAGJJj5h2wtuTpGXtOjLLUCK4nmNhl22I+XwAAABAAAAABAAAAAgAAAA8AAAADRG9jAAAAAA4AAAAZZG9xNjgtMjAyNjEyMDdUMDYzNTUxLWNhcAAAAAAAAAE=",
+      "label": "Doc(doq68-20261207T063551-cap)",
+      "contract": "CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ",
+      "durability": "persistent",
+      "liveUntilLedgerSeq": 8194146,
+      "ledgersLeft": 2073599,
+      "daysLeft": 120,
+      "status": "live"
+    },
+    {
+      "key": "AAAABgAAAAEncbC1eHJymcqsz0hK4GFaLi2xMj9B8L2TQsfaPFx1+gAAABAAAAABAAAAAgAAAA8AAAAJUmV2aWV3ZXJzAAAAAAAADgAAABdkb3E2OC0yMDI2MTIwN1QwNjM1NTEtYQAAAAAB",
+      "label": "Reviewers(doq68-20261207T063551-a)",
+      "contract": "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD",
+      "durability": "persistent",
+      "liveUntilLedgerSeq": 8194146,
+      "ledgersLeft": 2073599,
+      "daysLeft": 120,
+      "status": "live"
+    },
+    {
+      "key": "AAAABgAAAAEncbC1eHJymcqsz0hK4GFaLi2xMj9B8L2TQsfaPFx1+gAAABAAAAABAAAAAgAAAA8AAAAJUmV2aWV3ZXJzAAAAAAAADgAAABdkb3E2OC0yMDI2MTIwN1QwNjM1NTEtYgAAAAAB",
+      "label": "Reviewers(doq68-20261207T063551-b)",
+      "contract": "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD",
+      "durability": "persistent",
+      "liveUntilLedgerSeq": 8194146,
+      "ledgersLeft": 2073599,
+      "daysLeft": 120,
+      "status": "live"
+    },
+    {
+      "key": "AAAABgAAAAEncbC1eHJymcqsz0hK4GFaLi2xMj9B8L2TQsfaPFx1+gAAABAAAAABAAAAAgAAAA8AAAAJUmV2aWV3ZXJzAAAAAAAADgAAABdkb3E2OC0yMDI2MTIwN1QwNjM1NTEtYwAAAAAB",
+      "label": "Reviewers(doq68-20261207T063551-c)",
+      "contract": "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD",
+      "durability": "persistent",
+      "liveUntilLedgerSeq": 8194146,
+      "ledgersLeft": 2073599,
+      "daysLeft": 120,
+      "status": "live"
+    },
+    {
+      "key": "AAAABgAAAAEncbC1eHJymcqsz0hK4GFaLi2xMj9B8L2TQsfaPFx1+gAAABAAAAABAAAAAgAAAA8AAAAJUmV2aWV3ZXJzAAAAAAAADgAAABdkb3E2OC0yMDI2MTIwN1QwNjM1NTEtZAAAAAAB",
+      "label": "Reviewers(doq68-20261207T063551-d)",
+      "contract": "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD",
+      "durability": "persistent",
+      "liveUntilLedgerSeq": 8194146,
+      "ledgersLeft": 2073599,
+      "daysLeft": 120,
+      "status": "live"
+    },
+    {
+      "key": "AAAABgAAAAEncbC1eHJymcqsz0hK4GFaLi2xMj9B8L2TQsfaPFx1+gAAABAAAAABAAAAAgAAAA8AAAAJUmV2aWV3ZXJzAAAAAAAADgAAABdkb3E2OC0yMDI2MTIwN1QwNjM1NTEtZQAAAAAB",
+      "label": "Reviewers(doq68-20261207T063551-e)",
+      "contract": "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD",
+      "durability": "persistent",
+      "liveUntilLedgerSeq": 8194146,
+      "ledgersLeft": 2073599,
+      "daysLeft": 120,
+      "status": "live"
+    },
+    {
+      "key": "AAAABgAAAAEncbC1eHJymcqsz0hK4GFaLi2xMj9B8L2TQsfaPFx1+gAAABAAAAABAAAAAgAAAA8AAAAJUmV2aWV3ZXJzAAAAAAAADgAAABlkb3E2OC0yMDI2MTIwN1QwNjM1NTEtY2FwAAAAAAAAAQ==",
+      "label": "Reviewers(doq68-20261207T063551-cap)",
+      "contract": "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD",
+      "durability": "persistent",
+      "liveUntilLedgerSeq": 8194146,
+      "ledgersLeft": 2073599,
+      "daysLeft": 120,
+      "status": "live"
+    },
+    {
+      "key": "AAAABgAAAAEncbC1eHJymcqsz0hK4GFaLi2xMj9B8L2TQsfaPFx1+gAAABAAAAABAAAAAwAAAA8AAAAMQXR0ZXN0YXRpb25zAAAADgAAABdkb3E2OC0yMDI2MTIwN1QwNjM1NTEtYQAAAAADAAAAAQAAAAE=",
+      "label": "Attestations(doq68-20261207T063551-a, 1)",
+      "contract": "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD",
+      "durability": "persistent",
+      "liveUntilLedgerSeq": 8194146,
+      "ledgersLeft": 2073599,
+      "daysLeft": 120,
+      "status": "live"
+    },
+    {
+      "key": "AAAABgAAAAEncbC1eHJymcqsz0hK4GFaLi2xMj9B8L2TQsfaPFx1+gAAABAAAAABAAAAAwAAAA8AAAAMQXR0ZXN0YXRpb25zAAAADgAAABdkb3E2OC0yMDI2MTIwN1QwNjM1NTEtYQAAAAADAAAAAgAAAAE=",
+      "label": "Attestations(doq68-20261207T063551-a, 2)",
+      "contract": "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD",
+      "durability": "persistent",
+      "liveUntilLedgerSeq": 8194146,
+      "ledgersLeft": 2073599,
+      "daysLeft": 120,
+      "status": "live"
+    },
+    {
+      "key": "AAAABgAAAAEncbC1eHJymcqsz0hK4GFaLi2xMj9B8L2TQsfaPFx1+gAAABAAAAABAAAAAwAAAA8AAAAMQXR0ZXN0YXRpb25zAAAADgAAABdkb3E2OC0yMDI2MTIwN1QwNjM1NTEtYQAAAAADAAAAAwAAAAE=",
+      "label": "Attestations(doq68-20261207T063551-a, 3)",
+      "contract": "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD",
+      "durability": "persistent",
+      "liveUntilLedgerSeq": 8194146,
+      "ledgersLeft": 2073599,
+      "daysLeft": 120,
+      "status": "live"
+    },
+    {
+      "key": "AAAABgAAAAEncbC1eHJymcqsz0hK4GFaLi2xMj9B8L2TQsfaPFx1+gAAABAAAAABAAAAAwAAAA8AAAAMQXR0ZXN0YXRpb25zAAAADgAAABdkb3E2OC0yMDI2MTIwN1QwNjM1NTEtYgAAAAADAAAAAQAAAAE=",
+      "label": "Attestations(doq68-20261207T063551-b, 1)",
+      "contract": "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD",
+      "durability": "persistent",
+      "liveUntilLedgerSeq": 8194146,
+      "ledgersLeft": 2073599,
+      "daysLeft": 120,
+      "status": "live"
+    },
+    {
+      "key": "AAAABgAAAAEncbC1eHJymcqsz0hK4GFaLi2xMj9B8L2TQsfaPFx1+gAAABAAAAABAAAAAwAAAA8AAAAMQXR0ZXN0YXRpb25zAAAADgAAABdkb3E2OC0yMDI2MTIwN1QwNjM1NTEtYgAAAAADAAAAAgAAAAE=",
+      "label": "Attestations(doq68-20261207T063551-b, 2)",
+      "contract": "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD",
+      "durability": "persistent",
+      "liveUntilLedgerSeq": 8194146,
+      "ledgersLeft": 2073599,
+      "daysLeft": 120,
+      "status": "live"
+    },
+    {
+      "key": "AAAABgAAAAEncbC1eHJymcqsz0hK4GFaLi2xMj9B8L2TQsfaPFx1+gAAABAAAAABAAAAAwAAAA8AAAAMQXR0ZXN0YXRpb25zAAAADgAAABdkb3E2OC0yMDI2MTIwN1QwNjM1NTEtYwAAAAADAAAAAQAAAAE=",
+      "label": "Attestations(doq68-20261207T063551-c, 1)",
+      "contract": "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD",
+      "durability": "persistent",
+      "liveUntilLedgerSeq": 8194146,
+      "ledgersLeft": 2073599,
+      "daysLeft": 120,
+      "status": "live"
+    },
+    {
+      "key": "AAAABgAAAAEncbC1eHJymcqsz0hK4GFaLi2xMj9B8L2TQsfaPFx1+gAAABAAAAABAAAAAwAAAA8AAAAMQXR0ZXN0YXRpb25zAAAADgAAABdkb3E2OC0yMDI2MTIwN1QwNjM1NTEtZAAAAAADAAAAAQAAAAE=",
+      "label": "Attestations(doq68-20261207T063551-d, 1)",
+      "contract": "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD",
+      "durability": "persistent",
+      "liveUntilLedgerSeq": 8194146,
+      "ledgersLeft": 2073599,
+      "daysLeft": 120,
+      "status": "live"
+    },
+    {
+      "key": "AAAABgAAAAEncbC1eHJymcqsz0hK4GFaLi2xMj9B8L2TQsfaPFx1+gAAABAAAAABAAAAAwAAAA8AAAAMQXR0ZXN0YXRpb25zAAAADgAAABdkb3E2OC0yMDI2MTIwN1QwNjM1NTEtZAAAAAADAAAAAgAAAAE=",
+      "label": "Attestations(doq68-20261207T063551-d, 2)",
+      "contract": "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD",
+      "durability": "persistent",
+      "liveUntilLedgerSeq": 8194146,
+      "ledgersLeft": 2073599,
+      "daysLeft": 120,
+      "status": "live"
+    },
+    {
+      "key": "AAAABgAAAAEncbC1eHJymcqsz0hK4GFaLi2xMj9B8L2TQsfaPFx1+gAAABAAAAABAAAAAwAAAA8AAAAMQXR0ZXN0YXRpb25zAAAADgAAABdkb3E2OC0yMDI2MTIwN1QwNjM1NTEtZQAAAAADAAAAAQAAAAE=",
+      "label": "Attestations(doq68-20261207T063551-e, 1)",
+      "contract": "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD",
+      "durability": "persistent",
+      "liveUntilLedgerSeq": 8194147,
+      "ledgersLeft": 2073600,
+      "daysLeft": 120,
+      "status": "live"
+    },
+    {
+      "key": "AAAABgAAAAEncbC1eHJymcqsz0hK4GFaLi2xMj9B8L2TQsfaPFx1+gAAABAAAAABAAAAAwAAAA8AAAAMQXR0ZXN0YXRpb25zAAAADgAAABlkb3E2OC0yMDI2MTIwN1QwNjM1NTEtY2FwAAAAAAAAAwAAAAEAAAAB",
+      "label": "Attestations(doq68-20261207T063551-cap, 1)",
+      "contract": "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD",
+      "durability": "persistent",
+      "liveUntilLedgerSeq": 8194147,
+      "ledgersLeft": 2073600,
+      "daysLeft": 120,
+      "status": "live"
+    }
+  ],
+  "plan": {
+    "thresholdLedgers": 1728000,
+    "extendToLedgers": 2073600,
+    "batchSize": 20,
+    "batches": 0,
+    "selected": [],
+    "batchesSent": 0
+  },
+  "maxFeeXlm": 25,
+  "contracts": [
+    {
+      "id": "CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ",
+      "provider": "registry"
+    },
+    {
+      "id": "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD",
+      "provider": "generic"
+    }
+  ],
+  "coverage": {
+    "CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ": {
+      "documents": 6,
+      "nodeCountOnChain": 0,
+      "nodeKeysKnown": 0
+    }
+  },
+  "operator": "GAYSXPZBAV5B4WWHBV2WYAKRMFDWDRUYZFZBLHTAPS6ZVUNRFGICMTE5"
+}

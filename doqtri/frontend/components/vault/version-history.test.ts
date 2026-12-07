@@ -59,3 +59,45 @@ describe("VersionHistory", () => {
     expect(hasVersionHistory({ versions: [], pending: [node] })).toBe(false);
   });
 });
+
+describe("VersionHistory's link to plan vs shipped (DOQ-73)", () => {
+  const two = { ...base, versions: [v1, { ...v1, version: 2, txHash: "cc".repeat(32) }] };
+  const withLink = (history: DocumentHistory) =>
+    renderToStaticMarkup(createElement(VersionHistory, { history, compareHref: "/d/doc-1/diff" }));
+
+  it("offers Compare versions once there are two versions", () => {
+    expect(withLink(two)).toContain('href="/d/doc-1/diff"');
+  });
+
+  it("offers nothing with one version, or without a link", () => {
+    expect(withLink(base)).not.toContain("compare-versions");
+    expect(render(two)).not.toContain("compare-versions");
+  });
+});
+
+describe("VersionHistory's stored text (DOQ-74)", () => {
+  const two = { ...base, versions: [v1, { ...v1, version: 2, txHash: "cc".repeat(32) }] };
+  const show = (props: Partial<Parameters<typeof VersionHistory>[0]>) =>
+    renderToStaticMarkup(createElement(VersionHistory, { history: two, ...props }));
+
+  it("marks versions whose text is stored", () => {
+    const html = show({ stored: [{ version: 2, source: "anchor" }] });
+    expect(html).toMatch(/data-testid="version-v2"[\s\S]*?version-text-stored/);
+    expect(html).not.toMatch(/data-testid="version-v1"[^]*?version-text-stored/);
+  });
+
+  it("offers add .md on the others, to editors only", () => {
+    const html = show({ stored: [{ version: 2, source: "anchor" }], onAddCopy: () => undefined });
+    expect(html).toContain('data-testid="version-add-copy-v1"');
+    expect(html).not.toContain('data-testid="version-add-copy-v2"');
+    expect(show({ stored: [] })).toContain("no text");
+    expect(show({ stored: [] })).not.toContain("version-add-copy");
+  });
+
+  it("shows no markers when what is stored is unknown", () => {
+    const html = show({ stored: null, onAddCopy: () => undefined });
+    expect(html).not.toContain("version-text-stored");
+    expect(html).not.toContain("version-add-copy");
+    expect(html).not.toContain("no text");
+  });
+});

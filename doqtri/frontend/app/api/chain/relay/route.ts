@@ -3,7 +3,7 @@ import { Address } from "@stellar/stellar-sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
 import { walletAddressFromEmail } from "@/lib/wallet-address";
-import { CONTRACT_ID, IS_MAINNET, MARKET_CONTRACT_ID, NETWORK_PASSPHRASE, REGISTRY_EDITORS } from "@/lib/stellar/config";
+import { CONTRACT_ID, IS_MAINNET, MARKET_CONTRACT_ID, NETWORK_PASSPHRASE, REGISTRY_EDITORS, SIGNOFF_CONTRACT_ID } from "@/lib/stellar/config";
 import {
   DOQTRI_RELAYER,
   FEE_FORWARDER,
@@ -18,6 +18,7 @@ import {
 } from "@/lib/stellar/smart-wallet-config";
 import {
   authorizeRegistryWrite,
+  authorizeSignoffWrite,
   deployedContractAddress,
   deployerAddress,
   forwardedMarketCallOf,
@@ -27,9 +28,11 @@ import {
   parseRelayBody,
   RelayRejection,
   validateForwardedMarketWrite,
+  validateForwardedSignoffWrite,
   validateForwardedWrite,
   validateMarketWrite,
   validateRegistryWrite,
+  validateSignoffWrite,
   validateWalletAdmin,
   validateWalletDeploy,
   type MarketCall,
@@ -57,11 +60,12 @@ import { CHAIN_QUOTA_CAPS } from "@/lib/stellar/chain-quota-caps";
  * simulate under the fee cap, and fit the per-user and global quota (charged
  * only once a request has simulated, so a refused one doesn't count).
  *
- * Four kinds of submission: a wallet deployment; a DoqtriRegistry write
+ * Five kinds of submission: a wallet deployment; a DoqtriRegistry write
  * signed by the caller's own wallet on a note (or, with REGISTRY_EDITORS, a
  * workspace) the caller's current workspace role lets them write; a
  * TemplateMarket write by the caller's wallet on a template Doqtri lists
- * (progress/004); and a passkey change (add or remove) on the caller's own
+ * (progress/004); a DoqtriSignoff reviewer change or attestation on a
+ * Doqtri note (DOQ-62); and a passkey change (add or remove) on the caller's own
  * wallet. Each relayed
  * note write is indexed in chain_writes, because Horizon cannot list a
  * contract account's writes by owner.
@@ -127,6 +131,10 @@ export async function POST(request: Request) {
       if (USER_PAYS_FEES) return fail("Market calls must go through the fee forwarder.", 403);
       return await relayMarketWrite(user.id, submission);
     }
+    if (SIGNOFF_CONTRACT_ID && target === SIGNOFF_CONTRACT_ID) {
+      if (USER_PAYS_FEES) return fail("Sign-off writes must go through the fee forwarder.", 403);
+      return await relaySignoffWrite(user.id, submission);
+    }
     if (target === CONTRACT_ID) {
       // Where users pay their own fees, an unwrapped write would skip paying.
       if (USER_PAYS_FEES) return fail("Registry writes must go through the fee forwarder.", 403);
@@ -135,6 +143,9 @@ export async function POST(request: Request) {
     if (USER_PAYS_FEES && target === FEE_FORWARDER) {
       if (MARKET_CONTRACT_ID && forwardedTarget(submission.func) === MARKET_CONTRACT_ID) {
         return await relayPaidMarketWrite(user.id, submission);
+      }
+      if (SIGNOFF_CONTRACT_ID && forwardedTarget(submission.func) === SIGNOFF_CONTRACT_ID) {
+        return await relayPaidSignoffWrite(user.id, submission);
       }
       return await relayPaidWrite(user.id, submission);
     }
@@ -452,6 +463,73 @@ async function relayMarketWrite(userId: string, submission: RelaySubmission) {
   await recordPurchase(userId, wallet.address, call, plan.sale, sent.hash);
   recordActivityAfterResponse(admin, { userId, txHash: sent.hash, wallet: wallet.address, fn: call.fn });
   return Response.json({ success: true, data: sent });
+}
+
+/**
+ * A DoqtriSignoff write (DOQ-62) sponsored through Channels, on networks
+ * without a forwarder: only add_reviewer, remove_reviewer and attest, on a
+ * Doqtri note (authorizeSignoffWrite). The contract checks who signs and the
+ * reviewer list; the simulation refuses what it would reject before anything
+ * is charged. Not indexed in chain_writes: the events indexer has them.
+ */
+async function relaySignoffWrite(userId: string, submission: RelaySubmission) {
+  const admin = createSupabaseAdminClient();
+  const { data: wallet } = await admin
+    .from("smart_wallets")
+    .select("address")
+    .eq("user_id", userId)
+    .eq("network", NETWORK)
+    .maybeSingle();
+  if (!wallet) return fail("Create your passkey wallet first.", 409);
+
+  const write = validateSignoffWrite(submission, { signoff: SIGNOFF_CONTRACT_ID!, wallet: wallet.address });
+  await authorizeSignoffWrite(write, userId, registryAccess(admin));
+
+  // Simulated before charging: a request refused here spends nothing.
+  await simulateWithinCap(submission.func, submission.auth);
+  const refused = await chargeQuota(userId, "write", WRITES_PER_USER, WRITES_GLOBAL);
+  if (refused) return refused;
+
+  const sent = await submitAndConfirm(submission.func, submission.auth);
+  return Response.json({ success: true, data: sent });
+}
+
+/** A DoqtriSignoff write the user's wallet pays for through the FeeForwarder (DOQ-62). */
+async function relayPaidSignoffWrite(userId: string, submission: RelaySubmission) {
+  const admin = createSupabaseAdminClient();
+  const { data: wallet } = await admin
+    .from("smart_wallets")
+    .select("address")
+    .eq("user_id", userId)
+    .eq("network", NETWORK)
+    .maybeSingle();
+  if (!wallet) return fail("Create your passkey wallet first.", 409);
+
+  const write = validateForwardedSignoffWrite(submission, {
+    forwarder: FEE_FORWARDER!,
+    xlm: NATIVE_XLM,
+    signoff: SIGNOFF_CONTRACT_ID!,
+    wallet: wallet.address,
+    relayer: DOQTRI_RELAYER!,
+    maxFeeCap: MAX_USER_FEE_STROOPS,
+  });
+  await authorizeSignoffWrite(write, userId, registryAccess(admin));
+
+  const refused = await chargeQuota(userId, "write", WRITES_PER_USER, WRITES_GLOBAL);
+  if (refused) return refused;
+
+  const { hash, feeStroops, status } = await submitPaidWrite(
+    submission.func,
+    walletAuthEntry(submission, wallet.address),
+    write.maxFee,
+  );
+  if (status === "pending") {
+    // Nothing settles a pending sign-off write later, so, like membership
+    // writes, not confirmed is a refusal to check before retrying.
+    console.error(`[chain/relay] ${write.fn} ${hash} not confirmed within the poll window`);
+    throw new RelayRejection(NOT_CONFIRMED_YET, 502);
+  }
+  return Response.json({ success: true, data: { hash, status, feeStroops: feeStroops.toString() } });
 }
 
 /**

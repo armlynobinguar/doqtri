@@ -43,6 +43,64 @@ const network = (byId: Record<string, number | "fail">, fees: Record<string, num
 
 beforeEach(() => resetFeeCache());
 
+/** DoqtriSignoff's testnet deployment (signoff/DEPLOYMENTS.md). */
+const SIGNOFF = "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD";
+
+/** site-stats read with NEXT_PUBLIC_SIGNOFF_CONTRACT_ID set to `id`; config reads it at import. */
+async function withSignoff(id: string) {
+  vi.stubEnv("NEXT_PUBLIC_SIGNOFF_CONTRACT_ID", id);
+  vi.resetModules();
+  return import("./site-stats");
+}
+
+describe("DoqtriSignoff in the stats (DOQ-68)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("is left out while NEXT_PUBLIC_SIGNOFF_CONTRACT_ID is unset", async () => {
+    const { statsContracts: contracts } = await withSignoff("");
+    expect(contracts().map((c) => c.label)).not.toContain("DoqtriSignoff");
+  });
+
+  it("is listed last once it is deployed", async () => {
+    const { statsContracts: contracts } = await withSignoff(SIGNOFF);
+    expect(contracts().at(-1)).toEqual({ id: SIGNOFF, label: "DoqtriSignoff" });
+  });
+
+  // config.ts treats a value that is not a contract address (C…) as unset.
+  it("is left out when the id is not a contract address", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { statsContracts: contracts } = await withSignoff("GATIH76SLMO4USROC7KTUCNMBTBRSTGBVHCMNXLGEZRK4CKEFP5SLM2X");
+    expect(contracts().map((c) => c.label)).not.toContain("DoqtriSignoff");
+    warn.mockRestore();
+  });
+
+  it("adds its calls to the transaction total, with its own explorer link", async () => {
+    const site = await withSignoff(SIGNOFF);
+    const ids = site.statsContracts().map((c) => c.id);
+    const counts = Object.fromEntries(ids.map((id) => [id, id === SIGNOFF ? 5 : 100]));
+    const stats = await site.loadSiteStats(fakeAdmin(1, 1), network(counts), noEvents);
+    expect(stats.transactions).toBe((ids.length - 1) * 100 + 5);
+    expect(stats.contracts.at(-1)).toMatchObject({ label: "DoqtriSignoff", invocations: 5 });
+    expect(stats.contracts.at(-1)?.url).toContain(`/contract/${SIGNOFF}`);
+  });
+
+  it("is part of the fee sample, so sign-off fees count toward the average", async () => {
+    const site = await withSignoff(SIGNOFF);
+    site.resetFeeCache();
+    const asked: string[][] = [];
+    const events: RecentContractTxs = async (ids) => {
+      asked.push(ids);
+      return [HASH(9)];
+    };
+    const sample = await site.measureFee(fakeAdmin(0, 0, []), network({}, { [HASH(9)]: 1_000_000 }), events);
+    expect(asked[0]).toContain(SIGNOFF);
+    expect(sample).toMatchObject({ sample: 1, source: "contracts" });
+  });
+});
+
 describe("site stats", () => {
   it("sums invocations across every Doqtri contract", async () => {
     const ids = statsContracts().map((c) => c.id);

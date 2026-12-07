@@ -258,6 +258,27 @@ describe("passkey-wallet history (from the write index)", () => {
     expect(history.nodeEvents[0].docVersion).toBe(1);
   });
 
+  it("reads each version's ledger from its paging token (a TOID: ledger << 32)", () => {
+    // Real: update_document 25bf1b34… of staging note 7f290b08… closed in ledger 6050639.
+    const toid = (BigInt(6050639) << BigInt(32)) + BigInt(4097);
+    const history = buildHistory([token(register(DOC, 1, { tx: "t1" }), toid.toString()), update(DOC, 2, { tx: "t2" })], DOC, CONTRACT, OWNER);
+    expect(history.versions.map((v) => v.ledger)).toEqual([6050639, undefined]);
+  });
+
+  it("records which registry each version was written to", () => {
+    // A migrated note: v1 on the legacy registry, v2 on the current one.
+    const history = buildHistory(
+      [register(DOC, 1, { tx: "t1", contract: OTHER_CONTRACT }), update(DOC, 2, { tx: "t2" })],
+      DOC,
+      [CONTRACT, OTHER_CONTRACT],
+      OWNER,
+    );
+    expect(history.versions.map((v) => [v.version, v.registry])).toEqual([
+      [1, OTHER_CONTRACT],
+      [2, CONTRACT],
+    ]);
+  });
+
   it("orders by paging token numerically, not as text", () => {
     const ops = [token(register(DOC, 1, { tx: "late" }), "1000"), token(register(DOC, 1, { tx: "early" }), "999")];
     expect(inLedgerOrder(ops).map((op) => op.transaction_hash)).toEqual(["early", "late"]);
@@ -327,9 +348,9 @@ describe("user-paid writes (wrapped in the fee forwarder)", () => {
       CONTRACT,
       OWNER,
     );
-    expect(history.versions.map((v) => [v.version, v.txHash])).toEqual([
-      [1, "direct"],
-      [2, "paid"],
+    expect(history.versions.map((v) => [v.version, v.txHash, v.registry])).toEqual([
+      [1, "direct", CONTRACT],
+      [2, "paid", CONTRACT],
     ]);
   });
 });
@@ -772,6 +793,29 @@ describe("review fixes (WP-1.8)", () => {
       const ledgers = signedWriteTransactions(events, DOC).map((w) => Number(w.txHash.slice(3)));
       expect(new Set(ledgers).size).toBe(1400 - 1010 + 1);
       expect(Math.max(...ledgers)).toBe(1400);
+    });
+
+    it("by default reads a week-long window from an RPC that scans 10,000 ledgers per request (DOQ-76)", async () => {
+      // Testnet, seen live: past 10,000 ledgers a request answers an empty page, endLedger or not.
+      const oldest = 5_986_360;
+      const latest = 6_107_319;
+      const wanted = [latest - 50, latest - 30_000, oldest + 20_000];
+      const server: EventSource = {
+        async getHealth() {
+          return { oldestLedger: oldest, latestLedger: latest };
+        },
+        async getEvents(request) {
+          const start = "startLedger" in request && request.startLedger ? request.startLedger : oldest;
+          const end = Math.min("endLedger" in request && request.endLedger ? request.endLedger : latest + 1, start + 10_000);
+          const events = wanted
+            .filter((l) => l >= start && l < end)
+            .map((ledger) => ({ ledger, topic: [sym("doqtri"), sym("node"), new Address(REMOVED).toScVal()], value: str(DOC), txHash: `tx-${ledger}`, inSuccessfulContractCall: true }));
+          return { events, cursor: `${(BigInt(end - 1) << BigInt(32)).toString().padStart(19, "0")}-0000000000` };
+        },
+      };
+      const { events, complete } = await scanRegistryEvents(server, []);
+      expect(complete).toBe(true);
+      expect(events.map((e) => e.ledger).sort()).toEqual([...wanted].sort());
     });
 
     it("keeps the newest events when the budget runs out, and says so", async () => {

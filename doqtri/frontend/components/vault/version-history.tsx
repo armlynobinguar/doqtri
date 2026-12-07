@@ -39,15 +39,31 @@ export function hasVersionHistory(history: VersionList | null): history is Versi
   return history != null && (history.versions.length > 0 || pendingVersions(history.pending).length > 0);
 }
 
+/** Which versions' text is stored (DOQ-74), and how. */
+export type StoredVersions = readonly { version: number; source: "anchor" | "backfill" }[];
+
 export function VersionHistory({
   history,
   current = null,
+  compareHref = null,
+  stored = null,
+  onAddCopy = null,
 }: {
   history: VersionList;
   /** The ledger's current version, shown on the summary line. */
   current?: number | null;
+  /** The public plan vs shipped page (DOQ-73), offered once there are two versions. */
+  compareHref?: string | null;
+  /** Versions whose text is stored; null when unknown, which hides the markers. */
+  stored?: StoredVersions | null;
+  /**
+   * Offered on versions with no stored text, to editors: an uploaded .md is
+   * stored only if the server finds its hash on the ledger for that version.
+   */
+  onAddCopy?: ((version: number, file: File) => void) | null;
 }) {
   const versions = [...history.versions].reverse();
+  const storedBy = new Map((stored ?? []).map((s) => [s.version, s.source]));
   const pending = pendingVersions(history.pending).reverse();
   return (
     <details className="group/history text-[11px]">
@@ -85,11 +101,42 @@ export function VersionHistory({
           </li>
         ))}
         {versions.map((v) => (
-          <li key={v.txHash} className="flex items-center justify-between gap-2 font-mono">
+          <li key={v.txHash} className="flex items-center justify-between gap-2 font-mono" data-testid={`version-v${v.version}`}>
             <span>v{v.version}</span>
             <span className="text-muted-foreground" title={v.contentHash}>
               {shortHash(v.contentHash)}
             </span>
+            {stored == null ? null : storedBy.has(v.version) ? (
+              <span
+                className="text-muted-foreground font-sans"
+                data-testid="version-text-stored"
+                title={`This version's text is stored (${storedBy.get(v.version) === "backfill" ? "uploaded" : "saved when anchored"}); the diff checks it against this hash before using it`}
+              >
+                text ✓
+              </span>
+            ) : onAddCopy ? (
+              <label
+                className="text-foreground cursor-pointer font-sans underline decoration-foreground/30 underline-offset-2 hover:decoration-foreground"
+                title={`Add v${v.version}'s .md: stored only if its SHA-256 is this version's anchored hash`}
+              >
+                add .md
+                <input
+                  type="file"
+                  accept=".md,.markdown,.txt,text/markdown,text/plain"
+                  className="sr-only"
+                  data-testid={`version-add-copy-v${v.version}`}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) onAddCopy(v.version, file);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+            ) : (
+              <span className="text-muted-foreground font-sans" title="This version's text is not stored">
+                no text
+              </span>
+            )}
             <a
               className="text-foreground underline decoration-foreground/30 underline-offset-2 hover:decoration-foreground"
               href={expertTxUrl(v.txHash)}
@@ -102,6 +149,17 @@ export function VersionHistory({
           </li>
         ))}
       </ol>
+      {compareHref && history.versions.length > 1 ? (
+        <a
+          className="text-foreground mt-1.5 inline-block underline decoration-foreground/30 underline-offset-2 hover:decoration-foreground"
+          href={compareHref}
+          target="_blank"
+          rel="noreferrer"
+          data-testid="compare-versions"
+        >
+          Compare versions (plan vs shipped) →
+        </a>
+      ) : null}
     </details>
   );
 }

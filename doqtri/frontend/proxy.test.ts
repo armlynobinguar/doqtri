@@ -154,3 +154,72 @@ describe("the SEP-1 stellar.toml (WP-4.8, DOQ-60)", () => {
     expect(unstable_doesMiddlewareMatch({ config, url: "/.well-known/../vault" })).toBe(true);
   });
 });
+
+describe("the embeddable proof card (WP-4.8, DOQ-72)", () => {
+  it("is never run through the proxy, so it sets no cookie and never redirects", () => {
+    expect(unstable_doesMiddlewareMatch({ config, url: "/embed/d/1ddab12a-1b57-49c6-8a32-558ca51deeec" })).toBe(false);
+    expect(unstable_doesMiddlewareMatch({ config, url: "/embed/d/1ddab12a-1b57-49c6-8a32-558ca51deeec?theme=light" })).toBe(false);
+  });
+
+  it("is not a way around the proxy after normalising", () => {
+    expect(unstable_doesMiddlewareMatch({ config, url: "/embed/../vault" })).toBe(true);
+  });
+
+  it("leaves a path that only starts with the same letters proxied", () => {
+    expect(unstable_doesMiddlewareMatch({ config, url: "/embedded" })).toBe(true);
+  });
+});
+
+describe("a signed-out visitor at a vault page (WP-1.7, DOQ-69)", () => {
+  beforeEach(() => {
+    state.user = null;
+  });
+
+  it("is sent from /vault/templates to sign in, then back", async () => {
+    expect(getRedirectUrl(await visit("/vault/templates"))).toBe(`${ORIGIN}/login?next=%2Fvault%2Ftemplates`);
+  });
+
+  it("keeps the page's query in ?next=", async () => {
+    expect(getRedirectUrl(await visit("/vault/abc-123/mindmap?focus=h2"))).toBe(
+      `${ORIGIN}/login?next=%2Fvault%2Fabc-123%2Fmindmap%3Ffocus%3Dh2`,
+    );
+  });
+
+  // The vault is sign-in's default, so no ?next= is needed.
+  it("is sent from /vault to plain sign-in", async () => {
+    expect(getRedirectUrl(await visit("/vault"))).toBe(`${ORIGIN}/login`);
+  });
+
+  // Only /vault and the paths under it: not every path that starts with the word.
+  it("still goes to the landing from a path that only starts with /vault", async () => {
+    expect(getRedirectUrl(await visit("/vaulted"))).toBe(`${ORIGIN}/`);
+  });
+
+  // Admin pages stay hidden: no sign-in prompt that would show they exist.
+  it("still goes to the landing from an admin page", async () => {
+    expect(getRedirectUrl(await visit("/admin/ops"))).toBe(`${ORIGIN}/`);
+    expect(getRedirectUrl(await visit("/admin/referrals/payouts"))).toBe(`${ORIGIN}/`);
+  });
+
+  it("still goes to the landing from /reset-password", async () => {
+    expect(getRedirectUrl(await visit("/reset-password"))).toBe(`${ORIGIN}/`);
+  });
+});
+
+describe("a signed-in visitor sent back from sign-in (WP-1.7, DOQ-69)", () => {
+  beforeEach(() => {
+    state.user = { id: "00000000-0000-4000-8000-000000000003" };
+  });
+
+  it("lands on the vault page in ?next=", async () => {
+    expect(getRedirectUrl(await visit("/login?next=%2Fvault%2Ftemplates"))).toBe(`${ORIGIN}/vault/templates`);
+  });
+
+  // safeNextPath keeps ?next= on this site: anything else falls back to the vault.
+  it.each(["https://evil.example/vault", "//evil.example/vault", "javascript:alert(1)"])(
+    "goes to the vault, not to %s",
+    async (next) => {
+      expect(getRedirectUrl(await visit(`/login?next=${encodeURIComponent(next)}`))).toBe(`${ORIGIN}/vault`);
+    },
+  );
+});

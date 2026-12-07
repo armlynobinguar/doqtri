@@ -13,7 +13,7 @@ It sits on the shared signing paths, so every write that goes through them gets 
 
 | Signer | Path | Writes |
 |---|---|---|
-| Freighter or another `G…` wallet | `contract-client.ts` `signSendAndConfirm` | Save & anchor (`register_document`, `update_document`, `update_document_as`), Mark done and qdit status batches (`anchor`, `anchor_as`), Sync node status and GitHub link statuses (`set_node_status`, `set_node_status_as`), `assign_document`, workspace `create_workspace`, `add_editor` and `add_admin` |
+| Freighter or another `G…` wallet | `contract-client.ts` `signSendAndConfirm` | Save & anchor (`register_document`, `update_document`, `update_document_as`), Mark done and qdit status batches (`anchor`, `anchor_as`), Sync node status and GitHub link statuses (`set_node_status`, `set_node_status_as`), `assign_document`, workspace `create_workspace`, `add_editor` and `add_admin`, and DoqtriSignoff's Request review, Remove and Sign off (`add_reviewer`, `remove_reviewer`, `attest`, through `signoff-client.ts`, DOQ-62) |
 | Freighter | `market-client.ts` `send` | Marketplace list, buy, tip, change price, delist and relist |
 | Passkey wallet, user pays (testnet) | `passkey-wallet.ts` `payAndRelay` | All of the above, for email accounts |
 

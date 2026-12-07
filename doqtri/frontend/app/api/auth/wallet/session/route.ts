@@ -1,18 +1,27 @@
+import { StrKey } from "@stellar/stellar-sdk";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { consumeRateLimit, rateLimitClientKey } from "@/lib/rate-limit";
 import { requestOrigin, sep10Issuer } from "@/lib/stellar/sep10";
+import { sep45Config, sep45Issuer } from "@/lib/stellar/sep45";
 import { isStellarPublicKey } from "@/lib/wallet-auth";
-import { openWalletSession } from "@/lib/wallet-session-server";
+import { openSmartWalletSession, openWalletSession } from "@/lib/wallet-session-server";
 import { bindingHash, consumeWebAuthNonce, readBindingCookie, verifyWebAuthToken } from "@/lib/web-auth";
 
 /**
- * POST /api/auth/wallet/session { token } (WP-4.8, DOQ-65): trades a web-auth
- * JWT from POST /api/auth/sep10 for the Supabase session of its `sub`, the
- * same user the SEP-53 route opens for that address (lib/wallet-session-server.ts).
- * Answers `{ address, access_token, refresh_token }`.
+ * POST /api/auth/wallet/session { token } (WP-4.8, DOQ-65 and DOQ-66): trades
+ * a web-auth JWT for a Supabase session. Answers
+ * `{ address, access_token, refresh_token }`.
  *
- * Kept apart from the SEP-10 endpoint so that endpoint answers exactly what
- * SEP-10 specifies, and so SEP-45 (DOQ-66) can hand its own tokens here.
+ *   from POST /api/auth/sep10, `sub` a G… account: the wallet user the
+ *     SEP-53 route opens for that address
+ *   from POST /api/auth/sep45, `sub` a C… passkey wallet: the email account
+ *     that owns the wallet (smart_wallets). An address that is nobody's
+ *     wallet gets the answer of any other invalid token
+ *
+ * Both are in lib/wallet-session-server.ts. The token's `iss` says which
+ * endpoint signed it, and each endpoint's tokens open only its own kind of
+ * account. Kept apart from those endpoints so they answer exactly what their
+ * SEPs specify.
  *
  * Only for the app's own flow: the token's `bnd` must match the binding
  * cookie the app's GET of the challenge set (lib/web-auth.ts), and its `iss`
@@ -51,14 +60,19 @@ export async function POST(request: Request) {
       : Response.json({ error: "Sign-in is unavailable right now. Try again." }, { status: 503 });
   }
 
-  const checked = verifyWebAuthToken(body.token, { iss: sep10Issuer(requestOrigin(request.headers)) }, secret);
+  const origin = requestOrigin(request.headers);
+  let checked = verifyWebAuthToken(body.token, { iss: sep10Issuer(origin) }, secret);
+  // A SEP-45 token is taken only while SEP-45 is configured, and only for a C… subject.
+  const contract = !checked.ok && checked.reason === "wrong-issuer" && sep45Config(process.env, origin).ok;
+  if (contract) checked = verifyWebAuthToken(body.token, { iss: sep45Issuer(origin) }, secret);
   if (!checked.ok) {
     const error = checked.reason === "expired" ? "The sign-in expired. Connect your wallet again." : INVALID;
     return Response.json({ error }, { status: 401 });
   }
   const { sub: address, bnd, jti, exp } = checked.claims;
-  // Wallet users are keyed by G… address; a C… subject waits for DOQ-66.
-  if (!isStellarPublicKey(address)) return Response.json({ error: INVALID }, { status: 401 });
+  if (!(contract ? StrKey.isValidContract(address) : isStellarPublicKey(address))) {
+    return Response.json({ error: INVALID }, { status: 401 });
+  }
   const cookie = readBindingCookie(request.headers);
   if (!bnd || !cookie || bindingHash(cookie).toString("hex") !== bnd) {
     return Response.json({ error: "Sign in from this site to continue." }, { status: 401 });
@@ -70,5 +84,7 @@ export async function POST(request: Request) {
   if (use === "unavailable") return Response.json({ error: "Sign-in is unavailable right now. Try again." }, { status: 503 });
   if (use === "used") return Response.json({ error: "This sign-in was already used. Connect your wallet again." }, { status: 401 });
 
-  return openWalletSession(address);
+  if (!contract) return openWalletSession(address);
+  // Nobody's wallet: the same answer as any other invalid token.
+  return (await openSmartWalletSession(address)) ?? Response.json({ error: INVALID }, { status: 401 });
 }

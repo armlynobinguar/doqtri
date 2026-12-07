@@ -17,7 +17,11 @@ type Tokens = { error?: string; access_token?: string; refresh_token?: string };
  * set up), the SEP-53 message signature below is used instead, for one release.
  */
 export async function exchangeWalletSession(address: string): Promise<void> {
-  const res = (await sep10Session(address)) ?? (await sep53Session(address));
+  await installSession((await sep10Session(address)) ?? (await sep53Session(address)));
+}
+
+/** Installs the session a sign-in route answered; throws the route's error otherwise. */
+export async function installSession(res: Response): Promise<void> {
   const payload = (await res.json().catch(() => ({}))) as Tokens;
   if (!res.ok || !payload.access_token || !payload.refresh_token) {
     throw new Error(payload.error ?? "Wallet login failed");
