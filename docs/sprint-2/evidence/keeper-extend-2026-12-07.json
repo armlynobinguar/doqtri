@@ -1,0 +1,390 @@
+{
+  "command": "extend",
+  "network": "testnet",
+  "latestLedger": 6117608,
+  "dryRun": false,
+  "counts": {
+    "inspected": 1131,
+    "expiring": 1131,
+    "extended": 1131,
+    "planned": 1131,
+    "skipped": 0,
+    "unrestorable": 0,
+    "failed": 0,
+    "unconfirmed": 0
+  },
+  "feeStroops": 1223045152,
+  "transactions": [
+    {
+      "hash": "a814b0f6f5fa9d06ed61cfdd52dd3cff33174c6f51688af4f80822b95e2b7d7e",
+      "ok": true,
+      "entries": 20,
+      "fee": 345474430
+    },
+    {
+      "hash": "1975b3c126ab5ee178222e8178bab43e8efb1529b28ab4261745d68dfb3881f3",
+      "ok": true,
+      "entries": 20,
+      "fee": 15164464
+    },
+    {
+      "hash": "d367009c572461725b6c2a3824d59a8bc577d18517a7b5ce2a795a6e6b77552c",
+      "ok": true,
+      "entries": 20,
+      "fee": 14494925
+    },
+    {
+      "hash": "9c25db9ad929ee648b123b5d243cc44a500a2483ea57d8f3bb297c841b2eff36",
+      "ok": true,
+      "entries": 20,
+      "fee": 13694419
+    },
+    {
+      "hash": "a3f34cdfe4f24cc0113d3957397d8e0ac3a1877fe91cd3a95f34f88839e87350",
+      "ok": true,
+      "entries": 20,
+      "fee": 14436002
+    },
+    {
+      "hash": "f92f1fdd2ec317b66d41713afc5c9ba5cd4458ac483c13d9548b3127b89ce12c",
+      "ok": true,
+      "entries": 20,
+      "fee": 14194931
+    },
+    {
+      "hash": "ccc3bb820548454c5b037ac40fa80644f8639d26f43c783ac5e0738c5616acae",
+      "ok": true,
+      "entries": 20,
+      "fee": 13595119
+    },
+    {
+      "hash": "21e077a980e733c35f178f7cc0b07cb5f1372084fdf186994f950233637cc170",
+      "ok": true,
+      "entries": 20,
+      "fee": 14153520
+    },
+    {
+      "hash": "86e1f215b356eeadac5af00b440e3bec9ac8502f417d99b81d4e4761bedc33fd",
+      "ok": true,
+      "entries": 20,
+      "fee": 13921038
+    },
+    {
+      "hash": "080ade550f464fd6b6a5d60de300310172a93048377b5c547fe78df4fd2b9933",
+      "ok": true,
+      "entries": 20,
+      "fee": 14175176
+    },
+    {
+      "hash": "4945ee5ce84295d348cd607e6e30e298aad75a67fe9e6c6721d72abe9688ae21",
+      "ok": true,
+      "entries": 20,
+      "fee": 14285079
+    },
+    {
+      "hash": "c753bca7fd4d5c82a100577d1748cc24ebc6b778446db844cd0fce4bafee302b",
+      "ok": true,
+      "entries": 20,
+      "fee": 14345870
+    },
+    {
+      "hash": "ed8453ca826c02920f54f2c1d8e6d587f8146a4dfd73daa69c33d6b7abb91c9a",
+      "ok": true,
+      "entries": 20,
+      "fee": 14378422
+    },
+    {
+      "hash": "c481cd116929d01ac33259007047af0ec007eb6c8c660cdd89d6e91b6eaa1a7b",
+      "ok": true,
+      "entries": 20,
+      "fee": 14406125
+    },
+    {
+      "hash": "4fc77b1264b6fc7bbf36894f9cf52b2bdbade35f79b52cab98c94072199ec0ab",
+      "ok": true,
+      "entries": 20,
+      "fee": 15360897
+    },
+    {
+      "hash": "9c211d9b6d0fed65873c7da72e1e8b4477577c38c4fd1f71198b7f2d7169db7d",
+      "ok": true,
+      "entries": 20,
+      "fee": 13800730
+    },
+    {
+      "hash": "c2b4b6a6070f4ef234363b57a4d72b822864089579c41625c725dc3f27d92af6",
+      "ok": true,
+      "entries": 20,
+      "fee": 14586479
+    },
+    {
+      "hash": "c4272b79cc39e5f4d7511cf1919606b968e57de579061df08a582b7d87f78e69",
+      "ok": true,
+      "entries": 20,
+      "fee": 15397791
+    },
+    {
+      "hash": "f0807717da8d6c277a8ef44d986ca4ba842011b5a21c09901f7f8d939d762246",
+      "ok": true,
+      "entries": 20,
+      "fee": 15259194
+    },
+    {
+      "hash": "9c14b399a9365eb44756e276d32a1efcd91b9433cfa93e88d34eb970a0b7d749",
+      "ok": true,
+      "entries": 20,
+      "fee": 14111540
+    },
+    {
+      "hash": "bce235cc96e0bf58c0bf1ce38def2d885a999538d1adb229d595939517a49093",
+      "ok": true,
+      "entries": 20,
+      "fee": 13911104
+    },
+    {
+      "hash": "de28f0d12f2165f3e8d4de5f1d129f00418d63a881727d13afed888f9a8ceabb",
+      "ok": true,
+      "entries": 20,
+      "fee": 14811357
+    },
+    {
+      "hash": "566f0a82e0a5bc125f4d79b83fee8f0e5d037643ecf4cff1ee2f86caa87e89f0",
+      "ok": true,
+      "entries": 20,
+      "fee": 14162172
+    },
+    {
+      "hash": "8bcba068f3dea54fe9bf31b33e0b07ed249d5f23e6dcc3f16a7efd1d21e70988",
+      "ok": true,
+      "entries": 20,
+      "fee": 14401797
+    },
+    {
+      "hash": "243a32f69721a8ca7e097c143f9c33596f11e5c80fe9dfd7704769b3c68e1ed5",
+      "ok": true,
+      "entries": 20,
+      "fee": 14608321
+    },
+    {
+      "hash": "e7f43a49bf4ac5d4cc98a1666773d6ea5c2075d16f433dc48069b3977ccf18c1",
+      "ok": true,
+      "entries": 20,
+      "fee": 15103999
+    },
+    {
+      "hash": "9bafe94f4404db95f730aec137cf0e53f02c752229537b6777f62d287ecead1d",
+      "ok": true,
+      "entries": 20,
+      "fee": 14478027
+    },
+    {
+      "hash": "4a3367e29ea962fc50be8b2a437932aafd6979db9d0c37e865ca56a05fa479af",
+      "ok": true,
+      "entries": 20,
+      "fee": 15946345
+    },
+    {
+      "hash": "3fdb95ff0851303575e1ad4054f0110c51e62643ce60d474711da65273026c03",
+      "ok": true,
+      "entries": 20,
+      "fee": 14521739
+    },
+    {
+      "hash": "5217e2b2b0586400e8bf81ae1acc07ae08ed671d205084064291a6f8764e8fb4",
+      "ok": true,
+      "entries": 20,
+      "fee": 14073625
+    },
+    {
+      "hash": "d7024abe057319b02d5709aa0c5d97a598ea486b2984491a7b35bbd29282a313",
+      "ok": true,
+      "entries": 20,
+      "fee": 15836143
+    },
+    {
+      "hash": "db28c6cc19eeeb1eef4abc68cb96bca870ff5753265559597e7159634afb61e6",
+      "ok": true,
+      "entries": 20,
+      "fee": 14123934
+    },
+    {
+      "hash": "332e1950440d85e31ca385f5790228aff2d0655331461d8a82fcffeb3c23886f",
+      "ok": true,
+      "entries": 20,
+      "fee": 14269786
+    },
+    {
+      "hash": "3f9f78426b368bc14faaba2813d7545eebc74c482e2cecb01f0085b286e42299",
+      "ok": true,
+      "entries": 20,
+      "fee": 14617759
+    },
+    {
+      "hash": "7b1794c88f71ae86334b4d6120a6ff38cb5e893a37dc35edfcec619e87ae771f",
+      "ok": true,
+      "entries": 20,
+      "fee": 14746714
+    },
+    {
+      "hash": "2dc512ed465f61d63ea60b147964796257c0b3b7982512a9862e1d40ea18bf5c",
+      "ok": true,
+      "entries": 20,
+      "fee": 14038025
+    },
+    {
+      "hash": "ece8d3b9924e2f2f4fc452e3b8fb0f75084ea3ae2fe250b0c48572219e152595",
+      "ok": true,
+      "entries": 20,
+      "fee": 14327355
+    },
+    {
+      "hash": "22dfb32dc7c113151ed4a5f33ebfb977b33e05d4b4cddb641b6cb19696340692",
+      "ok": true,
+      "entries": 20,
+      "fee": 14121935
+    },
+    {
+      "hash": "489f4e12bac6ca809c45ec3e0185b1047ba39572e0c915b7c62da3dd86158b04",
+      "ok": true,
+      "entries": 20,
+      "fee": 15311411
+    },
+    {
+      "hash": "31d9114e362de24fe97293773afd1db2482ae244082ea6f5ebd32eeb8b723e74",
+      "ok": true,
+      "entries": 20,
+      "fee": 14059391
+    },
+    {
+      "hash": "201f3090d8ff6bbe2e90f6090192f7a55aa408a269051a532c702d734e0c0b3a",
+      "ok": true,
+      "entries": 20,
+      "fee": 14593322
+    },
+    {
+      "hash": "68568f085b65f99a36ba2cdfd7c558e4ed679be5d77bacb9bd218525ce3ac2bc",
+      "ok": true,
+      "entries": 20,
+      "fee": 14301303
+    },
+    {
+      "hash": "ae74b5a3ef56e454a5961cd0a9708c55339cad7ca865194b373b88eeb5b9a78a",
+      "ok": true,
+      "entries": 20,
+      "fee": 12868038
+    },
+    {
+      "hash": "289db4dbaa0f587f58d55a856562e486f04aa63abd13f3607b24ee0d73111950",
+      "ok": true,
+      "entries": 20,
+      "fee": 13267424
+    },
+    {
+      "hash": "762da999b5c1494c92e2cc6300d61a088d017cf80efaee857d614a6f73219b13",
+      "ok": true,
+      "entries": 20,
+      "fee": 14458971
+    },
+    {
+      "hash": "e58154b4431d576d524f5bcf3275f9ec97d6d1b6fd8866a55a5c4dc98248c079",
+      "ok": true,
+      "entries": 20,
+      "fee": 14179251
+    },
+    {
+      "hash": "4b1bd347164393b287f61146a6ba2d7ad8dda356d1df189c6638120fd94f9e1b",
+      "ok": true,
+      "entries": 20,
+      "fee": 14763186
+    },
+    {
+      "hash": "3d38401caf7a05bfd8cd2a3e1514e4228fce72f7918056e164b01871fd6bff90",
+      "ok": true,
+      "entries": 20,
+      "fee": 14012135
+    },
+    {
+      "hash": "bccfd8f658afb51452b5b548b43c7df9d762ab0fa2d05857e61ed83d7129d102",
+      "ok": true,
+      "entries": 20,
+      "fee": 14318458
+    },
+    {
+      "hash": "c855545814b30389514ef19b2707b717fbcec2b0629b96f8087aedba4885dc8c",
+      "ok": true,
+      "entries": 20,
+      "fee": 13773673
+    },
+    {
+      "hash": "b1f7d3760f6df4844d09230e7ea5ba6d9475b195d96d34114c103e1832b5acdc",
+      "ok": true,
+      "entries": 20,
+      "fee": 15550212
+    },
+    {
+      "hash": "1f31e5102c7b56822df70e96a79cd997a784074341d53518f0e250650a51f2b7",
+      "ok": true,
+      "entries": 20,
+      "fee": 14792925
+    },
+    {
+      "hash": "041e73bbc2c2b735c41dddcd448ed446470a00a816b0fa61fb0d8e80094f1b14",
+      "ok": true,
+      "entries": 20,
+      "fee": 14366778
+    },
+    {
+      "hash": "df74214e8b2ed9405f9a156b2d699ac477dd66851538cafed2ee9d160f9d9df8",
+      "ok": true,
+      "entries": 20,
+      "fee": 13972573
+    },
+    {
+      "hash": "b69fc98aa829f65b4c724384dc6c125af35d55247996b06ff90df0368b609674",
+      "ok": true,
+      "entries": 20,
+      "fee": 13997638
+    },
+    {
+      "hash": "0c02dfbb87fc7f51578cef985518cd227b18729c4f2a054a0030f5e2cee13213",
+      "ok": true,
+      "entries": 20,
+      "fee": 14471266
+    },
+    {
+      "hash": "bc6b13f52d99c113c923d03e0cbf7d6dacfb088f10befe88a9f4ae4a04560624",
+      "ok": true,
+      "entries": 11,
+      "fee": 84650909
+    }
+  ],
+  "failed": [],
+  "unconfirmed": [],
+  "unrestorable": [],
+  "plan": {
+    "thresholdLedgers": 1728000,
+    "extendToLedgers": 2073600,
+    "batchSize": 20,
+    "batches": 57,
+    "batchesSent": 57
+  },
+  "maxFeeXlm": 130,
+  "contracts": [
+    {
+      "id": "CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ",
+      "provider": "registry"
+    },
+    {
+      "id": "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD",
+      "provider": "generic"
+    }
+  ],
+  "coverage": {
+    "CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ": {
+      "documents": 750,
+      "nodeCountOnChain": 317,
+      "nodeKeysKnown": 317
+    }
+  },
+  "operator": "GATIH76SLMO4USROC7KTUCNMBTBRSTGBVHCMNXLGEZRK4CKEFP5SLM2X"
+}
