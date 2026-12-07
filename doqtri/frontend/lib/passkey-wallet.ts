@@ -501,3 +501,47 @@ export async function signPasskeyAuthEntry(
     throw new Error(passkeyErrorMessage(error, "Signing with your passkey failed."));
   }
 }
+
+/**
+ * Signed out (SEP-45 sign-in, WP-4.8, DOQ-66): opens whichever wallet a
+ * passkey on this device controls and returns its address. A stored kit
+ * session (7 days) reconnects silently; otherwise the browser asks which
+ * passkey. The kit verifies the wallet's birth on-chain either way.
+ *
+ * shortcut: the wallet index (INDEXER_PATH) is signed-in only, so this works
+ * only on a device that has already used the wallet; a new device needs a
+ * public, rate-limited lookup before it can sign in with a passkey alone.
+ */
+export async function connectPasskeyForSignIn(): Promise<string> {
+  const k = await kit();
+  try {
+    await k.connectWallet({ prompt: true });
+  } catch (error) {
+    if ((error as { name?: string })?.name === "NotAllowedError") throw new Error("The passkey prompt was cancelled.");
+    throw new Error(
+      "This device does not know your passkey wallet yet. Sign in with your email and use your wallet here once.",
+    );
+  }
+  if (!k.contractId || !k.credentialId) throw new Error("Your passkey wallet could not be opened.");
+  return k.contractId;
+}
+
+/**
+ * Signs the SEP-45 challenge entry with the passkey connectPasskeyForSignIn
+ * connected. A failure forgets the connection, so the next try asks which
+ * passkey to use instead of repeating a stored one.
+ */
+export async function signPasskeySignInEntry(
+  entry: xdr.SorobanAuthorizationEntry,
+  validUntilLedger: number,
+): Promise<xdr.SorobanAuthorizationEntry> {
+  const k = await kit();
+  if (!k.credentialId) throw new Error("Your passkey wallet could not be opened.");
+  try {
+    // The Default rule (id 0), as every other signature of the wallet: web_auth_verify is one call.
+    return await k.signAuthEntry(entry, { credentialId: k.credentialId, expiration: validUntilLedger, contextRuleIds: [0] });
+  } catch (error) {
+    await k.disconnect().catch(() => {});
+    throw new Error(passkeyErrorMessage(error, "Signing with your passkey failed."));
+  }
+}
