@@ -46,42 +46,52 @@ export function sep10Config(
   siteUrl: string = SITE_URL,
   networkPassphrase: string = NETWORK_PASSPHRASE,
 ): Sep10ConfigResult {
-  if (!["1", "true"].includes(clean(env.STELLAR_WEB_AUTH_SEP10).toLowerCase())) return { ok: false, reason: "off" };
+  if (!webAuthFlag(env.STELLAR_WEB_AUTH_SEP10)) return { ok: false, reason: "off" };
 
-  const publicKey = clean(env.STELLAR_WEB_AUTH_SIGNING_KEY);
-  const secret = clean(env.STELLAR_WEB_AUTH_SIGNING_SECRET);
-  let problem: string | null = null;
-  let keypair: Keypair | null = null;
-  let host = "";
-  try {
-    host = new URL(siteUrl).host;
-  } catch {
-    problem = "the site URL is not a valid URL";
-  }
-  if (!problem && !StrKey.isValidEd25519PublicKey(publicKey)) problem = "STELLAR_WEB_AUTH_SIGNING_KEY is missing or not a G… key";
-  else if (!problem && !StrKey.isValidEd25519SecretSeed(secret)) problem = "STELLAR_WEB_AUTH_SIGNING_SECRET is missing or not an S… secret";
-  else if (!problem) {
-    keypair = Keypair.fromSecret(secret);
-    if (keypair.publicKey() !== publicKey) {
-      problem = "STELLAR_WEB_AUTH_SIGNING_SECRET does not belong to STELLAR_WEB_AUTH_SIGNING_KEY";
-    }
-  }
-  if (problem || !keypair) {
-    const text = problem ?? "unknown";
-    if (reported !== text) console.error(`[auth/sep10] SEP-10 is on but not served: ${text}.`);
-    reported = text;
-    return { ok: false, reason: "misconfigured", problem: text };
+  const signer = webAuthSigner(env, siteUrl);
+  if ("problem" in signer) {
+    if (reported !== signer.problem) console.error(`[auth/sep10] SEP-10 is on but not served: ${signer.problem}.`);
+    reported = signer.problem;
+    return { ok: false, reason: "misconfigured", problem: signer.problem };
   }
   return {
     ok: true,
     config: {
-      keypair,
-      homeDomain: host,
-      webAuthDomain: host,
+      keypair: signer.keypair,
+      homeDomain: signer.host,
+      webAuthDomain: signer.host,
       networkPassphrase,
       issuer: sep10Issuer(siteUrl),
     },
   };
+}
+
+/** A web-auth switch (STELLAR_WEB_AUTH_SEP10, STELLAR_WEB_AUTH_SEP45): on for "1" or "true". */
+export const webAuthFlag = (raw: string | undefined) => ["1", "true"].includes(clean(raw).toLowerCase());
+
+/**
+ * The key pair SEP-10 and SEP-45 (lib/stellar/sep45.ts) both sign with, and
+ * the site's host; or the problem, naming the variable at fault and never a key.
+ */
+export function webAuthSigner(
+  env: Record<string, string | undefined>,
+  siteUrl: string,
+): { keypair: Keypair; host: string } | { problem: string } {
+  let host: string;
+  try {
+    host = new URL(siteUrl).host;
+  } catch {
+    return { problem: "the site URL is not a valid URL" };
+  }
+  const publicKey = clean(env.STELLAR_WEB_AUTH_SIGNING_KEY);
+  const secret = clean(env.STELLAR_WEB_AUTH_SIGNING_SECRET);
+  if (!StrKey.isValidEd25519PublicKey(publicKey)) return { problem: "STELLAR_WEB_AUTH_SIGNING_KEY is missing or not a G… key" };
+  if (!StrKey.isValidEd25519SecretSeed(secret)) return { problem: "STELLAR_WEB_AUTH_SIGNING_SECRET is missing or not an S… secret" };
+  const keypair = Keypair.fromSecret(secret);
+  if (keypair.publicKey() !== publicKey) {
+    return { problem: "STELLAR_WEB_AUTH_SIGNING_SECRET does not belong to STELLAR_WEB_AUTH_SIGNING_KEY" };
+  }
+  return { keypair, host };
 }
 
 /**

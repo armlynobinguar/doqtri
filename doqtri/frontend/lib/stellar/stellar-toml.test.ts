@@ -148,10 +148,13 @@ describe("GET /.well-known/stellar.toml", () => {
     expect(doc.SIGNING_KEY).toBe(SIGNING_KEY);
     expect(doc.WEB_AUTH_ENDPOINT).toMatch(/\/api\/auth\/sep10$/);
     expect(doc.WEB_AUTH_FOR_CONTRACTS_ENDPOINT).toMatch(/\/api\/auth\/sep45$/);
+    expect(doc.WEB_AUTH_CONTRACT_ID).toBe(WEB_AUTH_CONTRACT);
   });
 
-  it("advertises no endpoint while the flags are off", async () => {
+  it("advertises no endpoint while the flags are off, and no web-auth contract (DOQ-66)", async () => {
     vi.stubEnv("STELLAR_WEB_AUTH_SIGNING_KEY", SIGNING_KEY);
+    vi.stubEnv("STELLAR_WEB_AUTH_SIGNING_SECRET", SIGNING.secret());
+    vi.stubEnv("STELLAR_WEB_AUTH_CONTRACT_ID", WEB_AUTH_CONTRACT);
     vi.stubEnv("STELLAR_WEB_AUTH_SEP10", "");
     vi.stubEnv("STELLAR_WEB_AUTH_SEP45", "0");
     const { GET } = await import("@/app/.well-known/stellar.toml/route");
@@ -159,6 +162,19 @@ describe("GET /.well-known/stellar.toml", () => {
     expect(doc.SIGNING_KEY).toBe(SIGNING_KEY);
     expect(doc).not.toHaveProperty("WEB_AUTH_ENDPOINT");
     expect(doc).not.toHaveProperty("WEB_AUTH_FOR_CONTRACTS_ENDPOINT");
+    expect(doc).not.toHaveProperty("WEB_AUTH_CONTRACT_ID");
+  });
+
+  it("leaves the SEP-45 fields out while the flag is on but the contract ID is missing (DOQ-66)", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubEnv("STELLAR_WEB_AUTH_SIGNING_KEY", SIGNING_KEY);
+    vi.stubEnv("STELLAR_WEB_AUTH_SIGNING_SECRET", SIGNING.secret());
+    vi.stubEnv("STELLAR_WEB_AUTH_SEP45", "1");
+    const { GET } = await import("@/app/.well-known/stellar.toml/route");
+    const doc = parse(await GET().text());
+    expect(doc).not.toHaveProperty("WEB_AUTH_FOR_CONTRACTS_ENDPOINT");
+    expect(doc).not.toHaveProperty("WEB_AUTH_CONTRACT_ID");
+    vi.restoreAllMocks();
   });
 
   it("leaves WEB_AUTH_ENDPOINT out while the signing secret is not the key's (DOQ-65)", async () => {

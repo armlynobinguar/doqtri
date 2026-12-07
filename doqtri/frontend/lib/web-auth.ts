@@ -1,11 +1,12 @@
 import "server-only";
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { consumeRateLimit, rateLimitClientKey } from "@/lib/rate-limit";
 
 /**
- * What SEP-10 (and, from DOQ-66, SEP-45) hands back once a wallet has proved
- * control of an account: a short-lived JWT, and the one-time use of every
- * challenge and token (WP-4.8, DOQ-65; server-only).
+ * What SEP-10 and SEP-45 hand back once a wallet has proved control of an
+ * account: a short-lived JWT, and the one-time use of every challenge and
+ * token (WP-4.8, DOQ-65 and DOQ-66; server-only).
  *
  * The JWT is HS256 under a key derived from SUPABASE_SERVICE_ROLE_KEY, the
  * pattern lib/wallet-challenge.ts uses, with its own label so no other HMAC
@@ -119,4 +120,63 @@ export async function consumeWebAuthNonce(
     return "unavailable";
   }
   return data ? "fresh" : "used";
+}
+
+// ---------------------------------------------------------------------------
+// What GET/POST /api/auth/sep10 and /api/auth/sep45 answer alike: both SEPs
+// ask for the same CORS header, body formats and error shape.
+
+/** Per minute, per caller address and in total. A SEP-45 token costs an RPC simulation, so it is not looser. */
+export const CHALLENGE_RATE_LIMIT = { clientLimit: 20, globalLimit: 600, windowSeconds: 60 } as const;
+export const TOKEN_RATE_LIMIT = { clientLimit: 10, globalLimit: 300, windowSeconds: 60 } as const;
+
+const CORS = { "Access-Control-Allow-Origin": "*" };
+
+export const webAuthAnswer = (body: object, status = 200, headers: Record<string, string> = {}) =>
+  Response.json(body, { status, headers: { ...CORS, "Cache-Control": "no-store", ...headers } });
+
+export function webAuthPreflight(): Response {
+  return new Response(null, {
+    status: 204,
+    headers: { ...CORS, "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" },
+  });
+}
+
+/** 404 while the endpoint's flag is off, 503 while it is on but its env is not set up. */
+export function webAuthUnserved(sep: "SEP-10" | "SEP-45", reason: "off" | "misconfigured"): Response {
+  return reason === "off"
+    ? webAuthAnswer({ error: `${sep} is not enabled on this server.` }, 404)
+    : webAuthAnswer({ error: `${sep} is not configured on this server.` }, 503);
+}
+
+/** Null when the request may go on, else the 429 or 503 to answer. */
+export async function webAuthLimited(
+  admin: SupabaseClient,
+  request: Request,
+  scope: string,
+  limits: { clientLimit: number; globalLimit: number; windowSeconds: number },
+): Promise<Response | null> {
+  const limit = await consumeRateLimit(admin, { scope, client: rateLimitClientKey(request.headers), ...limits });
+  if (limit.ok) return null;
+  return limit.reason === "limited"
+    ? webAuthAnswer({ error: "Too many requests." }, 429, { "Retry-After": String(limit.retryAfterSeconds) })
+    : webAuthAnswer({ error: "Sign-in is unavailable right now. Try again." }, 503);
+}
+
+/** One string field of a JSON or form body, the two formats both SEPs allow; null when absent or unreadable. */
+export async function readBodyField(request: Request, name: string): Promise<string | null> {
+  const type = request.headers.get("content-type") ?? "";
+  try {
+    if (type.includes("application/json")) {
+      const value = ((await request.json()) as Record<string, unknown> | null)?.[name];
+      return typeof value === "string" ? value : null;
+    }
+    if (type.includes("application/x-www-form-urlencoded") || type.includes("multipart/form-data")) {
+      const value = (await request.formData()).get(name);
+      return typeof value === "string" ? value : null;
+    }
+  } catch {
+    return null;
+  }
+  return null;
 }
