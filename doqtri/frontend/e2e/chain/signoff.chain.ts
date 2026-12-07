@@ -1,7 +1,7 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { rpc } from "@stellar/stellar-sdk";
 import { seedNote, serviceRest, uniqueTitle } from "../helpers";
-import { createChainUser, deleteChainUser, type ChainUser } from "./accounts";
+import { createChainUser, deleteChainUser, setUpWallet, type ChainUser } from "./accounts";
 import { E2E_DOQTRI_ORIGIN } from "../qdit-stub/config";
 import { RPC_URL, SIGNOFF_CONTRACT_ID } from "@/lib/stellar/config";
 import { assertTestnet, CHAIN_STEP_TIMEOUT_MS, rpcCall, untilConfirmed } from "./testnet";
@@ -50,21 +50,6 @@ async function toast(page: Page, text: string | RegExp, step: string) {
   } catch (error) {
     throw new Error(`"${step}" was not confirmed: ${error instanceof Error ? error.message : String(error)}`);
   }
-}
-
-/** The vault's wallet setup dialog, through to a funded passkey wallet; returns its address. */
-async function setUpWallet(user: ChainUser): Promise<string> {
-  const { page } = user;
-  await page.goto("/vault");
-  const dialog = page.getByTestId("wallet-setup-dialog");
-  await dialog.getByTestId("wallet-setup-create").click();
-  await untilConfirmed("wallet deploy and first top-up", async () => {
-    await expect(dialog.getByRole("heading", { name: "You're ready to anchor" })).toBeVisible({ timeout: 2_000 });
-  }, 240_000);
-  await dialog.getByTestId("wallet-setup-done").click();
-  const [wallet] = await serviceRest<{ address: string }[]>(`smart_wallets?user_id=eq.${user.userId}&select=address`);
-  expect(wallet?.address).toMatch(/^C[A-Z2-7]{55}$/);
-  return wallet.address;
 }
 
 /** The hash a receipt card links to on Stellar Expert. */

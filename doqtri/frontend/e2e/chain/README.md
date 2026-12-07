@@ -30,6 +30,7 @@ It uses the same runner as `test:e2e:staging` (`scripts/e2e-staging.mjs --chain`
   - `DOQTRI_RELAYER_SECRET`: the relay that submits paid writes.
   - `CHANNELS_API_KEY`: wallet deploys.
 - **From `.env.chain`** (gitignored, read only by this project):
+  - `STELLAR_WEB_AUTH_SEP45=1`, `STELLAR_WEB_AUTH_CONTRACT_ID`, `STELLAR_WEB_AUTH_SIGNING_KEY` and `STELLAR_WEB_AUTH_SIGNING_SECRET` (a testnet-only pair whose account Friendbot has funded): only for `passkey-sign-in.chain.ts` (DOQ-66), which is skipped without the flag.
   - `REVOKER_SECRET_KEY`: the testnet registry's revoke-only key. Without it the last test is skipped and says so, because removals cannot reach the chain.
 - **Set by `playwright.config.ts` for chain runs:**
   - `NEXT_PUBLIC_REGISTRY_EDITORS=1`

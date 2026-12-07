@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { serviceRest } from "../helpers";
 import { E2E_DOQTRI_ORIGIN } from "../qdit-stub/config";
 import { addVirtualPasskey, type VirtualPasskey } from "./passkey";
+import { untilConfirmed } from "./testnet";
 
 /**
  * Email accounts for the chain project (DOQ-19). Each one is made with the
@@ -60,4 +62,19 @@ export async function deleteChainUser(user: ChainUser | undefined): Promise<void
   if (!user) return;
   await user.context.close().catch(() => {});
   await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${user.userId}`, { method: "DELETE", headers: adminHeaders() });
+}
+
+/** The vault's wallet setup dialog, through to a funded passkey wallet; returns its address. */
+export async function setUpWallet(user: ChainUser): Promise<string> {
+  const { page } = user;
+  await page.goto("/vault");
+  const dialog = page.getByTestId("wallet-setup-dialog");
+  await dialog.getByTestId("wallet-setup-create").click();
+  await untilConfirmed("wallet deploy and first top-up", async () => {
+    await expect(dialog.getByRole("heading", { name: "You're ready to anchor" })).toBeVisible({ timeout: 2_000 });
+  }, 240_000);
+  await dialog.getByTestId("wallet-setup-done").click();
+  const [wallet] = await serviceRest<{ address: string }[]>(`smart_wallets?user_id=eq.${user.userId}&select=address`);
+  expect(wallet?.address).toMatch(/^C[A-Z2-7]{55}$/);
+  return wallet.address;
 }
