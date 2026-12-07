@@ -43,3 +43,6 @@ e2e/.auth/
 test-results/
 playwright-report/
 !.env.example
+
+# testnet suite (scripts/testnet-suite.mjs): throwaway testnet secret keys, reused by re-runs
+/scripts/.testnet-suite-keys.json
