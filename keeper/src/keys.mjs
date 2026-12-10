@@ -37,12 +37,31 @@ export function variantKey(contractId, variant, ...fields) {
   );
 }
 
+/**
+ * A variant key whose fields are already ScVals, for keys with a non-String
+ * field (a `u32` version, an `Address`).
+ */
+export function typedVariantKey(contractId, variant, ...fields) {
+  return contractDataKey(contractId, xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(variant), ...fields]));
+}
+
 /** DoqtriRegistry's persistent keys (contract/src/lib.rs `DataKey`). */
 export const registry = {
   doc: (contractId, docId) => variantKey(contractId, "Doc", docId),
   node: (contractId, docId, nodeId) => variantKey(contractId, "Node", docId, nodeId),
   workspace: (contractId, workspaceId) => variantKey(contractId, "Workspace", workspaceId),
   docWorkspace: (contractId, docId) => variantKey(contractId, "DocWorkspace", docId),
+};
+
+/**
+ * DoqtriSignoff's persistent keys (signoff/src/lib.rs `DataKey`):
+ * `Reviewers(doc_id)` and `Attestations(doc_id, version: u32)`. Its only
+ * instance value, `Registry`, lives in the instance entry.
+ */
+export const signoff = {
+  reviewers: (contractId, docId) => variantKey(contractId, "Reviewers", docId),
+  attestations: (contractId, docId, version) =>
+    typedVariantKey(contractId, "Attestations", xdr.ScVal.scvString(docId), xdr.ScVal.scvU32(Number(version))),
 };
 
 const LINE_KINDS = {

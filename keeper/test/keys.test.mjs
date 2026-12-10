@@ -1,4 +1,4 @@
-import { xdr } from "@stellar/stellar-sdk";
+import { scValToNative, xdr } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
 import {
   REGISTRY_TESTNET,
@@ -9,6 +9,7 @@ import {
   instanceKey,
   parseKeyLine,
   registry,
+  signoff,
   variantParts,
 } from "../src/keys.mjs";
 
@@ -97,5 +98,26 @@ describe("describeKey / variantParts", () => {
     );
     expect(durabilityName(k)).toBe("temporary");
     expect(describeKey(k)).toBe("Nonce");
+  });
+});
+
+describe("signoff keys", () => {
+  const SIGNOFF = "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD";
+
+  it("builds Reviewers(doc_id) as Vec[Symbol, String]", () => {
+    const key = signoff.reviewers(SIGNOFF, "doc-1");
+    expect(scValToNative(key.contractData().key())).toEqual(["Reviewers", "doc-1"]);
+    expect(key.contractData().key().vec()[1].switch().name).toBe("scvString");
+    expect(durabilityName(key)).toBe("persistent");
+    expect(contractOf(key)).toBe(SIGNOFF);
+  });
+
+  it("builds Attestations(doc_id, version) with the version as u32", () => {
+    const key = signoff.attestations(SIGNOFF, "doc-1", 3);
+    const parts = key.contractData().key().vec();
+    expect(parts[1].switch().name).toBe("scvString");
+    expect(parts[2].switch().name).toBe("scvU32");
+    expect(parts[2].u32()).toBe(3);
+    expect(describeKey(key)).toBe("Attestations(doc-1, 3)");
   });
 });
