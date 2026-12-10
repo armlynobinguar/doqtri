@@ -1,6 +1,6 @@
 # TTL keeper runbook (WP-4.8)
 
-`keeper/` is an MIT-licensed CLI that keeps Doqtri's contract storage live on Stellar. It was built for DoqtriRegistry, and since 2026-12-07 it also covers DoqtriSignoff. It inspects TTLs, extends entries that are close to expiring, and restores archived ones. Extending and restoring are permissionless on Soroban, so any funded account can run it. That account doesn't need to be the contract admin or a document owner.
+`keeper/` is an MIT-licensed CLI that keeps Doqtri's contract storage live on Stellar. It was built for DoqtriRegistry, and since 2026-12-07 it also covers DoqtriSignoff. Since DOQ-77 it covers every contract and passkey wallet Doqtri depends on by default, and runs daily from `.github/workflows/keeper.yml`; that schedule's runbook is [doqtri/docs/runbooks/storage-keeper.md](../../doqtri/docs/runbooks/storage-keeper.md). It inspects TTLs, extends entries that are close to expiring, and restores archived ones. Extending and restoring are permissionless on Soroban, so any funded account can run it. That account doesn't need to be the contract admin or a document owner.
 
 Why it matters: the records migrated to registry v2 on 2026-10-19 were extended to 90 days, so the first of them were due to expire in mid-January 2027. Writes made by the app extend only the entries they touch. The run on 2026-12-07 extended every entry the keeper found on both contracts to 120 days, so those entries now live until about 6 April 2027. An entry written after that run gets the contract's own 90 days, so it can expire before that date.
 
@@ -27,13 +27,16 @@ node bin/doqtri-keeper.mjs --help
 | Operator key, for extend and restore only | `--secret-file <path>` | `KEEPER_SECRET` | none. Not needed for `inspect` or `--dry-run` |
 | RPC | `--rpc <url>` | `KEEPER_RPC_URL` | `https://soroban-testnet.stellar.org` |
 | Network | `--network-passphrase <p>` | `KEEPER_NETWORK_PASSPHRASE` | testnet |
-| Contracts | `--contract C...[:registry\|generic]` (repeatable) | | the testnet registry |
+| Contracts | `--contract C...[:provider[:role]]` (repeatable) | | every contract in `keeper/src/targets.mjs` for the network (DOQ-77) |
+| Wallets | `--wallets <file>`, `--app-url` | `KEEPER_APP_URL`, `KEEPER_APP_TOKEN` | found in registry, signoff and market data |
+| Alert window | `--alert-days <n>` | | 14 |
+| Daily cap | `--daily-cap-xlm <n>` | `KEEPER_DAILY_CAP_XLM` | none: the run cap alone |
 | Threshold | `--threshold-days <n>` | | 30 |
 | Extend to | `--extend-to-days <n>` | | 90, the contract's own `TTL_EXTEND` |
 | Batch size | `--batch-size <n>` | | 20 entries per transaction |
 | Fee cap | `--max-fee-xlm <n>` | | 25 XLM per run |
 
-The public network is refused unless `--allow-mainnet` is passed. Mainnet is out of scope for WP-4.8. The keeper also asks the RPC which network it serves, and stops if that isn't the passphrase it was given.
+The public network is refused unless `--allow-mainnet` is passed. The scheduled workflow runs mainnet only behind `KEEPER_MAINNET_ENABLED` (see the storage keeper runbook). The keeper also asks the RPC which network it serves, and stops if that isn't the passphrase it was given.
 
 Keep the operator secret in a file outside the repo, readable only by you (`chmod 600 ~/.keeper-secret`, then `--secret-file ~/.keeper-secret`), or in `KEEPER_SECRET`. The keeper never prints it. Error messages are one line, and any URL in them is cut to its origin, so an RPC key in a URL path or query never appears.
 
@@ -71,6 +74,7 @@ Exit codes:
 | 1 | a batch failed, was unconfirmed or hit the fee cap, or the run hit an error (RPC or stellar.expert unreachable; the stellar.expert case suggests `--no-expert`) |
 | 2 | usage or configuration error: bad flags, no secret, the public network without `--allow-mainnet`, or the RPC serving another network |
 | 3 | `extend` found archived entries. The expiring ones are still extended; run `restore` for the rest |
+| 4 | entries within `--alert-days` of expiry were left unextended: a dry run, the fee cap or a failed batch (DOQ-77) |
 
 ## Storage covered
 
@@ -108,7 +112,11 @@ Soroban has no "list all keys" call, so the keeper combines three sources and th
 
 ## DoqtriSignoff
 
-DoqtriSignoff is covered now. The 2026-12-07 run below inspected and extended it together with the registry. Pass it as a second contract with the `generic` provider:
+Since DOQ-77, DoqtriSignoff has its own `signoff` provider and is kept by default with the rest of the catalog. For every registry document it reads, the keeper probes `Reviewers(doc)` and `Attestations(doc, version)` for each version up to the document's current one, and it reads the `signoff` events; a probe that comes back missing is dropped. Keys-file lines: `reviewers <doc>` and `attest <doc> <version>`. The rest of this section describes the 2026-12-07 run, which used the `generic` provider.
+
+The other providers added by DOQ-77: `market` (TemplateMarket's `Template` and `Purchase` keys from its events), `shared` (SDF's WebAuthn verifier and threshold policy: instance, code, and only the listed entries that name a Doqtri wallet) and `wallet` (a passkey wallet's instance, storage and code). See `keeper/README.md`.
+
+The 2026-12-07 run inspected and extended DoqtriSignoff together with the registry, passed as a second contract with the `generic` provider:
 
 ```sh
 REG=CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ
@@ -145,7 +153,7 @@ What `generic` doesn't do, compared with `registry`:
 - No coverage count. The `N of M node keys known` line is printed for `registry` contracts only.
 - The short forms in a `--keys` file (`doc`, `node`, `workspace`, `docws` and a bare id) build registry-shaped keys. They are built for the first `registry` contract, or for the first contract if there is none. Give DoqtriSignoff keys as `xdr:` lines.
 
-If DoqtriSignoff needs its own discovery, add a `signoff` provider in `keeper/src/chain.mjs#collect`, next to `registry`.
+DOQ-77 added that `signoff` provider; the short forms in a `--keys` file now also take `reviewers`, `attest`, `template` and `purchase` lines for their own contracts.
 
 ## Equivalent `stellar` CLI commands
 
