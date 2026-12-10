@@ -11,7 +11,8 @@ import {
   scValToNative,
   xdr,
 } from "@stellar/stellar-sdk";
-import { codeKey, contractDataKey, contractOf, describeKey, durabilityName, instanceKey, keyId, registry, variantParts } from "./keys.mjs";
+import { codeKey, contractDataKey, contractOf, describeKey, durabilityName, instanceKey, keyId, market, registry, signoff, variantParts } from "./keys.mjs";
+import { isSmartAccount, walletCandidates } from "./wallets.mjs";
 
 /** stellar.expert's storage listing, the only full index of a contract's keys. */
 export const EXPERT_API = {
@@ -147,68 +148,142 @@ export async function discoverMarketEvents(server, contractId) {
   return { templateIds: [...templateIds], purchases: [...purchases.values()] };
 }
 
+/** Rounds of read-then-follow-up before collect stops: deep enough for doc -> reviewer wallet -> its code. */
+const MAX_ROUNDS = 8;
+
 /**
- * Builds the full key list for every contract, reads it, and returns rows'
- * inputs plus the reads. Registry-only extras: event discovery, each
- * document's DocWorkspace probe and the Workspace it points to.
- * A probe that comes back missing is dropped: most documents are in no workspace.
+ * Builds the full key list for every contract and wallet, reads it, and
+ * returns rows' inputs plus the reads. Discovery runs in rounds: read what is
+ * new, then let each provider add keys from what came back, until nothing new
+ * turns up.
+ *
+ *  - every contract: its instance, the code it runs, the stellar.expert listing
+ *  - registry: event discovery; each document's DocWorkspace probe and the
+ *    Workspace it points to
+ *  - signoff: Reviewers(doc) and Attestations(doc, 1..version) probes for
+ *    every registry document read, and its own events
+ *  - market: Template and Purchase keys from its events
+ *  - wallets: `wallets` plus every contract address found in registry,
+ *    signoff and market data; a candidate whose instance runs the smart-account
+ *    wasm is kept with its code and listed storage, anything else is dropped
+ *
+ * A probe that comes back missing is dropped: most documents are in no
+ * workspace and have no reviewers.
  */
-export async function collect(server, { contracts, extraKeys = [], expertUrl, useEvents = true, fetchImpl = fetch, log = () => {} }) {
-  const keys = new Map(); // keyId -> { key, probe }
-  const add = (key, probe = false) => {
+export async function collect(
+  server,
+  { contracts, extraKeys = [], wallets = [], walletDiscovery = true, expertUrl, useEvents = true, fetchImpl = fetch, log = () => {} },
+) {
+  const keys = new Map(); // keyId -> { key, probe, role }
+  const asked = new Set();
+  const dropped = new Set();
+  const reads = new Map();
+  let latestLedger = 0;
+  const add = (key, role, probe = false) => {
     const id = keyId(key);
-    if (!keys.has(id)) keys.set(id, { key, probe });
+    if (dropped.has(id)) return;
+    if (!keys.has(id)) keys.set(id, { key, probe, role });
     else if (!probe) keys.get(id).probe = false;
   };
+  const roleOf = new Map(contracts.map((c) => [c.id, c.role ?? c.provider]));
+  const kept = new Set(contracts.map((c) => c.id));
+  const only = (provider) => contracts.find((c) => c.provider === provider)?.id ?? null;
+  const registryId = only("registry");
+  const signoffId = only("signoff");
+  const marketId = only("market");
+  const sources = new Set([registryId, signoffId, marketId].filter(Boolean));
+  const walletProbes = new Set();
+  const walletsFound = new Set();
+  const listed = async (contractId, role) => {
+    if (!expertUrl) return;
+    const found = await discoverExpert(expertUrl, contractId, fetchImpl);
+    if (role !== "wallet") log(`${contractId}: stellar.expert lists ${found.length} storage entries`);
+    found.forEach((k) => add(k, role));
+  };
+  const queueWallet = (address) => {
+    if (kept.has(address) || walletProbes.has(address)) return;
+    walletProbes.add(address);
+    add(instanceKey(address), "wallet", true);
+  };
+
+  for (const c of contracts) {
+    const role = roleOf.get(c.id);
+    add(instanceKey(c.id), role);
+    await listed(c.id, role);
+    if (!useEvents) continue;
+    if (c.provider === "registry") {
+      const { docIds, workspaceIds } = await discoverRegistryEvents(server, c.id);
+      log(`${c.id}: RPC events name ${docIds.length} documents, ${workspaceIds.length} workspaces`);
+      docIds.forEach((d) => add(registry.doc(c.id, d), role));
+      workspaceIds.forEach((w) => add(registry.workspace(c.id, w), role));
+    } else if (c.provider === "signoff") {
+      const { docIds, attestations } = await discoverSignoffEvents(server, c.id);
+      log(`${c.id}: RPC events name ${docIds.length} documents, ${attestations.length} attested versions`);
+      docIds.forEach((d) => add(signoff.reviewers(c.id, d), role, true));
+      attestations.forEach(({ docId, version }) => add(signoff.attestations(c.id, docId, version), role, true));
+    } else if (c.provider === "market") {
+      const { templateIds, purchases } = await discoverMarketEvents(server, c.id);
+      log(`${c.id}: RPC events name ${templateIds.length} templates, ${purchases.length} purchases`);
+      templateIds.forEach((t) => add(market.template(c.id, t), role, true));
+      purchases.forEach(({ templateId, buyer }) => add(market.purchase(c.id, templateId, buyer), role, true));
+    }
+  }
+  extraKeys.forEach((k) => add(k, roleOf.get(contractOf(k)) ?? (k.switch().name === "contractCode" ? "code" : "contract")));
+  wallets.forEach(queueWallet);
+
+  for (let round = 0; round < MAX_ROUNDS; round += 1) {
+    const fresh = [...keys.keys()].filter((id) => !asked.has(id));
+    if (fresh.length === 0) break;
+    fresh.forEach((id) => asked.add(id));
+    const got = await readEntries(server, fresh.map((id) => keys.get(id).key));
+    latestLedger = Math.max(latestLedger, got.latestLedger);
+    for (const [id, v] of got.reads) reads.set(id, v);
+
+    for (const id of fresh) {
+      const entry = reads.get(id)?.entry;
+      if (!entry) continue;
+      const { key, role } = keys.get(id);
+      if (key.switch().name !== "contractData") continue;
+      const contract = contractOf(key);
+      const isInstance = key.contractData().key().switch().name === "scvLedgerKeyContractInstance";
+      if (isInstance && walletProbes.has(contract)) {
+        if (!isSmartAccount(entry)) {
+          keys.delete(id);
+          dropped.add(id);
+          continue;
+        }
+        walletsFound.add(contract);
+        keys.get(id).probe = false;
+        await listed(contract, "wallet");
+      }
+      if (isInstance) {
+        const exec = entry.contractData().val().instance().executable();
+        if (exec.switch().name === "contractExecutableWasm") add(codeKey(exec.wasmHash()), role);
+        continue;
+      }
+      const parts = variantParts(key);
+      if (contract === registryId && parts?.[0] === "Doc") {
+        add(registry.docWorkspace(registryId, parts[1]), role, true);
+        if (signoffId) {
+          const doc = scValToNative(entry.contractData().val());
+          add(signoff.reviewers(signoffId, parts[1]), roleOf.get(signoffId), true);
+          for (let v = 1; v <= Number(doc?.version ?? 0); v += 1) add(signoff.attestations(signoffId, parts[1], v), roleOf.get(signoffId), true);
+        }
+      }
+      if (contract === registryId && parts?.[0] === "DocWorkspace") {
+        add(registry.workspace(registryId, scValToNative(entry.contractData().val())), role);
+      }
+      if (walletDiscovery && sources.has(contract)) {
+        walletCandidates([{ id, key, contract }], reads, sources, kept).forEach(queueWallet);
+      }
+    }
+  }
+
   const coverage = {};
-
-  for (const { id: contractId, provider } of contracts) {
-    add(instanceKey(contractId));
-    const { reads } = await readEntries(server, [instanceKey(contractId)]);
-    const inst = reads.get(keyId(instanceKey(contractId)))?.entry;
-    const exec = inst?.contractData().val().instance().executable();
-    if (exec?.switch().name === "contractExecutableWasm") add(codeKey(exec.wasmHash()));
-    if (expertUrl) {
-      const listed = await discoverExpert(expertUrl, contractId, fetchImpl);
-      log(`${contractId}: stellar.expert lists ${listed.length} storage entries`);
-      listed.forEach((k) => add(k));
-    }
-    if (provider === "registry" && useEvents) {
-      const { docIds, workspaceIds } = await discoverRegistryEvents(server, contractId);
-      log(`${contractId}: RPC events name ${docIds.length} documents, ${workspaceIds.length} workspaces`);
-      docIds.forEach((d) => add(registry.doc(contractId, d)));
-      workspaceIds.forEach((w) => add(registry.workspace(contractId, w)));
-    }
-  }
-  extraKeys.forEach((k) => add(k));
-
-  // Registry documents: probe DocWorkspace, then follow it to the Workspace.
-  const registryIds = new Set(contracts.filter((c) => c.provider === "registry").map((c) => c.id));
-  for (const { key } of [...keys.values()]) {
-    const parts = variantParts(key);
-    if (registryIds.has(contractOf(key)) && parts?.[0] === "Doc") add(registry.docWorkspace(contractOf(key), parts[1]), true);
-  }
-  const { latestLedger, reads } = await readEntries(server, [...keys.values()].map((v) => v.key));
-  const followUps = [];
-  for (const [id, { key }] of keys) {
-    const c = contractOf(key);
-    if (registryIds.has(c) && variantParts(key)?.[0] === "DocWorkspace" && reads.get(id)?.entry) {
-      const ws = scValToNative(reads.get(id).entry.contractData().val());
-      const wsKey = registry.workspace(c, ws);
-      if (!keys.has(keyId(wsKey))) followUps.push(wsKey);
-    }
-  }
-  if (followUps.length) {
-    followUps.forEach((k) => add(k));
-    const more = await readEntries(server, followUps);
-    for (const [id, v] of more.reads) reads.set(id, v);
-  }
-
-  // Coverage: nodes the registry counts against nodes the keeper knows.
-  for (const contractId of registryIds) {
+  if (registryId) {
     let docs = 0, nodeCount = 0, nodesKnown = 0;
     for (const [id, { key }] of keys) {
-      if (contractOf(key) !== contractId) continue;
+      if (contractOf(key) !== registryId) continue;
       const kind = variantParts(key)?.[0];
       if (kind === "Doc" && reads.get(id)?.entry) {
         docs += 1;
@@ -216,15 +291,15 @@ export async function collect(server, { contracts, extraKeys = [], expertUrl, us
       }
       if (kind === "Node") nodesKnown += 1;
     }
-    coverage[contractId] = { documents: docs, nodeCountOnChain: nodeCount, nodeKeysKnown: nodesKnown };
+    coverage[registryId] = { documents: docs, nodeCountOnChain: nodeCount, nodeKeysKnown: nodesKnown };
   }
 
   const entries = [];
-  for (const [id, { key, probe }] of keys) {
+  for (const [id, { key, probe, role }] of keys) {
     if (probe && !reads.has(id)) continue;
-    entries.push({ id, key, label: describeKey(key), contract: contractOf(key), durability: durabilityName(key) });
+    entries.push({ id, key, label: describeKey(key), contract: contractOf(key), role, durability: durabilityName(key) });
   }
-  return { latestLedger, reads, entries, coverage };
+  return { latestLedger, reads, entries, coverage, wallets: { candidates: walletProbes.size, found: [...walletsFound].sort() } };
 }
 
 /**
