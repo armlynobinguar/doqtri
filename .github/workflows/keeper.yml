@@ -15,7 +15,7 @@ name: Storage keeper
 # network without one gets a dry run), KEEPER_APP_TOKEN (records runs on
 # /admin/ops), KEEPER_MAINNET_RPC_URL. Variables: KEEPER_APP_URL,
 # KEEPER_NETWORKS, KEEPER_MAINNET_ENABLED, KEEPER_MAX_FEE_XLM,
-# KEEPER_DAILY_CAP_XLM, KEEPER_TESTNET_RPC_URL. See doqtri/docs/runbooks/storage-keeper.md.
+# KEEPER_DAILY_CAP_XLM, KEEPER_TESTNET_RPC_URL, KEEPER_REPORT_ARCHIVED_WALLETS. See doqtri/docs/runbooks/storage-keeper.md.
 
 on:
   schedule:
@@ -106,6 +106,8 @@ jobs:
           KEEPER_APP_URL: ${{ vars.KEEPER_APP_URL }}
           KEEPER_APP_TOKEN: ${{ secrets.KEEPER_APP_TOKEN }}
           KEEPER_DAILY_CAP_XLM: ${{ vars.KEEPER_DAILY_CAP_XLM }}
+          # "true": archived wallet entries are listed but don't fail the run.
+          KEEPER_REPORT_ARCHIVED_WALLETS: ${{ vars.KEEPER_REPORT_ARCHIVED_WALLETS }}
           KEEPER_TRIGGER: ${{ github.event_name == 'schedule' && 'schedule' || 'manual' }}
           KEEPER_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           REPORT: report-${{ matrix.network }}.json
