@@ -73,6 +73,45 @@ export function selectForRestore(rows) {
   };
 }
 
+/**
+ * Entries that need a person, after this run: archived ones, a missing
+ * instance or code entry (its contract or wallet is gone from RPC), and live
+ * ones with `alertLedgers` or fewer left that this run did not extend (a dry
+ * run, the fee cap, a failed batch). Fewest ledgers left first.
+ */
+export function findAlerts(rows, { alertLedgers, extended = new Set() }) {
+  const alerts = [];
+  for (const r of rows) {
+    let reason = null;
+    if (r.status === "archived") reason = "archived: run restore";
+    else if (r.status === "missing" && (r.label === "instance" || r.label.startsWith("code "))) reason = "missing from RPC";
+    else if ((r.status === "expiring" || r.status === "live") && r.ledgersLeft <= alertLedgers && !extended.has(r.key)) reason = "near expiry, not extended";
+    if (reason) alerts.push({ key: r.key, label: r.label, role: r.role, contract: r.contract, status: r.status, ledgersLeft: r.ledgersLeft, daysLeft: r.daysLeft, reason });
+  }
+  return alerts.sort((a, b) => (a.ledgersLeft ?? -1) - (b.ledgersLeft ?? -1));
+}
+
+/**
+ * Per role (registry, signoff, wallet...): entries checked, by status, how
+ * many were extended, and the fewest ledgers left before and after the run.
+ * An extended entry counts as `extendToLedgers` left after.
+ */
+export function summarizeByRole(rows, { extended = new Set(), extendToLedgers = null } = {}) {
+  const out = {};
+  for (const r of rows) {
+    const role = r.role ?? "contract";
+    const s = (out[role] ??= { checked: 0, live: 0, expiring: 0, archived: 0, missing: 0, extended: 0, minLedgersLeft: null, minLedgersLeftAfter: null });
+    s.checked += 1;
+    s[r.status] += 1;
+    if (r.ledgersLeft === null || r.status === "archived") continue;
+    const after = extended.has(r.key) && extendToLedgers !== null ? Math.max(extendToLedgers, r.ledgersLeft) : r.ledgersLeft;
+    if (extended.has(r.key)) s.extended += 1;
+    s.minLedgersLeft = s.minLedgersLeft === null ? r.ledgersLeft : Math.min(s.minLedgersLeft, r.ledgersLeft);
+    s.minLedgersLeftAfter = s.minLedgersLeftAfter === null ? after : Math.min(s.minLedgersLeftAfter, after);
+  }
+  return out;
+}
+
 export function batches(items, size) {
   if (!Number.isInteger(size) || size < 1) throw new Error(`batch size must be a positive integer, got ${size}`);
   const out = [];

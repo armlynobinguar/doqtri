@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LEDGERS_PER_DAY, batches, classify, daysToLedgers, inspectRows, selectForExtend, selectForRestore, summarize } from "../src/plan.mjs";
+import { LEDGERS_PER_DAY, batches, classify, daysToLedgers, findAlerts, inspectRows, selectForExtend, selectForRestore, summarize, summarizeByRole } from "../src/plan.mjs";
 
 const T = daysToLedgers(30);
 const L = 1_000_000;
@@ -121,5 +121,63 @@ describe("selectForExtend ordering", () => {
     );
     expect(selectForExtend(rows).selected.map((r) => r.key)).toEqual(["b", "c", "a"]);
     expect(rows[1].role).toBe("wallet");
+  });
+});
+
+describe("findAlerts", () => {
+  const rows = inspectRows(
+    [
+      { id: "soon", label: "Doc(a)", contract: "C1", role: "registry", durability: "persistent" },
+      { id: "done", label: "Doc(b)", contract: "C1", role: "registry", durability: "persistent" },
+      { id: "far", label: "Doc(c)", contract: "C1", role: "registry", durability: "persistent" },
+      { id: "gone", label: "Reviewers(a)", contract: "C2", role: "signoff", durability: "persistent" },
+      { id: "inst", label: "instance", contract: "C3", role: "wallet", durability: "persistent" },
+      { id: "node", label: "Node(a, n)", contract: "C1", role: "registry", durability: "persistent" },
+    ],
+    new Map([
+      ["soon", { liveUntil: L + daysToLedgers(3) }],
+      ["done", { liveUntil: L + daysToLedgers(2) }],
+      ["far", { liveUntil: L + daysToLedgers(60) }],
+      ["gone", { liveUntil: 0 }],
+    ]),
+    L,
+    T,
+  );
+
+  it("flags archived, near-expiry not extended and a missing instance; not extended or far entries", () => {
+    const alerts = findAlerts(rows, { alertLedgers: daysToLedgers(7), extended: new Set(["done"]) });
+    expect(alerts.map((a) => [a.key, a.reason])).toEqual([
+      ["inst", "missing from RPC"],
+      ["gone", "archived: run restore"],
+      ["soon", "near expiry, not extended"],
+    ]);
+    expect(alerts[2]).toMatchObject({ role: "registry", daysLeft: 3 });
+  });
+
+  it("flags everything near expiry on a dry run, where nothing is extended", () => {
+    const alerts = findAlerts(rows, { alertLedgers: daysToLedgers(7) });
+    expect(alerts.map((a) => a.key)).toContain("done");
+  });
+});
+
+describe("summarizeByRole", () => {
+  it("counts per role and gives the fewest ledgers left before and after", () => {
+    const rows = inspectRows(
+      [
+        { id: "a", label: "A", contract: "C1", role: "registry", durability: "persistent" },
+        { id: "b", label: "B", contract: "C1", role: "registry", durability: "persistent" },
+        { id: "w", label: "instance", contract: "C9", role: "wallet", durability: "persistent" },
+      ],
+      new Map([
+        ["a", { liveUntil: L + daysToLedgers(5) }],
+        ["b", { liveUntil: L + daysToLedgers(40) }],
+        ["w", { liveUntil: L + daysToLedgers(10) }],
+      ]),
+      L,
+      T,
+    );
+    const by = summarizeByRole(rows, { extended: new Set(["a"]), extendToLedgers: daysToLedgers(90) });
+    expect(by.registry).toMatchObject({ checked: 2, expiring: 1, live: 1, extended: 1, minLedgersLeft: daysToLedgers(5), minLedgersLeftAfter: daysToLedgers(40) });
+    expect(by.wallet).toMatchObject({ checked: 1, expiring: 1, extended: 0, minLedgersLeftAfter: daysToLedgers(10) });
   });
 });
