@@ -15,9 +15,12 @@ export const SMART_ACCOUNT_WASM_HASH = "1b5f4534a76322da2ad7c745f6900857a6802b0c
  *            document and version, and its own events
  *  market    TemplateMarket: Template and Purchase keys from its events
  *  generic   instance, code, the stellar.expert listing and listed keys only
+ *  shared    a contract every wallet on the network uses (the WebAuthn verifier,
+ *            the threshold policy): instance and code, and only the listed
+ *            entries whose key names a Doqtri wallet; never the whole network's
  *  wallet    a passkey smart wallet (an instance of SMART_ACCOUNT_WASM_HASH)
  */
-export const PROVIDERS = ["registry", "signoff", "market", "generic", "wallet"];
+export const PROVIDERS = ["registry", "signoff", "market", "generic", "shared", "wallet"];
 
 /**
  * Every contract Doqtri depends on, per network. `role` names it in reports.
@@ -31,13 +34,13 @@ export const CATALOG = {
     { role: "signoff", id: "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD", provider: "signoff" },
     { role: "market", id: "CA6YPRXQ2IFGACBFLKWEFETGLZ2C5R7DG5TTBKTTP4AVYOF3HFOSBCC2", provider: "market" },
     { role: "fee-forwarder", id: "CCBBXJSS7DUT34QDJOMZLAYMYOT4Q73NUSY573G4STXFUBSYXDKUBUHV", provider: "generic" },
-    { role: "webauthn-verifier", id: "CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F", provider: "generic" },
-    { role: "threshold-policy", id: "CB3FATQKCIRIQOCYRUPCQ2KREQ7T4RPKS7EAEOZWPEPUKWEDRVROBCEG", provider: "generic" },
+    { role: "webauthn-verifier", id: "CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F", provider: "shared" },
+    { role: "threshold-policy", id: "CB3FATQKCIRIQOCYRUPCQ2KREQ7T4RPKS7EAEOZWPEPUKWEDRVROBCEG", provider: "shared" },
   ],
   mainnet: [
     { role: "registry", id: "CCP5KFIWLUNPV2G7ATBKFMIZF54JYRC343P5JCTARC4PRTGM23IU6ET4", provider: "registry" },
-    { role: "webauthn-verifier", id: "CB7HENHJ7NF34I5FFXQK7D5I3WWQRGB5O5XO77D3NXMT7LM7LOKRQ5YR", provider: "generic" },
-    { role: "threshold-policy", id: "CCEJBH26V7REDWKKAV5TYF3M7NF2OZBELBK2DZTVX3BRNEPVCOAZXJUF", provider: "generic" },
+    { role: "webauthn-verifier", id: "CB7HENHJ7NF34I5FFXQK7D5I3WWQRGB5O5XO77D3NXMT7LM7LOKRQ5YR", provider: "shared" },
+    { role: "threshold-policy", id: "CCEJBH26V7REDWKKAV5TYF3M7NF2OZBELBK2DZTVX3BRNEPVCOAZXJUF", provider: "shared" },
   ],
 };
 

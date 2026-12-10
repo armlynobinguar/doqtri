@@ -12,7 +12,7 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import { codeKey, contractDataKey, contractOf, describeKey, durabilityName, instanceKey, keyId, market, registry, signoff, variantParts } from "./keys.mjs";
-import { isSmartAccount, walletCandidates } from "./wallets.mjs";
+import { contractAddressesIn, isSmartAccount, walletCandidates } from "./wallets.mjs";
 
 /** stellar.expert's storage listing, the only full index of a contract's keys. */
 export const EXPERT_API = {
@@ -178,6 +178,8 @@ const MAX_ROUNDS = 8;
  * turns up.
  *
  *  - every contract: its instance, the code it runs, the stellar.expert listing
+ *  - shared (the verifier and policy every wallet uses): instance and code,
+ *    and only those listed entries whose key names a Doqtri wallet
  *  - registry: event discovery; each document's DocWorkspace probe and the
  *    Workspace it points to
  *  - signoff: Reviewers(doc) and Attestations(doc, 1..version) probes for
@@ -214,11 +216,13 @@ export async function collect(
   const sources = new Set([registryId, signoffId, marketId].filter(Boolean));
   const walletProbes = new Set();
   const walletsFound = new Set();
-  const listed = async (contractId, role) => {
+  const sharedListed = []; // { key, role }: a shared contract's keys, kept only when they name a Doqtri wallet
+  const listed = async (contractId, role, shared = false) => {
     if (!expertUrl) return;
     const found = await discoverExpert(expertUrl, contractId, fetchImpl);
-    if (role !== "wallet") log(`${contractId}: stellar.expert lists ${found.length} storage entries`);
-    found.forEach((k) => add(k, role));
+    if (role !== "wallet") log(`${contractId}: stellar.expert lists ${found.length} storage entries${shared ? ", kept only where they name a Doqtri wallet" : ""}`);
+    if (shared) found.forEach((key) => sharedListed.push({ key, role }));
+    else found.forEach((k) => add(k, role));
   };
   const queueWallet = (address) => {
     if (kept.has(address) || walletProbes.has(address)) return;
@@ -229,7 +233,7 @@ export async function collect(
   for (const c of contracts) {
     const role = roleOf.get(c.id);
     add(instanceKey(c.id), role);
-    await listed(c.id, role);
+    await listed(c.id, role, c.provider === "shared");
     if (!useEvents) continue;
     if (c.provider === "registry") {
       const { docIds, workspaceIds } = await discoverRegistryEvents(server, c.id);
@@ -251,52 +255,64 @@ export async function collect(
   extraKeys.forEach((k) => add(k, roleOf.get(contractOf(k)) ?? (k.switch().name === "contractCode" ? "code" : "contract")));
   wallets.forEach(queueWallet);
 
-  for (let round = 0; round < MAX_ROUNDS; round += 1) {
-    const fresh = [...keys.keys()].filter((id) => !asked.has(id));
-    if (fresh.length === 0) break;
-    fresh.forEach((id) => asked.add(id));
-    const got = await readEntries(server, fresh.map((id) => keys.get(id).key));
-    latestLedger = Math.max(latestLedger, got.latestLedger);
-    for (const [id, v] of got.reads) reads.set(id, v);
+  const drain = async () => {
+    for (let round = 0; round < MAX_ROUNDS; round += 1) {
+      const fresh = [...keys.keys()].filter((id) => !asked.has(id));
+      if (fresh.length === 0) break;
+      fresh.forEach((id) => asked.add(id));
+      const got = await readEntries(server, fresh.map((id) => keys.get(id).key));
+      latestLedger = Math.max(latestLedger, got.latestLedger);
+      for (const [id, v] of got.reads) reads.set(id, v);
 
-    for (const id of fresh) {
-      const entry = reads.get(id)?.entry;
-      if (!entry) continue;
-      const { key, role } = keys.get(id);
-      if (key.switch().name !== "contractData") continue;
-      const contract = contractOf(key);
-      const isInstance = key.contractData().key().switch().name === "scvLedgerKeyContractInstance";
-      if (isInstance && walletProbes.has(contract)) {
-        if (!isSmartAccount(entry)) {
-          keys.delete(id);
-          dropped.add(id);
+      for (const id of fresh) {
+        const entry = reads.get(id)?.entry;
+        if (!entry) continue;
+        const { key, role } = keys.get(id);
+        if (key.switch().name !== "contractData") continue;
+        const contract = contractOf(key);
+        const isInstance = key.contractData().key().switch().name === "scvLedgerKeyContractInstance";
+        if (isInstance && walletProbes.has(contract)) {
+          if (!isSmartAccount(entry)) {
+            keys.delete(id);
+            dropped.add(id);
+            continue;
+          }
+          walletsFound.add(contract);
+          keys.get(id).probe = false;
+          await listed(contract, "wallet");
+        }
+        if (isInstance) {
+          const exec = entry.contractData().val().instance().executable();
+          if (exec.switch().name === "contractExecutableWasm") add(codeKey(exec.wasmHash()), role);
           continue;
         }
-        walletsFound.add(contract);
-        keys.get(id).probe = false;
-        await listed(contract, "wallet");
-      }
-      if (isInstance) {
-        const exec = entry.contractData().val().instance().executable();
-        if (exec.switch().name === "contractExecutableWasm") add(codeKey(exec.wasmHash()), role);
-        continue;
-      }
-      const parts = variantParts(key);
-      if (contract === registryId && parts?.[0] === "Doc") {
-        add(registry.docWorkspace(registryId, parts[1]), role, true);
-        if (signoffId) {
-          const doc = scValToNative(entry.contractData().val());
-          add(signoff.reviewers(signoffId, parts[1]), roleOf.get(signoffId), true);
-          for (let v = 1; v <= Number(doc?.version ?? 0); v += 1) add(signoff.attestations(signoffId, parts[1], v), roleOf.get(signoffId), true);
+        const parts = variantParts(key);
+        if (contract === registryId && parts?.[0] === "Doc") {
+          add(registry.docWorkspace(registryId, parts[1]), role, true);
+          if (signoffId) {
+            const doc = scValToNative(entry.contractData().val());
+            add(signoff.reviewers(signoffId, parts[1]), roleOf.get(signoffId), true);
+            for (let v = 1; v <= Number(doc?.version ?? 0); v += 1) add(signoff.attestations(signoffId, parts[1], v), roleOf.get(signoffId), true);
+          }
+        }
+        if (contract === registryId && parts?.[0] === "DocWorkspace") {
+          add(registry.workspace(registryId, scValToNative(entry.contractData().val())), role);
+        }
+        if (walletDiscovery && sources.has(contract)) {
+          walletCandidates([{ id, key, contract }], reads, sources, kept).forEach(queueWallet);
         }
       }
-      if (contract === registryId && parts?.[0] === "DocWorkspace") {
-        add(registry.workspace(registryId, scValToNative(entry.contractData().val())), role);
-      }
-      if (walletDiscovery && sources.has(contract)) {
-        walletCandidates([{ id, key, contract }], reads, sources, kept).forEach(queueWallet);
-      }
     }
+  };
+  await drain();
+
+  // Shared contracts (the WebAuthn verifier, the threshold policy) serve every
+  // wallet on the network: keep only their entries that name a Doqtri wallet.
+  if (sharedListed.length && walletsFound.size) {
+    const mine = sharedListed.filter(({ key }) => [...contractAddressesIn(key.contractData().key())].some((a) => walletsFound.has(a)));
+    log(`shared contracts: ${mine.length} of ${sharedListed.length} listed entries name a Doqtri wallet`);
+    mine.forEach(({ key, role }) => add(key, role));
+    await drain();
   }
 
   const coverage = {};

@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { Account, Address, Keypair, Networks, SorobanDataBuilder, StrKey, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
 import { collect, sendFootprintTx } from "../src/chain.mjs";
-import { REGISTRY_TESTNET, codeKey, instanceKey, keyId, market, registry, signoff } from "../src/keys.mjs";
+import { REGISTRY_TESTNET, codeKey, contractDataKey, instanceKey, keyId, market, registry, signoff } from "../src/keys.mjs";
 import { SMART_ACCOUNT_WASM_HASH } from "../src/targets.mjs";
 import { dataEntry, instanceEntry } from "./helpers.mjs";
 
@@ -224,6 +224,30 @@ describe("collect: signoff, market and wallets", () => {
     expect(walletRows.map((e) => e.contract).sort()).toEqual([null, ownerWallet, reviewerWallet, listedWallet].sort());
     expect(walletRows.find((e) => e.contract === null).label).toMatch(/^code 1b5f4534/);
     expect(out.entries.some((e) => e.contract === notAWallet)).toBe(false);
+  });
+
+  it("keeps a shared contract's listed entries only where they name a Doqtri wallet", async () => {
+    const P = "CB3FATQKCIRIQOCYRUPCQ2KREQ7T4RPKS7EAEOZWPEPUKWEDRVROBCEG";
+    const stranger = StrKey.encodeContract(Buffer.alloc(32, 9));
+    const mineKey = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Rule"), addr(ownerWallet), xdr.ScVal.scvU32(0)]);
+    const theirsKey = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Rule"), addr(stranger), xdr.ScVal.scvU32(0)]);
+    const mine = contractDataKey(P, mineKey);
+    ledger.set(keyId(instanceKey(P)), { key: instanceKey(P), val: instanceEntry(P, registryWasm), liveUntilLedgerSeq: 900 });
+    ledger.set(keyId(mine), { key: mine, val: dataEntry(mine, xdr.ScVal.scvU32(1)), liveUntilLedgerSeq: 900 });
+    const listing = (contract) =>
+      contract === P ? [mineKey, theirsKey].map((k) => ({ key: k.toXDR("base64"), durability: "persistent" })) : [];
+    const fetchImpl = async (url) => ({ ok: true, json: async () => ({ _embedded: { records: listing(url.split("/contract-data/")[1].split("?")[0]) }, _links: {} }) });
+    const logs = [];
+    const out = await collect(server, {
+      contracts: [...contracts, { id: P, provider: "shared", role: "threshold-policy" }],
+      extraKeys: [registry.doc(R, "d1")],
+      expertUrl: "https://expert.example",
+      fetchImpl,
+      log: (m) => logs.push(m),
+    });
+    const policy = out.entries.filter((e) => e.contract === P).map((e) => e.label).sort();
+    expect(policy).toEqual([`Rule(${ownerWallet}, 0)`, "instance"]);
+    expect(logs).toContain("shared contracts: 1 of 2 listed entries name a Doqtri wallet");
   });
 
   it("finds no wallets when wallet discovery is off and none are listed", async () => {
