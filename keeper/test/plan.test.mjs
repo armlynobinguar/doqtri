@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LEDGERS_PER_DAY, batches, classify, daysToLedgers, findAlerts, inspectRows, selectForExtend, selectForRestore, summarize, summarizeByRole } from "../src/plan.mjs";
+import { LEDGERS_PER_DAY, batches, classify, daysToLedgers, findAlerts, inspectRows, selectForExtend, selectForRestore, runCapStroops, summarize, summarizeByRole } from "../src/plan.mjs";
 
 const T = daysToLedgers(30);
 const L = 1_000_000;
@@ -179,5 +179,24 @@ describe("summarizeByRole", () => {
     const by = summarizeByRole(rows, { extended: new Set(["a"]), extendToLedgers: daysToLedgers(90) });
     expect(by.registry).toMatchObject({ checked: 2, expiring: 1, live: 1, extended: 1, minLedgersLeft: daysToLedgers(5), minLedgersLeftAfter: daysToLedgers(40) });
     expect(by.wallet).toMatchObject({ checked: 1, expiring: 1, extended: 0, minLedgersLeftAfter: daysToLedgers(10) });
+  });
+});
+
+describe("runCapStroops", () => {
+  it("is the run cap without a daily cap", () => {
+    expect(runCapStroops({ maxFeeXlm: 25 })).toEqual({ capStroops: 250_000_000, limitedBy: "run" });
+  });
+
+  it("is what is left of the daily cap when that is lower", () => {
+    expect(runCapStroops({ maxFeeXlm: 25, dailyCapXlm: 30, spent24hStroops: 200_000_000 })).toEqual({ capStroops: 100_000_000, limitedBy: "daily" });
+    expect(runCapStroops({ maxFeeXlm: 25, dailyCapXlm: 30, spent24hStroops: 10 })).toEqual({ capStroops: 250_000_000, limitedBy: "run" });
+  });
+
+  it("is 0 once the day's budget is spent, never negative", () => {
+    expect(runCapStroops({ maxFeeXlm: 25, dailyCapXlm: 30, spent24hStroops: 400_000_000 }).capStroops).toBe(0);
+  });
+
+  it("falls back to the run cap, and says so, when the 24-hour spend is unknown", () => {
+    expect(runCapStroops({ maxFeeXlm: 25, dailyCapXlm: 30 })).toMatchObject({ capStroops: 250_000_000, note: expect.stringMatching(/run cap only/) });
   });
 });

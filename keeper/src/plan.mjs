@@ -112,6 +112,20 @@ export function summarizeByRole(rows, { extended = new Set(), extendToLedgers = 
   return out;
 }
 
+/**
+ * What this run may spend, in stroops: `--max-fee-xlm`, lowered to what is
+ * left of `--daily-cap-xlm` after the fees the run log shows for the last 24
+ * hours. Without a daily cap, or without the log, the run cap alone applies.
+ * Never below 0, so a spent budget sends nothing.
+ */
+export function runCapStroops({ maxFeeXlm, dailyCapXlm = null, spent24hStroops = null }) {
+  const run = Math.round(maxFeeXlm * 1e7);
+  if (dailyCapXlm === null || dailyCapXlm === undefined) return { capStroops: run, limitedBy: "run" };
+  if (spent24hStroops === null || spent24hStroops === undefined) return { capStroops: run, limitedBy: "run", note: "no 24-hour spend known: run cap only" };
+  const left = Math.max(0, Math.round(dailyCapXlm * 1e7) - spent24hStroops);
+  return left < run ? { capStroops: left, limitedBy: "daily" } : { capStroops: run, limitedBy: "run" };
+}
+
 export function batches(items, size) {
   if (!Number.isInteger(size) || size < 1) throw new Error(`batch size must be a positive integer, got ${size}`);
   const out = [];
