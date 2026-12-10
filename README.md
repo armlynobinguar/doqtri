@@ -52,7 +52,7 @@
 - [How verification works](#how-verification-works) · [Architecture](#architecture)
 - [Deployed contracts](#deployed-contracts) · [Contract interface](#contract-interface)
 - [Quick start: app](#quick-start--app-doqtrifrontend) · [Quick start: contract](#quick-start--contract)
-- [Tech stack](#tech-stack) · [Repository layout](#repository-layout) · [CI](#ci)
+- [Tech stack](#tech-stack) · [Repository layout](#repository-layout) · [CI](#ci) · [Operations](#operations)
 - [User testing](#user-testing) · [Roadmap](#roadmap) · [License](#license)
 
 ## Try it in 30 seconds
@@ -530,6 +530,33 @@ GitHub Actions (`.github/workflows/ci.yml`) runs four jobs:
 2. **Build WASM:** `stellar contract build` for the registry, market and signoff contracts, uploaded as artifacts
 3. **App build + unit tests:** lint, Vitest and `next build`
 4. **E2E (Playwright):** signs in and drives the vault against Supabase; runs on pushes to `main`
+
+## Operations
+
+### Storage renewal (TTL keeper)
+
+Soroban storage archives when its TTL runs out, and an archived entry breaks
+whatever reads it: the audit page, badges, embeds, sign-offs, passkey signing.
+`.github/workflows/keeper.yml` runs [`keeper/`](keeper/README.md) every day at
+04:17 UTC, and on demand from the Actions tab (dry run, extend or inspect).
+
+- **Covers** DoqtriRegistry, DoqtriSignoff, TemplateMarket, FeeForwarder, the
+  shared WebAuthn verifier and threshold policy (Doqtri wallets' entries only),
+  every passkey wallet it finds, and the code each of them runs.
+- **Extends** only entries with 30 days or less left, to 90 days, most urgent
+  first. It never pays more than the per-run cap (`KEEPER_MAX_FEE_XLM`, default
+  25 XLM) or, with the app's run log, the rolling 24-hour cap
+  (`KEEPER_DAILY_CAP_XLM`). Reruns are safe; one run per network at a time.
+- **Testnet by default.** Mainnet runs only with `KEEPER_MAINNET_ENABLED=true`
+  and `KEEPER_NETWORKS` listing it.
+- **Visible on `/admin/ops`:** last run, last result, nearest expiry, fees, and
+  the recent runs (stored in `keeper_runs` via `/api/ops/keeper`). A run that
+  leaves an entry within 14 days of expiry unextended, or finds one archived,
+  fails the workflow.
+
+Setup (secrets `KEEPER_SECRET_TESTNET` and `KEEPER_APP_TOKEN`, variable
+`KEEPER_APP_URL`, the `keeper_runs` migration), failures and restores are in
+the runbook: [doqtri/docs/runbooks/storage-keeper.md](doqtri/docs/runbooks/storage-keeper.md).
 
 ## User testing
 
