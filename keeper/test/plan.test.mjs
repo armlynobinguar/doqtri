@@ -102,3 +102,24 @@ describe("summarize", () => {
     expect(ins.counts).toEqual({ inspected: 5, live: 1, expiring: 1, archived: 2, missing: 1 });
   });
 });
+
+describe("selectForExtend ordering", () => {
+  it("puts the entries with the fewest ledgers left first", () => {
+    const rows = inspectRows(
+      [
+        { id: "a", label: "A", contract: "C", role: "registry", durability: "persistent" },
+        { id: "b", label: "B", contract: "C", role: "wallet", durability: "persistent" },
+        { id: "c", label: "C", contract: "C", role: "signoff", durability: "persistent" },
+      ],
+      new Map([
+        ["a", { liveUntil: 1_000 + 20 * LEDGERS_PER_DAY }],
+        ["b", { liveUntil: 1_000 + 2 * LEDGERS_PER_DAY }],
+        ["c", { liveUntil: 1_000 + 10 * LEDGERS_PER_DAY }],
+      ]),
+      1_000,
+      30 * LEDGERS_PER_DAY,
+    );
+    expect(selectForExtend(rows).selected.map((r) => r.key)).toEqual(["b", "c", "a"]);
+    expect(rows[1].role).toBe("wallet");
+  });
+});

@@ -21,7 +21,7 @@ export function classify(liveUntil, latestLedger, thresholdLedgers) {
 
 /** One row per key: `reads` is the RPC's answer, keyed by key id. */
 export function inspectRows(keys, reads, latestLedger, thresholdLedgers) {
-  return keys.map(({ id, label, contract, durability }) => {
+  return keys.map(({ id, label, contract, role, durability }) => {
     const liveUntil = reads.get(id)?.liveUntil ?? null;
     const status = classify(liveUntil, latestLedger, thresholdLedgers);
     const ledgersLeft = liveUntil === null ? null : Math.max(0, liveUntil - latestLedger);
@@ -29,6 +29,7 @@ export function inspectRows(keys, reads, latestLedger, thresholdLedgers) {
       key: id,
       label,
       contract,
+      role: role ?? null,
       durability,
       liveUntilLedgerSeq: liveUntil,
       ledgersLeft,
@@ -38,10 +39,14 @@ export function inspectRows(keys, reads, latestLedger, thresholdLedgers) {
   });
 }
 
-/** Extend only what is live and inside the threshold: nothing above it costs a fee. */
+/**
+ * Extend only what is live and inside the threshold: nothing above it costs a
+ * fee. Fewest ledgers left first, so a run stopped by the fee cap has spent
+ * it on the entries closest to archiving.
+ */
 export function selectForExtend(rows) {
   return {
-    selected: rows.filter((r) => r.status === "expiring"),
+    selected: rows.filter((r) => r.status === "expiring").sort((a, b) => a.ledgersLeft - b.ledgersLeft),
     skipped: rows.filter((r) => r.status !== "expiring").map((r) => ({ ...r, reason: skipReason(r.status) })),
   };
 }
