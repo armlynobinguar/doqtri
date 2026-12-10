@@ -36,6 +36,41 @@ const report: OpsReport = {
       { idx: 1, publicKey: "GBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB", explorerUrl: "https://stellar.expert/explorer/testnet/account/GBBB", xlm: 640.5, status: "crit", leasedUntil: "2026-11-03T12:00:45.000Z" },
     ],
   },
+  keeper: {
+    ok: true,
+    runs: [
+      {
+        id: "r2",
+        finishedAt: "2026-11-03T04:21:00.000Z",
+        trigger: "schedule",
+        command: "extend",
+        dryRun: false,
+        status: "alert",
+        inspected: 2463,
+        extended: 79,
+        planned: 79,
+        alertCount: 3,
+        minDaysLeftAfter: 1,
+        feeXlm: 24.0022,
+        runUrl: "https://github.com/armlynobinguar/doqtri/actions/runs/7",
+      },
+      {
+        id: "r1",
+        finishedAt: "2026-11-02T04:20:00.000Z",
+        trigger: "manual",
+        command: "extend",
+        dryRun: true,
+        status: "ok",
+        inspected: 2400,
+        extended: 0,
+        planned: 12,
+        alertCount: 0,
+        minDaysLeftAfter: 40,
+        feeXlm: 1.5,
+        runUrl: null,
+      },
+    ],
+  },
 };
 
 const billing = [{ label: "OpenAI usage", href: "https://platform.openai.com/usage" }];
@@ -83,6 +118,25 @@ describe("OpsBoard", () => {
     );
     expect(failed).toContain("Could not read the relay channels");
     expect(failed).toContain("Relayer XLM");
+  });
+
+  it("lists the storage keeper's recent runs under Spendable, linked to their workflow runs", () => {
+    expect(html.indexOf(">Storage keeper<")).toBeGreaterThan(html.indexOf(">Relay channels<"));
+    expect(html.indexOf(">Storage keeper<")).toBeLessThan(html.indexOf(">Statuses<"));
+    expect(html).toContain('href="https://github.com/armlynobinguar/doqtri/actions/runs/7"');
+    expect(html).toContain("2026-11-03 04:21 UTC");
+    expect(html).toContain("schedule extend");
+    expect(html).toContain("manual dry run");
+    expect(html).toContain("12 planned");
+    expect(html).toContain("24.0022 XLM");
+    expect(html).toContain("~1.5 XLM");
+  });
+
+  it("says why there are no keeper runs to show", () => {
+    const off = renderToStaticMarkup(
+      createElement(OpsBoard, { initial: { ...report, keeper: { ok: false, error: "KEEPER_APP_TOKEN is unset" } }, billing }),
+    );
+    expect(off).toContain("KEEPER_APP_TOKEN is unset");
   });
 
   it("has a manual refresh, and asks again every minute", () => {

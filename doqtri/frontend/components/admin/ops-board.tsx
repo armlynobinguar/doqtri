@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ExternalLinkIcon, RefreshCwIcon } from "lucide-react";
 import { OpsChannelsSection } from "@/components/admin/ops-channels";
+import { OpsKeeperSection } from "@/components/admin/ops-keeper";
 import { OPS_TONE } from "@/components/admin/ops-tone";
 import { Button } from "@/components/ui/button";
 import { StatusTag } from "@/components/ui/status-tag";
@@ -139,8 +140,10 @@ export function OpsBoard({ initial, billing }: { initial: OpsReport; billing: Bi
           </section>
         );
       }).flatMap((node, i) =>
-        // The per-channel table sits right under Spendable, where its summary check is.
-        SECTIONS[i].id === "spendable" ? [node, <OpsChannelsSection key="channels" channels={report.channels} />] : [node],
+        // The per-channel table and the keeper's runs sit right under Spendable, where their summary checks are.
+        SECTIONS[i].id === "spendable"
+          ? [node, <OpsChannelsSection key="channels" channels={report.channels} />, <OpsKeeperSection key="keeper" keeper={report.keeper} />]
+          : [node],
       )}
 
       <section aria-labelledby="ops-billing" className="flex flex-col gap-3">
