@@ -64,33 +64,60 @@ export const signoff = {
     typedVariantKey(contractId, "Attestations", xdr.ScVal.scvString(docId), xdr.ScVal.scvU32(Number(version))),
 };
 
+/**
+ * TemplateMarket's persistent keys (market/src/lib.rs `DataKey`):
+ * `Template(template_id)` and `Purchase(template_id, buyer)`. `Config` and
+ * the `Token(address)` allow-list live in the instance entry.
+ */
+export const market = {
+  template: (contractId, templateId) => variantKey(contractId, "Template", templateId),
+  purchase: (contractId, templateId, buyer) =>
+    typedVariantKey(contractId, "Purchase", xdr.ScVal.scvString(templateId), new Address(buyer).toScVal()),
+};
+
+// kind -> [field count, the contract role it belongs to, key builder]
 const LINE_KINDS = {
-  doc: [1, registry.doc],
-  node: [2, registry.node],
-  workspace: [1, registry.workspace],
-  docws: [1, registry.docWorkspace],
+  doc: [1, "registry", registry.doc],
+  node: [2, "registry", registry.node],
+  workspace: [1, "registry", registry.workspace],
+  docws: [1, "registry", registry.docWorkspace],
+  reviewers: [1, "signoff", signoff.reviewers],
+  attest: [2, "signoff", (c, doc, version) => {
+    if (!/^[1-9]\d*$/.test(version)) throw new Error(`attest needs a version of 1 or more, got ${version}`);
+    return signoff.attestations(c, doc, Number(version));
+  }],
+  template: [1, "market", market.template],
+  purchase: [2, "market", market.purchase],
 };
 
 /**
- * One line of a keys file, for `contractId`:
+ * One line of a keys file. `contracts` is the registry's id, or
+ * `{ registry, signoff, market }` for lines of the other contracts:
  *   <doc_id>                 a bare token is a document id
  *   doc <doc_id>
  *   node <doc_id> <node_id>
  *   workspace <workspace_id>
  *   docws <doc_id>
+ *   reviewers <doc_id>                 DoqtriSignoff
+ *   attest <doc_id> <version>          DoqtriSignoff
+ *   template <template_id>             TemplateMarket
+ *   purchase <template_id> <buyer G…|C…>  TemplateMarket
  *   xdr:<base64 LedgerKey>   any entry of any contract, as is
  * Fields are split on tabs when the line has one, else on whitespace.
- * Blank lines and `#` comments give null. Throws on a malformed line.
+ * Blank lines and `#` comments give null. Throws on a malformed line, or a
+ * line for a contract that is not being kept.
  */
-export function parseKeyLine(line, contractId) {
+export function parseKeyLine(line, contracts) {
+  const ids = typeof contracts === "string" ? { registry: contracts } : contracts ?? {};
   const text = line.trim();
   if (!text || text.startsWith("#")) return null;
   if (text.startsWith("xdr:")) return xdr.LedgerKey.fromXDR(text.slice(4), "base64");
   const parts = text.split(text.includes("\t") ? "\t" : /\s+/).map((p) => p.trim()).filter(Boolean);
-  if (parts.length === 1) return registry.doc(contractId, parts[0]);
-  const kind = LINE_KINDS[parts[0]];
-  if (!kind || parts.length !== kind[0] + 1) throw new Error(`cannot read key line: ${text}`);
-  return kind[1](contractId, ...parts.slice(1));
+  const [count, role, build] = parts.length === 1 ? [0, "registry", registry.doc] : LINE_KINDS[parts[0]] ?? [];
+  const fields = parts.length === 1 ? parts : parts.slice(1);
+  if (!build || (parts.length > 1 && fields.length !== count)) throw new Error(`cannot read key line: ${text}`);
+  if (!ids[role]) throw new Error(`no ${role} contract is being kept for: ${text}`);
+  return build(ids[role], ...fields);
 }
 
 /** Stable identity of a key, for de-duplication and JSON output. */
