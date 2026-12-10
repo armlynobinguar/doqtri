@@ -6,6 +6,7 @@ import {
   HORIZON_URL,
   MARKET_CONTRACT_ID,
   REGISTRY_EDITORS,
+  SIGNOFF_CONTRACT_ID,
   RPC_URL,
   expertApiContractUrl,
 } from "@/lib/stellar/config";
@@ -49,6 +50,7 @@ export type OpsConfig = {
   relayer: string | null;
   registry: string;
   market: string | null;
+  signoff: string | null;
   feeForwarder: string | null;
   horizonUrl: string;
   registryEditors: boolean;
@@ -127,6 +129,7 @@ export function liveOpsDeps(admin: SupabaseClient): OpsDeps {
       relayer: DOQTRI_RELAYER,
       registry: CONTRACT_ID,
       market: MARKET_CONTRACT_ID,
+      signoff: SIGNOFF_CONTRACT_ID,
       feeForwarder: FEE_FORWARDER,
       horizonUrl: HORIZON_URL,
       registryEditors: REGISTRY_EDITORS,

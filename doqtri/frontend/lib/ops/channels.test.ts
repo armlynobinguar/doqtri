@@ -18,6 +18,7 @@ function deps(balances: Record<string, number | "missing" | "error">, rows?: Rel
       relayer: null,
       registry: "CCCIDUCFQMTMAGESMPTB3MFW4TURS62ORSZNICFOE6MNQZO3MI7F6QRJ",
       market: null,
+      signoff: null,
       feeForwarder: null,
       horizonUrl: "https://horizon-testnet.stellar.org",
       registryEditors: false,

@@ -56,6 +56,7 @@ function fakeDeps(over: Partial<OpsDeps> = {}, routes: Routes = {}): OpsDeps & {
       relayer: RELAYER.publicKey(),
       registry: REGISTRY,
       market: "CA6YPRXQ2IFGACBFLKWEFETGLZ2C5R7DG5TTBKTTP4AVYOF3HFOSBCC2",
+      signoff: null,
       feeForwarder: "CCBBXJSS7DUT34QDJOMZLAYMYOT4Q73NUSY573G4STXFUBSYXDKUBUHV",
       horizonUrl: "https://horizon-testnet.stellar.org",
       registryEditors: false,
@@ -207,6 +208,15 @@ describe("spendable", () => {
     const deps = fakeDeps();
     deps.config.feeForwarder = null;
     expect((await check("ttl-fee-forwarder", deps)).status).toBe("off");
+    expect((await check("ttl-signoff", deps)).status).toBe("off");
+  });
+
+  it("contract TTL: the sign-off contract is read when the app names one, and notes the keeper", async () => {
+    const deps = fakeDeps();
+    deps.config.signoff = "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD";
+    const res = await check("ttl-signoff", deps);
+    expect(res.status).toBe("ok");
+    expect(res.detail).toMatch(/by the keeper/);
   });
 
   it("database and file storage against the Pro plan", async () => {
