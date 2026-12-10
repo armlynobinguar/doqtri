@@ -1,7 +1,7 @@
 // Discovery against stand-in RPC / stellar.expert answers: no network.
-import { nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import { Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
-import { discoverExpert, discoverRegistryEvents } from "../src/chain.mjs";
+import { discoverExpert, discoverMarketEvents, discoverRegistryEvents, discoverSignoffEvents } from "../src/chain.mjs";
 import { REGISTRY_TESTNET, registry } from "../src/keys.mjs";
 
 const sym = (s) => xdr.ScVal.scvSymbol(s);
@@ -75,5 +75,57 @@ describe("discoverExpert", () => {
 
   it("fails loudly on an HTTP error", async () => {
     await expect(discoverExpert("https://x", REGISTRY_TESTNET, async () => ({ ok: false, status: 503 }))).rejects.toThrow(/503/);
+  });
+});
+
+const SIGNOFF = "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD";
+const MARKET = "CA6YPRXQ2IFGACBFLKWEFETGLZ2C5R7DG5TTBKTTP4AVYOF3HFOSBCC2";
+const oneEventPage = (events, calls = []) => ({
+  getLatestLedger: async () => ({ sequence: 500_000 }),
+  getEvents: async (req) => {
+    calls.push(req);
+    return { cursor: "c", events };
+  },
+});
+
+describe("discoverSignoffEvents", () => {
+  it("collects documents from every signoff event and versions from attest", async () => {
+    const reviewer = Keypair.random().publicKey();
+    const calls = [];
+    const server = oneEventPage(
+      [
+        { topic: [sym("signoff"), sym("add"), nativeToScVal("doc-1")], value: nativeToScVal([reviewer, reviewer]) },
+        { topic: [sym("signoff"), sym("remove"), nativeToScVal("doc-2")], value: nativeToScVal([reviewer, reviewer]) },
+        {
+          topic: [sym("signoff"), sym("attest"), nativeToScVal("doc-1")],
+          value: xdr.ScVal.scvVec([xdr.ScVal.scvU32(2), nativeToScVal(reviewer), xdr.ScVal.scvBytes(Buffer.alloc(32))]),
+        },
+        {
+          topic: [sym("signoff"), sym("attest"), nativeToScVal("doc-1")],
+          value: xdr.ScVal.scvVec([xdr.ScVal.scvU32(2), nativeToScVal(reviewer), xdr.ScVal.scvBytes(Buffer.alloc(32))]),
+        },
+      ],
+      calls,
+    );
+    const found = await discoverSignoffEvents(server, SIGNOFF);
+    expect(found.docIds.sort()).toEqual(["doc-1", "doc-2"]);
+    expect(found.attestations).toEqual([{ docId: "doc-1", version: 2 }]);
+    expect(calls[0].filters[0]).toMatchObject({ contractIds: [SIGNOFF], topics: [[sym("signoff").toXDR("base64"), "*", "*"]] });
+  });
+});
+
+describe("discoverMarketEvents", () => {
+  it("collects templates from every market event and buyers from sold", async () => {
+    const buyer = Keypair.random().publicKey();
+    const creator = Keypair.random().publicKey();
+    const server = oneEventPage([
+      { topic: [sym("market"), sym("listed")], value: nativeToScVal(["t-1", creator, 10n, creator, null]) },
+      { topic: [sym("market"), sym("price")], value: nativeToScVal(["t-2", 5n]) },
+      { topic: [sym("market"), sym("sold")], value: nativeToScVal(["t-1", buyer, 10n, 8n, 0n, 2n]) },
+      { topic: [sym("market"), sym("tip")], value: nativeToScVal(["t-3", buyer, 1n]) },
+    ]);
+    const found = await discoverMarketEvents(server, MARKET);
+    expect(found.templateIds.sort()).toEqual(["t-1", "t-2", "t-3"]);
+    expect(found.purchases).toEqual([{ templateId: "t-1", buyer }]);
   });
 });

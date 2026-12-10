@@ -106,6 +106,48 @@ export async function discoverRegistryEvents(server, contractId) {
 }
 
 /**
+ * Documents and attested versions from DoqtriSignoff's events: every
+ * `("signoff", add|remove|attest, doc_id)` names a document, and an `attest`
+ * value starts with the version signed.
+ */
+export async function discoverSignoffEvents(server, contractId) {
+  const docIds = new Set();
+  const attested = new Map(); // "doc\u0000version" -> { docId, version }
+  const filters = [{ type: "contract", contractIds: [contractId], topics: [[sym("signoff"), "*", "*"]] }];
+  await scanEvents(server, filters, (ev) => {
+    const docId = scValToNative(ev.topic[2]);
+    if (typeof docId !== "string") return;
+    docIds.add(docId);
+    const value = scValToNative(ev.value);
+    if (scValToNative(ev.topic[1]) === "attest" && Array.isArray(value) && Number.isInteger(Number(value[0]))) {
+      const version = Number(value[0]);
+      attested.set(`${docId}\u0000${version}`, { docId, version });
+    }
+  });
+  return { docIds: [...docIds], attestations: [...attested.values()] };
+}
+
+/**
+ * Templates and purchases from TemplateMarket's events: every
+ * `("market", listed|price|listing|sold|tip)` value starts with the template
+ * id, and a `sold` value's second field is the buyer.
+ */
+export async function discoverMarketEvents(server, contractId) {
+  const templateIds = new Set();
+  const purchases = new Map();
+  const filters = [{ type: "contract", contractIds: [contractId], topics: [[sym("market"), "*"]] }];
+  await scanEvents(server, filters, (ev) => {
+    const value = scValToNative(ev.value);
+    if (!Array.isArray(value) || typeof value[0] !== "string") return;
+    templateIds.add(value[0]);
+    if (scValToNative(ev.topic[1]) === "sold" && typeof value[1] === "string") {
+      purchases.set(`${value[0]}\u0000${value[1]}`, { templateId: value[0], buyer: value[1] });
+    }
+  });
+  return { templateIds: [...templateIds], purchases: [...purchases.values()] };
+}
+
+/**
  * Builds the full key list for every contract, reads it, and returns rows'
  * inputs plus the reads. Registry-only extras: event discovery, each
  * document's DocWorkspace probe and the Workspace it points to.
