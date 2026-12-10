@@ -53,6 +53,29 @@ export async function discoverExpert(baseUrl, contractId, fetchImpl = fetch) {
 
 const sym = (s) => xdr.ScVal.scvSymbol(s).toXDR("base64");
 
+/** How far back event discovery looks: about 7 days of ledgers, what testnet RPC keeps. */
+export const EVENT_WINDOW_LEDGERS = 120_000;
+
+/**
+ * Every event matching `filters` still held by the RPC, page by page, handed
+ * to `onEvent`. A window start older than the RPC's retention is retried from
+ * the oldest ledger the error names.
+ */
+export async function scanEvents(server, filters, onEvent) {
+  const { sequence } = await server.getLatestLedger();
+  let page = await server.getEvents({ startLedger: Math.max(1, sequence - EVENT_WINDOW_LEDGERS), filters, limit: 1000 }).catch(async (err) => {
+    // The window start fell outside retention: the error names the oldest ledger kept.
+    const oldest = Number(String(err?.message ?? err).match(/(\d+)\s*-\s*\d+/)?.[1]);
+    if (!oldest) throw err;
+    return server.getEvents({ startLedger: oldest, filters, limit: 1000 });
+  });
+  for (;;) {
+    page.events.forEach(onEvent);
+    if (page.events.length < 1000) return;
+    page = await server.getEvents({ cursor: page.cursor, filters, limit: 1000 });
+  }
+}
+
 /**
  * Document and workspace ids from the registry's events still held by the RPC
  * (about 7 days on testnet). Every `doqtri` event's value is a doc id.
@@ -66,30 +89,19 @@ export async function discoverRegistryEvents(server, contractId) {
     { type: "contract", contractIds: [contractId], topics: [[sym("doqtri"), "*"], [sym("doqtri"), "*", "*"]] },
     { type: "contract", contractIds: [contractId], topics: [[sym("doqtri_ws"), "*"]] },
   ];
-  const { sequence } = await server.getLatestLedger();
-  let page = await server.getEvents({ startLedger: Math.max(1, sequence - 120_000), filters, limit: 1000 }).catch(async (err) => {
-    // The window start fell outside retention: the error names the oldest ledger kept.
-    const oldest = Number(String(err?.message ?? err).match(/(\d+)\s*-\s*\d+/)?.[1]);
-    if (!oldest) throw err;
-    return server.getEvents({ startLedger: oldest, filters, limit: 1000 });
-  });
-  for (;;) {
-    for (const ev of page.events) {
-      const topic0 = scValToNative(ev.topic[0]);
-      const value = scValToNative(ev.value);
-      if (topic0 === "doqtri" && typeof value === "string") docIds.add(value);
-      if (topic0 !== "doqtri_ws" || !Array.isArray(value)) continue;
-      const action = scValToNative(ev.topic[1]);
-      if (action === "assign" || action === "unassign") {
-        docIds.add(value[0]);
-        workspaceIds.add(value[1]);
-      } else if (typeof value[0] === "string") {
-        workspaceIds.add(value[0]);
-      }
+  await scanEvents(server, filters, (ev) => {
+    const topic0 = scValToNative(ev.topic[0]);
+    const value = scValToNative(ev.value);
+    if (topic0 === "doqtri" && typeof value === "string") docIds.add(value);
+    if (topic0 !== "doqtri_ws" || !Array.isArray(value)) return;
+    const action = scValToNative(ev.topic[1]);
+    if (action === "assign" || action === "unassign") {
+      docIds.add(value[0]);
+      workspaceIds.add(value[1]);
+    } else if (typeof value[0] === "string") {
+      workspaceIds.add(value[0]);
     }
-    if (page.events.length < 1000) break;
-    page = await server.getEvents({ cursor: page.cursor, filters, limit: 1000 });
-  }
+  });
   return { docIds: [...docIds], workspaceIds: [...workspaceIds] };
 }
 
