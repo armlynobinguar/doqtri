@@ -36,6 +36,7 @@ function deps(balances: Record<string, number | "missing" | "error">, rows?: Rel
     },
     contractTtl: async () => null,
     rpcHealth: async () => ({ status: "healthy", latestLedger: 1 }),
+    keeperRuns: async () => [],
     fetch: (async () => new Response("", { status: 400 })) as typeof fetch,
   };
 }

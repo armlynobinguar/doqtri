@@ -67,6 +67,7 @@ function fakeDeps(over: Partial<OpsDeps> = {}, routes: Routes = {}): OpsDeps & {
     balance: async () => ({ funded: true, balance: 9000, spendable: 9000 }),
     contractTtl: async (): Promise<ContractTtl> => ({ latestLedger: 1000, instanceLiveUntil: 1000 + 17280 * 60, codeLiveUntil: 1000 + 17280 * 90 }),
     rpcHealth: async () => ({ status: "healthy", latestLedger: 123 }),
+    keeperRuns: async () => [],
     fetch: (async (input: string | URL | Request, init?: RequestInit) => {
       const url = String(input);
       calls.push({ url, method: init?.method ?? "GET" });
