@@ -1,7 +1,7 @@
 // Discovery against stand-in RPC / stellar.expert answers: no network.
-import { nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import { Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
-import { discoverExpert, discoverRegistryEvents } from "../src/chain.mjs";
+import { discoverExpert, discoverMarketEvents, discoverRegistryEvents, discoverSignoffEvents } from "../src/chain.mjs";
 import { REGISTRY_TESTNET, registry } from "../src/keys.mjs";
 
 const sym = (s) => xdr.ScVal.scvSymbol(s);
@@ -73,7 +73,74 @@ describe("discoverExpert", () => {
     expect(keys[0].contractData().durability().name).toBe("persistent");
   });
 
-  it("fails loudly on an HTTP error", async () => {
-    await expect(discoverExpert("https://x", REGISTRY_TESTNET, async () => ({ ok: false, status: 503 }))).rejects.toThrow(/503/);
+  it("fails loudly on an HTTP error, after retrying a 5xx", async () => {
+    const naps = [];
+    await expect(discoverExpert("https://x", REGISTRY_TESTNET, async () => ({ ok: false, status: 503 }), async (ms) => naps.push(ms))).rejects.toThrow(/503 after 6 tries/);
+    expect(naps).toEqual([2000, 4000, 8000, 16000, 32000]);
+    await expect(discoverExpert("https://x", REGISTRY_TESTNET, async () => ({ ok: false, status: 404 }), async () => {})).rejects.toThrow(/HTTP 404$/);
+  });
+
+  it("waits out a 429 for its Retry-After, then goes on", async () => {
+    const naps = [];
+    let calls = 0;
+    const fetchImpl = async () => {
+      calls += 1;
+      if (calls === 1) return { ok: false, status: 429, headers: new Headers({ "retry-after": "3" }) };
+      return { ok: true, json: async () => ({ _embedded: { records: [] }, _links: {} }) };
+    };
+    expect(await discoverExpert("https://x", REGISTRY_TESTNET, fetchImpl, async (ms) => naps.push(ms))).toEqual([]);
+    expect(naps).toEqual([3000]);
+  });
+});
+
+const SIGNOFF = "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD";
+const MARKET = "CA6YPRXQ2IFGACBFLKWEFETGLZ2C5R7DG5TTBKTTP4AVYOF3HFOSBCC2";
+const oneEventPage = (events, calls = []) => ({
+  getLatestLedger: async () => ({ sequence: 500_000 }),
+  getEvents: async (req) => {
+    calls.push(req);
+    return { cursor: "c", events };
+  },
+});
+
+describe("discoverSignoffEvents", () => {
+  it("collects documents from every signoff event and versions from attest", async () => {
+    const reviewer = Keypair.random().publicKey();
+    const calls = [];
+    const server = oneEventPage(
+      [
+        { topic: [sym("signoff"), sym("add"), nativeToScVal("doc-1")], value: nativeToScVal([reviewer, reviewer]) },
+        { topic: [sym("signoff"), sym("remove"), nativeToScVal("doc-2")], value: nativeToScVal([reviewer, reviewer]) },
+        {
+          topic: [sym("signoff"), sym("attest"), nativeToScVal("doc-1")],
+          value: xdr.ScVal.scvVec([xdr.ScVal.scvU32(2), nativeToScVal(reviewer), xdr.ScVal.scvBytes(Buffer.alloc(32))]),
+        },
+        {
+          topic: [sym("signoff"), sym("attest"), nativeToScVal("doc-1")],
+          value: xdr.ScVal.scvVec([xdr.ScVal.scvU32(2), nativeToScVal(reviewer), xdr.ScVal.scvBytes(Buffer.alloc(32))]),
+        },
+      ],
+      calls,
+    );
+    const found = await discoverSignoffEvents(server, SIGNOFF);
+    expect(found.docIds.sort()).toEqual(["doc-1", "doc-2"]);
+    expect(found.attestations).toEqual([{ docId: "doc-1", version: 2 }]);
+    expect(calls[0].filters[0]).toMatchObject({ contractIds: [SIGNOFF], topics: [[sym("signoff").toXDR("base64"), "*", "*"]] });
+  });
+});
+
+describe("discoverMarketEvents", () => {
+  it("collects templates from every market event and buyers from sold", async () => {
+    const buyer = Keypair.random().publicKey();
+    const creator = Keypair.random().publicKey();
+    const server = oneEventPage([
+      { topic: [sym("market"), sym("listed")], value: nativeToScVal(["t-1", creator, 10n, creator, null]) },
+      { topic: [sym("market"), sym("price")], value: nativeToScVal(["t-2", 5n]) },
+      { topic: [sym("market"), sym("sold")], value: nativeToScVal(["t-1", buyer, 10n, 8n, 0n, 2n]) },
+      { topic: [sym("market"), sym("tip")], value: nativeToScVal(["t-3", buyer, 1n]) },
+    ]);
+    const found = await discoverMarketEvents(server, MARKET);
+    expect(found.templateIds.sort()).toEqual(["t-1", "t-2", "t-3"]);
+    expect(found.purchases).toEqual([{ templateId: "t-1", buyer }]);
   });
 });

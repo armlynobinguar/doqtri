@@ -1,4 +1,4 @@
-import { xdr } from "@stellar/stellar-sdk";
+import { scValToNative, xdr } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
 import {
   REGISTRY_TESTNET,
@@ -9,6 +9,8 @@ import {
   instanceKey,
   parseKeyLine,
   registry,
+  market,
+  signoff,
   variantParts,
 } from "../src/keys.mjs";
 
@@ -78,6 +80,25 @@ describe("parseKeyLine", () => {
     expect(() => parseKeyLine("node only-doc", c)).toThrow(/cannot read/);
     expect(() => parseKeyLine("bogus a b", c)).toThrow(/cannot read/);
   });
+
+  it("reads signoff and market lines for their own contracts", () => {
+    const ids = {
+      registry: c,
+      signoff: "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD",
+      market: "CA6YPRXQ2IFGACBFLKWEFETGLZ2C5R7DG5TTBKTTP4AVYOF3HFOSBCC2",
+    };
+    const buyer = "GATIH76SLMO4USROC7KTUCNMBTBRSTGBVHCMNXLGEZRK4CKEFP5SLM2X";
+    same(parseKeyLine("doc abc", ids), registry.doc(c, "abc"));
+    same(parseKeyLine("reviewers abc", ids), signoff.reviewers(ids.signoff, "abc"));
+    same(parseKeyLine("attest abc 2", ids), signoff.attestations(ids.signoff, "abc", 2));
+    same(parseKeyLine("template t1", ids), market.template(ids.market, "t1"));
+    same(parseKeyLine(`purchase t1 ${buyer}`, ids), market.purchase(ids.market, "t1", buyer));
+  });
+
+  it("refuses a line for a contract that is not kept, and a bad version", () => {
+    expect(() => parseKeyLine("reviewers abc", c)).toThrow(/no signoff contract/);
+    expect(() => parseKeyLine("attest abc 0", { registry: c, signoff: c })).toThrow(/version of 1 or more/);
+  });
 });
 
 describe("describeKey / variantParts", () => {
@@ -97,5 +118,43 @@ describe("describeKey / variantParts", () => {
     );
     expect(durabilityName(k)).toBe("temporary");
     expect(describeKey(k)).toBe("Nonce");
+  });
+});
+
+describe("signoff keys", () => {
+  const SIGNOFF = "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD";
+
+  it("builds Reviewers(doc_id) as Vec[Symbol, String]", () => {
+    const key = signoff.reviewers(SIGNOFF, "doc-1");
+    expect(scValToNative(key.contractData().key())).toEqual(["Reviewers", "doc-1"]);
+    expect(key.contractData().key().vec()[1].switch().name).toBe("scvString");
+    expect(durabilityName(key)).toBe("persistent");
+    expect(contractOf(key)).toBe(SIGNOFF);
+  });
+
+  it("builds Attestations(doc_id, version) with the version as u32", () => {
+    const key = signoff.attestations(SIGNOFF, "doc-1", 3);
+    const parts = key.contractData().key().vec();
+    expect(parts[1].switch().name).toBe("scvString");
+    expect(parts[2].switch().name).toBe("scvU32");
+    expect(parts[2].u32()).toBe(3);
+    expect(describeKey(key)).toBe("Attestations(doc-1, 3)");
+  });
+});
+
+describe("market keys", () => {
+  const MARKET = "CA6YPRXQ2IFGACBFLKWEFETGLZ2C5R7DG5TTBKTTP4AVYOF3HFOSBCC2";
+  const BUYER = "GATIH76SLMO4USROC7KTUCNMBTBRSTGBVHCMNXLGEZRK4CKEFP5SLM2X";
+
+  it("builds Template(template_id)", () => {
+    expect(scValToNative(market.template(MARKET, "t-1").contractData().key())).toEqual(["Template", "t-1"]);
+  });
+
+  it("builds Purchase(template_id, buyer) with the buyer as an Address", () => {
+    const key = market.purchase(MARKET, "t-1", BUYER);
+    const parts = key.contractData().key().vec();
+    expect(parts[2].switch().name).toBe("scvAddress");
+    expect(scValToNative(key.contractData().key())).toEqual(["Purchase", "t-1", BUYER]);
+    expect(describeKey(key)).toBe(`Purchase(t-1, ${BUYER})`);
   });
 });

@@ -75,6 +75,7 @@ prompts/      The two AI prompts, mirrored from lib/openai.ts
 20261206100000_document_snapshots.sql      # applied 2026-12-07 as `document_snapshots` (WP-4.8, DOQ-74)
 20261206110000_signoff_invites.sql         # applied 2026-12-07 as `signoff_invites` (WP-4.8, DOQ-75)
 20261206120000_github_auto_verify.sql      # applied 2026-12-07 as `github_auto_verify` (WP-4.8, DOQ-76)
+20261210100000_keeper_runs.sql             # NOT yet applied (WP-4.8, DOQ-77): apply before the keeper reports to the app
 ```
 
 Files marked "NOT recorded" were added without updating this list, so whether they are
@@ -371,6 +372,13 @@ Two supporting tables:
   Service role writes only (the webhook and its routes); workspace members
   read them. Pending moves are only ever Built or Verified, and are resolved
   only once the ledger shows them. Tests: `tests/github_auto_verify.test.sql`.
+- `public.keeper_runs` — the storage keeper's run log (WP-4.8, DOQ-77): one row
+  per scheduled or manual keeper run, posted by the workflow to
+  `/api/ops/keeper`. Counts, per-type ledgers left, fees and cap, alerts,
+  failures and transaction hashes; all public on the ledger.
+  `keeper_spent_24h(network)` sums the real runs' fees of the last 24 hours
+  for the keeper's daily cap. Service role only (insert and read, never
+  update). Tests: `tests/keeper_runs.test.sql`.
 
 The notes table itself is still the only live content store (snapshots hold past anchored versions). There are deliberately **no** graph tables: nodes and
 edges are parsed from `markdown` at render time by `lib/wikilinks.ts`, so the

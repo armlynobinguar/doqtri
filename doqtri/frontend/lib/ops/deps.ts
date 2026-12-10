@@ -6,11 +6,13 @@ import {
   HORIZON_URL,
   MARKET_CONTRACT_ID,
   REGISTRY_EDITORS,
+  SIGNOFF_CONTRACT_ID,
   RPC_URL,
   expertApiContractUrl,
 } from "@/lib/stellar/config";
 import { DOQTRI_RELAYER, FEE_FORWARDER, NETWORK, type StellarNetwork } from "@/lib/stellar/smart-wallet-config";
 import { CHECK_TIMEOUT_MS, memoize, once } from "@/lib/ops/run-check";
+import { readKeeperRuns, type KeeperRun } from "@/lib/ops/keeper-runs";
 
 /**
  * What ops_snapshot() answers (doqtri/backend/migrations/20261103100000_ops_snapshot.sql).
@@ -48,6 +50,7 @@ export type OpsConfig = {
   relayer: string | null;
   registry: string;
   market: string | null;
+  signoff: string | null;
   feeForwarder: string | null;
   horizonUrl: string;
   registryEditors: boolean;
@@ -66,6 +69,8 @@ export type OpsDeps = {
   balance: (address: string) => Promise<AccountBalance>;
   contractTtl: (contractId: string) => Promise<ContractTtl | null>;
   rpcHealth: () => Promise<{ status: string; latestLedger: number }>;
+  /** This network's latest storage keeper runs, newest first (keeper_runs). */
+  keeperRuns: () => Promise<KeeperRun[]>;
   fetch: typeof fetch;
 };
 
@@ -124,6 +129,7 @@ export function liveOpsDeps(admin: SupabaseClient): OpsDeps {
       relayer: DOQTRI_RELAYER,
       registry: CONTRACT_ID,
       market: MARKET_CONTRACT_ID,
+      signoff: SIGNOFF_CONTRACT_ID,
       feeForwarder: FEE_FORWARDER,
       horizonUrl: HORIZON_URL,
       registryEditors: REGISTRY_EDITORS,
@@ -152,6 +158,7 @@ export function liveOpsDeps(admin: SupabaseClient): OpsDeps {
     balance: cachedBalance,
     contractTtl: cachedContractTtl,
     rpcHealth: async () => server().getHealth(),
+    keeperRuns: once(() => readKeeperRuns(admin, NETWORK, 10)),
     // Aborted with the check's own timeout, so a hung probe does not outlive it.
     fetch: (input, init) => fetch(input, { ...init, cache: "no-store", signal: AbortSignal.timeout(CHECK_TIMEOUT_MS) }),
   };

@@ -49,6 +49,27 @@ export type OpsChannels =
   | { ok: true; poolOn: boolean; limits: { warn: number; crit: number }; rows: OpsChannel[] }
   | { ok: false; error: string };
 
+/** One storage keeper run, for the recent-runs table (DOQ-77). */
+export type OpsKeeperRun = {
+  id: string;
+  finishedAt: string;
+  trigger: string;
+  command: string;
+  dryRun: boolean;
+  status: "ok" | "alert" | "archived" | "failed";
+  inspected: number;
+  extended: number;
+  planned: number;
+  alertCount: number;
+  /** Fewest days left on any watched entry after the run. */
+  minDaysLeftAfter: number | null;
+  feeXlm: number;
+  /** The workflow run, on GitHub. */
+  runUrl: string | null;
+};
+
+export type OpsKeeper = { ok: true; runs: OpsKeeperRun[] } | { ok: false; error: string };
+
 export type OpsReport = {
   generatedAt: string;
   /** VERCEL_ENV (production, preview) or NODE_ENV locally. */
@@ -58,4 +79,5 @@ export type OpsReport = {
   commit: string | null;
   checks: OpsCheck[];
   channels: OpsChannels;
+  keeper: OpsKeeper;
 };

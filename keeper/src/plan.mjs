@@ -21,7 +21,7 @@ export function classify(liveUntil, latestLedger, thresholdLedgers) {
 
 /** One row per key: `reads` is the RPC's answer, keyed by key id. */
 export function inspectRows(keys, reads, latestLedger, thresholdLedgers) {
-  return keys.map(({ id, label, contract, durability }) => {
+  return keys.map(({ id, label, contract, role, durability }) => {
     const liveUntil = reads.get(id)?.liveUntil ?? null;
     const status = classify(liveUntil, latestLedger, thresholdLedgers);
     const ledgersLeft = liveUntil === null ? null : Math.max(0, liveUntil - latestLedger);
@@ -29,6 +29,7 @@ export function inspectRows(keys, reads, latestLedger, thresholdLedgers) {
       key: id,
       label,
       contract,
+      role: role ?? null,
       durability,
       liveUntilLedgerSeq: liveUntil,
       ledgersLeft,
@@ -38,10 +39,14 @@ export function inspectRows(keys, reads, latestLedger, thresholdLedgers) {
   });
 }
 
-/** Extend only what is live and inside the threshold: nothing above it costs a fee. */
+/**
+ * Extend only what is live and inside the threshold: nothing above it costs a
+ * fee. Fewest ledgers left first, so a run stopped by the fee cap has spent
+ * it on the entries closest to archiving.
+ */
 export function selectForExtend(rows) {
   return {
-    selected: rows.filter((r) => r.status === "expiring"),
+    selected: rows.filter((r) => r.status === "expiring").sort((a, b) => a.ledgersLeft - b.ledgersLeft),
     skipped: rows.filter((r) => r.status !== "expiring").map((r) => ({ ...r, reason: skipReason(r.status) })),
   };
 }
@@ -66,6 +71,80 @@ export function selectForRestore(rows) {
     ],
     skipped: rows.filter((r) => r.status === "live" || r.status === "expiring").map((r) => ({ ...r, reason: "live" })),
   };
+}
+
+const SHARED_WALLET_ROLES = new Set(["webauthn-verifier", "threshold-policy"]);
+
+/**
+ * Whether an archived row may be reported without alerting, under
+ * `--report-archived-wallets`: a wallet's own entries (abandoned test
+ * wallets, most often), and a wallet's entries in the shared verifier and
+ * policy. Never the shared contracts' own instance or code, without which no
+ * wallet can sign, and never a Doqtri contract's.
+ */
+export function quietWhenArchived(r) {
+  if (r.role === "wallet") return true;
+  return SHARED_WALLET_ROLES.has(r.role) && r.label !== "instance" && !r.label.startsWith("code ");
+}
+
+/** Archived entries that stop the run (exit 3). */
+export function blockingArchived(rows, { reportArchivedWallets = false } = {}) {
+  return rows.filter((r) => r.status === "archived" && !(reportArchivedWallets && quietWhenArchived(r))).length;
+}
+
+/**
+ * Entries that need a person, after this run: archived ones, a missing
+ * instance or code entry (its contract or wallet is gone from RPC), and live
+ * ones with `alertLedgers` or fewer left that this run did not extend (a dry
+ * run, the fee cap, a failed batch). Fewest ledgers left first.
+ */
+export function findAlerts(rows, { alertLedgers, extended = new Set(), reportArchivedWallets = false }) {
+  const alerts = [];
+  for (const r of rows) {
+    let reason = null;
+    if (extended.has(r.key)) continue; // extended or restored by this run
+    if (r.status === "archived" && reportArchivedWallets && quietWhenArchived(r)) continue;
+    if (r.status === "archived") reason = "archived: run restore";
+    else if (r.status === "missing" && (r.label === "instance" || r.label.startsWith("code "))) reason = "missing from RPC";
+    else if ((r.status === "expiring" || r.status === "live") && r.ledgersLeft <= alertLedgers && !extended.has(r.key)) reason = "near expiry, not extended";
+    if (reason) alerts.push({ key: r.key, label: r.label, role: r.role, contract: r.contract, status: r.status, ledgersLeft: r.ledgersLeft, daysLeft: r.daysLeft, reason });
+  }
+  return alerts.sort((a, b) => (a.ledgersLeft ?? -1) - (b.ledgersLeft ?? -1));
+}
+
+/**
+ * Per role (registry, signoff, wallet...): entries checked, by status, how
+ * many were extended, and the fewest ledgers left before and after the run.
+ * An extended entry counts as `extendToLedgers` left after.
+ */
+export function summarizeByRole(rows, { extended = new Set(), extendToLedgers = null } = {}) {
+  const out = {};
+  for (const r of rows) {
+    const role = r.role ?? "contract";
+    const s = (out[role] ??= { checked: 0, live: 0, expiring: 0, archived: 0, missing: 0, extended: 0, minLedgersLeft: null, minLedgersLeftAfter: null });
+    s.checked += 1;
+    s[r.status] += 1;
+    if (r.ledgersLeft === null || r.status === "archived") continue;
+    const after = extended.has(r.key) && extendToLedgers !== null ? Math.max(extendToLedgers, r.ledgersLeft) : r.ledgersLeft;
+    if (extended.has(r.key)) s.extended += 1;
+    s.minLedgersLeft = s.minLedgersLeft === null ? r.ledgersLeft : Math.min(s.minLedgersLeft, r.ledgersLeft);
+    s.minLedgersLeftAfter = s.minLedgersLeftAfter === null ? after : Math.min(s.minLedgersLeftAfter, after);
+  }
+  return out;
+}
+
+/**
+ * What this run may spend, in stroops: `--max-fee-xlm`, lowered to what is
+ * left of `--daily-cap-xlm` after the fees the run log shows for the last 24
+ * hours. Without a daily cap, or without the log, the run cap alone applies.
+ * Never below 0, so a spent budget sends nothing.
+ */
+export function runCapStroops({ maxFeeXlm, dailyCapXlm = null, spent24hStroops = null }) {
+  const run = Math.round(maxFeeXlm * 1e7);
+  if (dailyCapXlm === null || dailyCapXlm === undefined) return { capStroops: run, limitedBy: "run" };
+  if (spent24hStroops === null || spent24hStroops === undefined) return { capStroops: run, limitedBy: "run", note: "no 24-hour spend known: run cap only" };
+  const left = Math.max(0, Math.round(dailyCapXlm * 1e7) - spent24hStroops);
+  return left < run ? { capStroops: left, limitedBy: "daily" } : { capStroops: run, limitedBy: "run" };
 }
 
 export function batches(items, size) {

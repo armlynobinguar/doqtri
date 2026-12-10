@@ -417,8 +417,16 @@ authenticated cannot execute the function, RLS on all four tables.
 - [ ] Testnet first: staging domain with its own RP ID; Channels testnet key.
 - [ ] Mainnet: upload wallet wasm (one-time, see Cost), Channels mainnet key,
       monitor the sponsor balance, alert on the daily budget.
-- [ ] Wallet rent: scheduled job extends TTL for wallet instances/signers of
-      users active in the last N days; restore-on-demand path for archived ones.
+- [x] Wallet rent: scheduled job extends TTL for wallet instances/signers
+      (DOQ-77, WP-4.8). `.github/workflows/keeper.yml` runs `keeper/` daily: every
+      wallet in `smart_wallets` or named in registry, signoff or market data,
+      its instance, storage and the smart-account code, and its entries in the
+      shared verifier and policy. It covers every known wallet, not only users
+      active in the last N days. Runs show on `/admin/ops`
+      (doqtri/docs/runbooks/storage-keeper.md).
+- [ ] Restore-on-demand for archived wallets: today `doqtri-keeper restore
+      --contract <wallet>:wallet` by hand. The 2026-12-10 testnet check found
+      154 of 160 wallet instances archived; no in-app path yet.
 - [ ] Docs page + landing copy.
 - [ ] Add deps with `npx npm@10 install` (plain `npm install` breaks `npm ci` on Vercel).
 

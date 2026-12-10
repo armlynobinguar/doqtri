@@ -1,10 +1,12 @@
 // sendFootprintTx and collect against stand-in RPC servers: no network.
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { Account, Keypair, Networks, SorobanDataBuilder, nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import { Account, Address, Keypair, Networks, SorobanDataBuilder, StrKey, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
 import { collect, sendFootprintTx } from "../src/chain.mjs";
-import { REGISTRY_TESTNET, codeKey, instanceKey, keyId, registry } from "../src/keys.mjs";
+import { REGISTRY_TESTNET, codeKey, contractDataKey, instanceKey, keyId, market, registry, signoff } from "../src/keys.mjs";
+import { SMART_ACCOUNT_WASM_HASH } from "../src/targets.mjs";
+import { dataEntry, instanceEntry } from "./helpers.mjs";
 
 const footprintOf = (tx) => tx.toEnvelope().v1().tx().ext().sorobanData().resources().footprint();
 const okSim = (tx) => ({
@@ -145,6 +147,112 @@ describe("collect", () => {
     expect(out.latestLedger).toBe(500);
     expect(out.coverage[C]).toEqual({ documents: 2, nodeCountOnChain: 3, nodeKeysKnown: 1 });
     expect(out.reads.get(keyId(registry.workspace(C, "ws-1"))).liveUntil).toBe(900);
+  });
+});
+
+describe("collect: signoff, market and wallets", () => {
+  const R = REGISTRY_TESTNET;
+  const S = "CATXDMFVPBZHFGOKVTHUQSXAMFNC4LNRGI7UD4F5SNBMPWR4LR27V6CD";
+  const M = "CA6YPRXQ2IFGACBFLKWEFETGLZ2C5R7DG5TTBKTTP4AVYOF3HFOSBCC2";
+  const registryWasm = "07".repeat(32);
+  const ownerWallet = StrKey.encodeContract(Buffer.alloc(32, 1));
+  const reviewerWallet = StrKey.encodeContract(Buffer.alloc(32, 2));
+  const notAWallet = StrKey.encodeContract(Buffer.alloc(32, 3));
+  const listedWallet = StrKey.encodeContract(Buffer.alloc(32, 4));
+  const addr = (a) => new Address(a).toScVal();
+  const docVal = (owner, version) =>
+    xdr.ScVal.scvMap([
+      new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("node_count"), val: xdr.ScVal.scvU32(0) }),
+      new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("owner"), val: addr(owner) }),
+      new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("version"), val: xdr.ScVal.scvU32(version) }),
+    ]);
+  const entries = [
+    [instanceKey(R), instanceEntry(R, registryWasm)],
+    [instanceKey(S), instanceEntry(S, registryWasm)],
+    [instanceKey(M), instanceEntry(M, registryWasm)],
+    [codeKey(Buffer.from(registryWasm, "hex")), null],
+    [registry.doc(R, "d1"), (k) => dataEntry(k, docVal(ownerWallet, 2))],
+    [signoff.reviewers(S, "d1"), (k) => dataEntry(k, xdr.ScVal.scvVec([addr(reviewerWallet)]))],
+    [signoff.attestations(S, "d1", 2), (k) => dataEntry(k, xdr.ScVal.scvVec([]))],
+    [market.template(M, "t1"), (k) => dataEntry(k, xdr.ScVal.scvVec([addr(notAWallet)]))],
+    [instanceKey(ownerWallet), instanceEntry(ownerWallet, SMART_ACCOUNT_WASM_HASH)],
+    [instanceKey(reviewerWallet), instanceEntry(reviewerWallet, SMART_ACCOUNT_WASM_HASH)],
+    [instanceKey(listedWallet), instanceEntry(listedWallet, SMART_ACCOUNT_WASM_HASH)],
+    [instanceKey(notAWallet), instanceEntry(notAWallet, "aa".repeat(32))],
+    [codeKey(Buffer.from(SMART_ACCOUNT_WASM_HASH, "hex")), null],
+  ];
+  const ledger = new Map(
+    entries.map(([k, v]) => [keyId(k), { key: k, val: typeof v === "function" ? v(k) : v, liveUntilLedgerSeq: 900 }]),
+  );
+  const asked = [];
+  const server = {
+    getLatestLedger: async () => ({ sequence: 500 }),
+    getEvents: async (req) => {
+      const topic = req.filters[0].topics[0][0];
+      if (topic !== xdr.ScVal.scvSymbol("market").toXDR("base64")) return { cursor: "c", events: [] };
+      return { cursor: "c", events: [{ topic: [xdr.ScVal.scvSymbol("market"), xdr.ScVal.scvSymbol("listed")], value: nativeToScVal(["t1", 1]) }] };
+    },
+    getLedgerEntries: async (...keys) => {
+      asked.push(...keys.map(keyId));
+      return { latestLedger: 500, entries: keys.map((k) => ledger.get(keyId(k))).filter(Boolean) };
+    },
+  };
+  const contracts = [
+    { id: R, provider: "registry", role: "registry" },
+    { id: S, provider: "signoff", role: "signoff" },
+    { id: M, provider: "market", role: "market" },
+  ];
+
+  it("probes Reviewers and every version's Attestations, keeps what exists", async () => {
+    const out = await collect(server, { contracts, extraKeys: [registry.doc(R, "d1")], expertUrl: null });
+    const labels = out.entries.filter((e) => e.contract === S).map((e) => e.label).sort();
+    expect(labels).toEqual(["Attestations(d1, 2)", "Reviewers(d1)", "instance"]);
+    expect(asked).toContain(keyId(signoff.attestations(S, "d1", 1)));
+    expect(out.entries.find((e) => e.label === "Reviewers(d1)").role).toBe("signoff");
+  });
+
+  it("finds templates in market events", async () => {
+    const out = await collect(server, { contracts, expertUrl: null });
+    expect(out.entries.filter((e) => e.contract === M).map((e) => e.label).sort()).toEqual(["Template(t1)", "instance"]);
+  });
+
+  it("keeps owner and reviewer wallets and listed ones with their code, drops other contracts", async () => {
+    const out = await collect(server, { contracts, extraKeys: [registry.doc(R, "d1")], wallets: [listedWallet], expertUrl: null });
+    expect(out.wallets.found).toEqual([ownerWallet, reviewerWallet, listedWallet].sort());
+    expect(out.wallets.candidates).toBe(4);
+    const walletRows = out.entries.filter((e) => e.role === "wallet");
+    expect(walletRows.map((e) => e.contract).sort()).toEqual([null, ownerWallet, reviewerWallet, listedWallet].sort());
+    expect(walletRows.find((e) => e.contract === null).label).toMatch(/^code 1b5f4534/);
+    expect(out.entries.some((e) => e.contract === notAWallet)).toBe(false);
+  });
+
+  it("keeps a shared contract's listed entries only where they name a Doqtri wallet", async () => {
+    const P = "CB3FATQKCIRIQOCYRUPCQ2KREQ7T4RPKS7EAEOZWPEPUKWEDRVROBCEG";
+    const stranger = StrKey.encodeContract(Buffer.alloc(32, 9));
+    const mineKey = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Rule"), addr(ownerWallet), xdr.ScVal.scvU32(0)]);
+    const theirsKey = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Rule"), addr(stranger), xdr.ScVal.scvU32(0)]);
+    const mine = contractDataKey(P, mineKey);
+    ledger.set(keyId(instanceKey(P)), { key: instanceKey(P), val: instanceEntry(P, registryWasm), liveUntilLedgerSeq: 900 });
+    ledger.set(keyId(mine), { key: mine, val: dataEntry(mine, xdr.ScVal.scvU32(1)), liveUntilLedgerSeq: 900 });
+    const listing = (contract) =>
+      contract === P ? [mineKey, theirsKey].map((k) => ({ key: k.toXDR("base64"), durability: "persistent" })) : [];
+    const fetchImpl = async (url) => ({ ok: true, json: async () => ({ _embedded: { records: listing(url.split("/contract-data/")[1].split("?")[0]) }, _links: {} }) });
+    const logs = [];
+    const out = await collect(server, {
+      contracts: [...contracts, { id: P, provider: "shared", role: "threshold-policy" }],
+      extraKeys: [registry.doc(R, "d1")],
+      expertUrl: "https://expert.example",
+      fetchImpl,
+      log: (m) => logs.push(m),
+    });
+    const policy = out.entries.filter((e) => e.contract === P).map((e) => e.label).sort();
+    expect(policy).toEqual([`Rule(${ownerWallet}, 0)`, "instance"]);
+    expect(logs).toContain("shared contracts: 1 of 2 listed entries name a Doqtri wallet");
+  });
+
+  it("finds no wallets when wallet discovery is off and none are listed", async () => {
+    const out = await collect(server, { contracts, extraKeys: [registry.doc(R, "d1")], walletDiscovery: false, expertUrl: null });
+    expect(out.wallets).toEqual({ candidates: 0, found: [] });
   });
 });
 

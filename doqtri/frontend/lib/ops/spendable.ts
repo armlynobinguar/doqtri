@@ -283,9 +283,10 @@ export function spendableChecks(deps: OpsDeps): OpsCheckDef[] {
     quota(deps, "publish"),
     ai(deps),
     github(deps),
-    ttl(deps, "ttl-registry", "Registry contract TTL", deps.config.registry, "extended on touch"),
-    ttl(deps, "ttl-market", "Market contract TTL", deps.config.market, "extended on touch"),
-    ttl(deps, "ttl-fee-forwarder", "Fee forwarder TTL", deps.config.feeForwarder, "no extend logic: extend by hand"),
+    ttl(deps, "ttl-registry", "Registry contract TTL", deps.config.registry, "extended on touch and by the keeper"),
+    ttl(deps, "ttl-market", "Market contract TTL", deps.config.market, "extended on touch and by the keeper"),
+    ttl(deps, "ttl-signoff", "Sign-off contract TTL", deps.config.signoff, "extended on touch and by the keeper"),
+    ttl(deps, "ttl-fee-forwarder", "Fee forwarder TTL", deps.config.feeForwarder, "no extend logic of its own: the keeper extends it"),
     database(deps),
     fileStorage(deps),
   ];
