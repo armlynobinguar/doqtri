@@ -83,6 +83,7 @@ export function findAlerts(rows, { alertLedgers, extended = new Set() }) {
   const alerts = [];
   for (const r of rows) {
     let reason = null;
+    if (extended.has(r.key)) continue; // extended or restored by this run
     if (r.status === "archived") reason = "archived: run restore";
     else if (r.status === "missing" && (r.label === "instance" || r.label.startsWith("code "))) reason = "missing from RPC";
     else if ((r.status === "expiring" || r.status === "live") && r.ledgersLeft <= alertLedgers && !extended.has(r.key)) reason = "near expiry, not extended";
