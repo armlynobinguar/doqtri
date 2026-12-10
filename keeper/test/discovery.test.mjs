@@ -73,8 +73,23 @@ describe("discoverExpert", () => {
     expect(keys[0].contractData().durability().name).toBe("persistent");
   });
 
-  it("fails loudly on an HTTP error", async () => {
-    await expect(discoverExpert("https://x", REGISTRY_TESTNET, async () => ({ ok: false, status: 503 }))).rejects.toThrow(/503/);
+  it("fails loudly on an HTTP error, after retrying a 5xx", async () => {
+    const naps = [];
+    await expect(discoverExpert("https://x", REGISTRY_TESTNET, async () => ({ ok: false, status: 503 }), async (ms) => naps.push(ms))).rejects.toThrow(/503 after 6 tries/);
+    expect(naps).toEqual([2000, 4000, 8000, 16000, 32000]);
+    await expect(discoverExpert("https://x", REGISTRY_TESTNET, async () => ({ ok: false, status: 404 }), async () => {})).rejects.toThrow(/HTTP 404$/);
+  });
+
+  it("waits out a 429 for its Retry-After, then goes on", async () => {
+    const naps = [];
+    let calls = 0;
+    const fetchImpl = async () => {
+      calls += 1;
+      if (calls === 1) return { ok: false, status: 429, headers: new Headers({ "retry-after": "3" }) };
+      return { ok: true, json: async () => ({ _embedded: { records: [] }, _links: {} }) };
+    };
+    expect(await discoverExpert("https://x", REGISTRY_TESTNET, fetchImpl, async (ms) => naps.push(ms))).toEqual([]);
+    expect(naps).toEqual([3000]);
   });
 });
 

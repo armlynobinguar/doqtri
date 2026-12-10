@@ -35,16 +35,36 @@ export async function readEntries(server, keys) {
   return { latestLedger, reads };
 }
 
-/** Every storage key stellar.expert lists for the contract (any durability). */
-export async function discoverExpert(baseUrl, contractId, fetchImpl = fetch) {
-  const keys = [];
-  let url = `${baseUrl}/contract-data/${contractId}?limit=200&order=asc`;
-  for (;;) {
+/** Attempts per stellar.expert page when it answers 429 or 5xx. */
+export const EXPERT_ATTEMPTS = 6;
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * One stellar.expert page. A 429 or 5xx is retried after its Retry-After
+ * (seconds), else 2, 4, 8... seconds, up to EXPERT_ATTEMPTS tries.
+ */
+async function expertPage(url, fetchImpl, sleep) {
+  for (let attempt = 1; ; attempt += 1) {
     const res = await fetchImpl(url).catch((err) => {
       throw new Error(`stellar.expert unreachable: ${err?.message ?? err}`);
     });
-    if (!res.ok) throw new Error(`stellar.expert answered HTTP ${res.status}`);
-    const body = await res.json();
+    const retryable = res.status === 429 || res.status >= 500;
+    if (res.ok || !retryable || attempt >= EXPERT_ATTEMPTS) {
+      if (!res.ok) throw new Error(`stellar.expert answered HTTP ${res.status}${retryable ? ` after ${attempt} tries` : ""}`);
+      return res.json();
+    }
+    const after = Number(res.headers?.get?.("retry-after"));
+    await sleep(Number.isFinite(after) && after > 0 ? Math.min(after, 60) * 1000 : 2 ** attempt * 1000);
+  }
+}
+
+/** Every storage key stellar.expert lists for the contract (any durability). */
+export async function discoverExpert(baseUrl, contractId, fetchImpl = fetch, sleep = wait) {
+  const keys = [];
+  let url = `${baseUrl}/contract-data/${contractId}?limit=200&order=asc`;
+  for (;;) {
+    const body = await expertPage(url, fetchImpl, sleep);
     const records = body._embedded?.records ?? [];
     for (const r of records) keys.push(contractDataKey(contractId, xdr.ScVal.fromXDR(r.key, "base64"), r.durability === "temporary" ? "temporary" : "persistent"));
     if (records.length < 200) return keys;
