@@ -5,7 +5,7 @@ import { parseArgs } from "node:util";
 import { Keypair, Networks, rpc } from "@stellar/stellar-sdk";
 import { EXPERT_API, collect, sendFootprintTx } from "../src/chain.mjs";
 import { parseKeyLine } from "../src/keys.mjs";
-import { batches, daysToLedgers, findAlerts, inspectRows, runCapStroops, selectForExtend, selectForRestore, summarize, summarizeByRole } from "../src/plan.mjs";
+import { batches, blockingArchived, daysToLedgers, findAlerts, inspectRows, runCapStroops, selectForExtend, selectForRestore, summarize, summarizeByRole } from "../src/plan.mjs";
 import { fetchAppContext, postRunRecord, runRecord } from "../src/report.mjs";
 import { sendBatches } from "../src/run.mjs";
 import { markdownSummary } from "../src/summary.mjs";
@@ -23,6 +23,9 @@ What it keeps (default: every Doqtri contract on the network, see src/targets.mj
                                  registry, signoff, market, generic, wallet
   --wallets <file|->             passkey wallet addresses, one C... per line (repeatable)
   --no-wallets                   don't look for wallets in registry, signoff and market data
+  --report-archived-wallets      list archived wallet entries without alerting or exit 3
+                                 (env KEEPER_REPORT_ARCHIVED_WALLETS=true); archived
+                                 contracts, and the shared verifier and policy, still alert
   --keys <file|->                extra keys, one per line (repeatable; - is stdin):
                                  <doc_id> | doc <id> | node <doc> <node> |
                                  workspace <id> | docws <doc> | reviewers <doc> |
@@ -76,6 +79,7 @@ const { values: opt, positionals } = parseArgs({
     "no-events": { type: "boolean" },
     wallets: { type: "string", multiple: true },
     "no-wallets": { type: "boolean" },
+    "report-archived-wallets": { type: "boolean" },
     "alert-days": { type: "string", default: "14" },
     "daily-cap-xlm": { type: "string" },
     "summary-md": { type: "string" },
@@ -144,6 +148,7 @@ const appUrl = opt["app-url"] ?? process.env.KEEPER_APP_URL?.trim() ?? "";
 const appToken = process.env.KEEPER_APP_TOKEN?.trim() ?? "";
 if (appUrl && !appToken) fail("--app-url needs KEEPER_APP_TOKEN in the environment");
 const trigger = opt.trigger ?? process.env.KEEPER_TRIGGER?.trim() ?? "manual";
+const reportArchivedWallets = Boolean(opt["report-archived-wallets"]) || process.env.KEEPER_REPORT_ARCHIVED_WALLETS?.trim() === "true";
 const runUrl = opt["run-url"] ?? process.env.KEEPER_RUN_URL?.trim() ?? null;
 
 const dryRun = command === "inspect" || Boolean(opt["dry-run"]);
@@ -184,7 +189,8 @@ function buildReport() {
   report.coverage = state.coverage;
   report.wallets = state.wallets;
   report.byRole = summarizeByRole(state.rows, { extended: state.extended, extendToLedgers: command === "extend" ? extendTo : null });
-  report.alerts = findAlerts(state.rows, { alertLedgers, extended: state.extended });
+  report.alerts = findAlerts(state.rows, { alertLedgers, extended: state.extended, reportArchivedWallets });
+  report.blockingArchived = blockingArchived(state.rows, { reportArchivedWallets });
   if (signer) report.operator = signer.publicKey();
   return report;
 }
@@ -204,7 +210,7 @@ const oneLine = (err) =>
 // Exit codes: 0 done, 1 a batch failed, was unconfirmed or hit the fee cap (or a runtime error), 2 usage, 3 extend met archived entries, 4 alerts.
 function exitCodeOf(report) {
   if (report.error || report.counts.failed || report.counts.unconfirmed) return 1;
-  if (command === "extend" && report.counts.archived) return 3;
+  if (command === "extend" && report.blockingArchived) return 3;
   if (report.alerts.length) return 4;
   return 0;
 }
@@ -307,6 +313,9 @@ writeJson(report);
 
 const exitCode = exitCodeOf(report);
 await publish(report, exitCode);
-if (exitCode === 3) console.error(`warning: ${report.counts.archived} archived entries can't be extended; run restore first`);
+if (exitCode === 3) console.error(`warning: ${report.blockingArchived} archived entries can't be extended; run restore first`);
+if (reportArchivedWallets && report.counts.archived > report.blockingArchived) {
+  console.error(`note: ${report.counts.archived - report.blockingArchived} archived wallet entries reported only (--report-archived-wallets)`);
+}
 if (exitCode === 4) console.error(`warning: ${report.alerts.length} entries are within --alert-days ${opt["alert-days"]} of expiry and were not extended`);
 process.exit(exitCode);

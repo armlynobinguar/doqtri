@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LEDGERS_PER_DAY, batches, classify, daysToLedgers, findAlerts, inspectRows, selectForExtend, selectForRestore, runCapStroops, summarize, summarizeByRole } from "../src/plan.mjs";
+import { LEDGERS_PER_DAY, batches, blockingArchived, quietWhenArchived, classify, daysToLedgers, findAlerts, inspectRows, selectForExtend, selectForRestore, runCapStroops, summarize, summarizeByRole } from "../src/plan.mjs";
 
 const T = daysToLedgers(30);
 const L = 1_000_000;
@@ -198,5 +198,31 @@ describe("runCapStroops", () => {
 
   it("falls back to the run cap, and says so, when the 24-hour spend is unknown", () => {
     expect(runCapStroops({ maxFeeXlm: 25, dailyCapXlm: 30 })).toMatchObject({ capStroops: 250_000_000, note: expect.stringMatching(/run cap only/) });
+  });
+});
+
+describe("archived wallets", () => {
+  const rows = inspectRows(
+    [
+      { id: "w-inst", label: "instance", contract: "CW", role: "wallet", durability: "persistent" },
+      { id: "w-code", label: "code 1b5f4534a76322da…", contract: null, role: "wallet", durability: "persistent" },
+      { id: "p-rule", label: "Rule(CW, 0)", contract: "CP", role: "threshold-policy", durability: "persistent" },
+      { id: "p-inst", label: "instance", contract: "CP", role: "threshold-policy", durability: "persistent" },
+      { id: "ff-inst", label: "instance", contract: "CF", role: "fee-forwarder", durability: "persistent" },
+    ],
+    new Map(["w-inst", "w-code", "p-rule", "p-inst", "ff-inst"].map((id) => [id, { liveUntil: 0 }])),
+    L,
+    T,
+  );
+
+  it("alert and block by default", () => {
+    expect(blockingArchived(rows)).toBe(5);
+    expect(findAlerts(rows, { alertLedgers: 0 })).toHaveLength(5);
+  });
+
+  it("with --report-archived-wallets, only wallet entries go quiet; shared and Doqtri contracts still block", () => {
+    expect(rows.filter(quietWhenArchived).map((r) => r.key)).toEqual(["w-inst", "w-code", "p-rule"]);
+    expect(blockingArchived(rows, { reportArchivedWallets: true })).toBe(2);
+    expect(findAlerts(rows, { alertLedgers: 0, reportArchivedWallets: true }).map((a) => a.key).sort()).toEqual(["ff-inst", "p-inst"]);
   });
 });

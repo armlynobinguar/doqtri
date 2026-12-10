@@ -73,17 +73,37 @@ export function selectForRestore(rows) {
   };
 }
 
+const SHARED_WALLET_ROLES = new Set(["webauthn-verifier", "threshold-policy"]);
+
+/**
+ * Whether an archived row may be reported without alerting, under
+ * `--report-archived-wallets`: a wallet's own entries (abandoned test
+ * wallets, most often), and a wallet's entries in the shared verifier and
+ * policy. Never the shared contracts' own instance or code, without which no
+ * wallet can sign, and never a Doqtri contract's.
+ */
+export function quietWhenArchived(r) {
+  if (r.role === "wallet") return true;
+  return SHARED_WALLET_ROLES.has(r.role) && r.label !== "instance" && !r.label.startsWith("code ");
+}
+
+/** Archived entries that stop the run (exit 3). */
+export function blockingArchived(rows, { reportArchivedWallets = false } = {}) {
+  return rows.filter((r) => r.status === "archived" && !(reportArchivedWallets && quietWhenArchived(r))).length;
+}
+
 /**
  * Entries that need a person, after this run: archived ones, a missing
  * instance or code entry (its contract or wallet is gone from RPC), and live
  * ones with `alertLedgers` or fewer left that this run did not extend (a dry
  * run, the fee cap, a failed batch). Fewest ledgers left first.
  */
-export function findAlerts(rows, { alertLedgers, extended = new Set() }) {
+export function findAlerts(rows, { alertLedgers, extended = new Set(), reportArchivedWallets = false }) {
   const alerts = [];
   for (const r of rows) {
     let reason = null;
     if (extended.has(r.key)) continue; // extended or restored by this run
+    if (r.status === "archived" && reportArchivedWallets && quietWhenArchived(r)) continue;
     if (r.status === "archived") reason = "archived: run restore";
     else if (r.status === "missing" && (r.label === "instance" || r.label.startsWith("code "))) reason = "missing from RPC";
     else if ((r.status === "expiring" || r.status === "live") && r.ledgersLeft <= alertLedgers && !extended.has(r.key)) reason = "near expiry, not extended";
