@@ -1,15 +1,16 @@
 import { readFileSync } from "node:fs";
-import path from "node:path";
+import { createRequire } from "node:module";
 import { test, expect, type Page } from "@playwright/test";
 import { deleteNote, editableEditor, editorHasFocus, seedNote, uniqueTitle } from "./helpers";
 
 /*
  * The vault's landmarks (WP-4.9, DOQ-78): one <main id="main"> from the shell,
  * a skip link first in the tab order, one h1 per page and a tab title per view.
- * axe-core is already in node_modules (a dev tool's dependency); evaluated over
- * CDP rather than added as a script tag, so no page policy can block it.
+ * axe-core is a pinned devDependency, resolved with __filename because specs
+ * load as CommonJS here. It is evaluated over CDP rather than added as a
+ * script tag, so no page policy can block it.
  */
-const AXE_SOURCE = readFileSync(path.resolve("node_modules/axe-core/axe.min.js"), "utf8");
+const AXE_SOURCE = readFileSync(createRequire(__filename).resolve("axe-core/axe.min.js"), "utf8");
 const RULES = ["landmark-one-main", "page-has-heading-one", "landmark-no-duplicate-banner"];
 
 async function axeViolations(page: Page): Promise<string[]> {
@@ -70,6 +71,14 @@ test.describe("vault landmarks", () => {
     await expect(page).toHaveTitle(`${otherTitle} · Doqtri`);
     await expect(page.getByRole("heading", { level: 1, name: otherTitle })).toHaveCount(1);
     await expect(page.locator("h1")).toHaveCount(1);
+
+    // Back from another view to the switched-to note: the tab names it, not the first note.
+    await page.getByRole("button", { name: "Graph view" }).click();
+    await expect(page).toHaveTitle("Graph · Doqtri");
+    await page.goBack();
+    await expect(page).toHaveURL((url) => url.pathname === `/vault/${otherId}`);
+    await expect(page.getByRole("heading", { level: 1, name: otherTitle })).toHaveCount(1);
+    await expect(page).toHaveTitle(`${otherTitle} · Doqtri`);
   });
 
   test("the skip link comes first and lands in the editor", async ({ page }) => {
@@ -80,6 +89,7 @@ test.describe("vault landmarks", () => {
     const skip = page.getByRole("link", { name: "Skip to content" });
     await skip.focus();
     await expect(skip).toBeInViewport();
+    await expect(skip).toHaveCSS("padding-left", "12px");
     await page.keyboard.press("Enter");
     await expect(editor).toBeFocused();
     await expect.poll(() => editorHasFocus(page)).toBe(true);

@@ -512,7 +512,7 @@ function VaultShellInner({
         <a
           href="#main"
           onClick={skipToContent}
-          className="bg-popover text-popover-foreground focus-visible:ring-ring sr-only z-50 rounded-lg px-3 py-2 text-[13px] font-medium shadow-lg focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus-visible:ring-1 focus-visible:outline-hidden"
+          className="bg-popover text-popover-foreground focus-visible:ring-ring sr-only z-50 rounded-lg text-[13px] font-medium shadow-lg focus:not-sr-only focus:fixed focus:px-3 focus:py-2 focus:top-2 focus:left-2 focus-visible:ring-1 focus-visible:outline-hidden"
         >
           Skip to content
         </a>

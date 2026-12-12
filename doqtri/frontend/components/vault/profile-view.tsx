@@ -42,6 +42,7 @@ import { MAX_USER_FEE_STROOPS, NETWORK, USER_PAYS_FEES } from "@/lib/stellar/sma
 import { formatXlm } from "@/lib/stellar/wallet-balance";
 import { shortenAddress } from "@/lib/wallet";
 import { cn } from "@/lib/utils";
+import { useSystemReducedMotion } from "@/hooks/use-reduced-motion";
 
 function formatLumens(value: number): string {
   return value.toLocaleString(undefined, { maximumFractionDigits: 2, minimumFractionDigits: 2 });
@@ -174,6 +175,7 @@ export function ProfileView({
   const [passkeysOpen, setPasskeysOpen] = useState(false);
   const [onChainSince, setOnChainSince] = useState<{ hash: string; at: string } | null | undefined>(undefined);
   const [prefs, setPreference] = usePreferences();
+  const systemReducedMotion = useSystemReducedMotion();
   const qrDataUrl = referral ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(referral.qrSvg)}` : "";
   const [savedAt, setSavedAt] = useState(0);
 
@@ -724,6 +726,11 @@ export function ProfileView({
                 testId="pref-reduce-motion"
                 onChange={(reduceMotion) => savePreference({ reduceMotion })}
               />
+              {systemReducedMotion ? (
+                <span className="text-muted-foreground mt-1 block text-[12px]">
+                  On while your device asks for reduced motion.
+                </span>
+              ) : null}
             </Row>
             <p className="text-muted-foreground text-[12px]">
               Changes apply right away. They&apos;re saved in this browser and to your account, so a new browser
