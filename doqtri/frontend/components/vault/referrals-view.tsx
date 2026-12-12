@@ -105,7 +105,7 @@ export function ReferralsView({ inviteUrl }: { inviteUrl: string | null }) {
             <GiftIcon className="size-6" strokeWidth={1.5} />
             Referrals
           </h1>
-          <p className="text-muted-foreground mt-2 text-[14px]">
+          <p className="text-muted-foreground mt-2 text-md">
             Who signed up with your link, and which of them earn you a reward.
           </p>
         </header>
@@ -122,12 +122,12 @@ export function ReferralsView({ inviteUrl }: { inviteUrl: string | null }) {
         ) : error ? (
           <ReferralsError message={error} busy={busy} onRetry={() => void pager.retry()} />
         ) : (
-          <p className="text-muted-foreground mt-2 flex items-center gap-2 text-[13px]" data-testid="referrals-loading">
+          <p className="text-muted-foreground mt-2 flex items-center gap-2 text-base" data-testid="referrals-loading">
             <Loader2Icon className="size-4 animate-spin" /> Loading your referrals…
           </p>
         )}
 
-        <footer className="text-muted-foreground mt-10 text-[12px]" data-testid="referrals-legal-links">
+        <footer className="text-muted-foreground mt-10 text-sm" data-testid="referrals-legal-links">
           <LegalLinks />
         </footer>
       </main>
@@ -146,7 +146,7 @@ export function ReferralsError({
 }) {
   return (
     <div className="mt-2 grid justify-items-start gap-3" data-testid="referrals-error">
-      <p role="alert" className="text-destructive text-[14px]">
+      <p role="alert" className="text-destructive text-md">
         {message}
       </p>
       <RetryButton size="sm" busy={busy} onRetry={onRetry} />
@@ -225,7 +225,7 @@ function LimitNotice({ limit }: { limit: ReferralLimit }) {
     <p
       role="status"
       data-testid="referrals-limit-notice"
-      className="border-warning/40 bg-warning/10 flex items-start gap-3 rounded-xl border px-4 py-3 text-[13px]"
+      className="border-warning/40 bg-warning/10 flex items-start gap-3 rounded-xl border px-4 py-3 text-base"
     >
       <TriangleAlertIcon className="text-warning mt-0.5 size-4 shrink-0" />
       <span className="min-w-0">
@@ -272,7 +272,7 @@ function PayoutPrompt({
       <div
         role="status"
         data-testid={`referrals-payout-${card.kind === "needed" ? "prompt" : card.kind}`}
-        className="flex flex-wrap items-start gap-3 rounded-xl border border-[var(--glass-lo)] bg-[var(--glass)] px-4 py-3 text-[13px]"
+        className="flex flex-wrap items-start gap-3 rounded-xl border border-glass-lo bg-glass px-4 py-3 text-base"
       >
         <WalletIcon className="text-muted-foreground mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
         <div className="min-w-0 flex-1 basis-40">
@@ -312,7 +312,7 @@ function PayoutPrompt({
 
 function EmptyState({ inviteUrl }: { inviteUrl: string | null }) {
   return (
-    <div className="glass grid justify-items-start gap-3 rounded-2xl p-6 text-[14px]" data-testid="referrals-empty">
+    <div className="glass grid justify-items-start gap-3 rounded-2xl p-6 text-md" data-testid="referrals-empty">
       <div>
         <p className="text-foreground font-medium">No referrals yet</p>
         <p className="text-muted-foreground mt-2">
@@ -383,12 +383,12 @@ function ReferralList({
 
   return (
     <section ref={section} aria-label="Your referrals" className="mt-2 scroll-mt-4">
-      <h2 ref={heading} tabIndex={-1} className="text-foreground text-[15px] font-semibold outline-none">
+      <h2 ref={heading} tabIndex={-1} className="text-foreground text-lg font-semibold outline-none">
         Your referrals{" "}
-        <span className="text-label ml-1 text-[12px] font-normal tabular-nums">{formatNumber(totals.referred)}</span>
+        <span className="text-label ml-1 text-sm font-normal tabular-nums">{formatNumber(totals.referred)}</span>
       </h2>
       <div className="glass mt-3 overflow-hidden rounded-2xl" aria-busy={busy || undefined}>
-        <div className="text-label hidden grid-cols-[minmax(0,1fr)_7rem_6rem_11rem] gap-x-3 px-4 py-2 text-[12px] font-medium sm:grid">
+        <div className="text-label hidden grid-cols-[minmax(0,1fr)_7rem_6rem_11rem] gap-x-3 px-4 py-2 text-sm font-medium sm:grid">
           <span>Person</span>
           <span>Joined</span>
           <span>Activity</span>
@@ -403,7 +403,7 @@ function ReferralList({
       </div>
       {pageError ? (
         <div className="mt-3 flex flex-wrap items-center justify-end gap-2" data-testid="referrals-page-error">
-          <p role="alert" className="text-destructive text-[12px]">
+          <p role="alert" className="text-destructive text-sm">
             {pageError}
           </p>
           <RetryButton size="xs" busy={busy} onRetry={onRetry} />
@@ -440,7 +440,7 @@ export function PageNav({
   onPage: (page: number) => void;
 }) {
   return (
-    <nav className="text-muted-foreground mt-3 flex items-center justify-end gap-2 text-[12px]" aria-label="Pagination">
+    <nav className="text-muted-foreground mt-3 flex items-center justify-end gap-2 text-sm" aria-label="Pagination">
       <span className="tabular-nums" data-testid="referrals-range" aria-live="polite">
         {formatNumber(start + 1)}–{formatNumber(start + shown)} of {formatNumber(total)}
       </span>
@@ -480,7 +480,7 @@ function Row({ row }: { row: ReferralListRow }) {
   return (
     <li
       data-testid="referrals-row"
-      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-t border-[var(--glass-lo)] px-4 py-3 text-[13px] sm:grid-cols-[minmax(0,1fr)_7rem_6rem_11rem]"
+      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-t border-glass-lo px-4 py-3 text-base sm:grid-cols-[minmax(0,1fr)_7rem_6rem_11rem]"
     >
       <span
         className={cn("col-start-1 row-start-1 truncate", row.former ? "text-muted-foreground" : "text-foreground")}
@@ -490,13 +490,13 @@ function Row({ row }: { row: ReferralListRow }) {
         {row.identity}
       </span>
       <span
-        className="text-muted-foreground col-start-1 row-start-2 text-[12px] sm:col-start-2 sm:row-start-1"
+        className="text-muted-foreground col-start-1 row-start-2 text-sm sm:col-start-2 sm:row-start-1"
         data-testid="referrals-joined"
       >
         {row.joinedOn ? formatDay(row.joinedOn) : <span aria-label="Date not kept">—</span>}
       </span>
       <span
-        className="text-muted-foreground col-start-2 row-start-2 justify-self-end text-[12px] whitespace-nowrap tabular-nums sm:col-start-3 sm:row-start-1 sm:justify-self-start"
+        className="text-muted-foreground col-start-2 row-start-2 justify-self-end text-sm whitespace-nowrap tabular-nums sm:col-start-3 sm:row-start-1 sm:justify-self-start"
         data-testid="referrals-activity"
       >
         {row.activity === null ? (
@@ -510,7 +510,7 @@ function Row({ row }: { row: ReferralListRow }) {
       </span>
       <span className="col-start-2 row-start-1 flex items-center justify-end gap-2 sm:col-start-4">
         {row.amountPhp !== null ? (
-          <span className="text-muted-foreground text-[12px] whitespace-nowrap tabular-nums">
+          <span className="text-muted-foreground text-sm whitespace-nowrap tabular-nums">
             {formatNumber(row.amountPhp)} PHP
           </span>
         ) : null}
@@ -525,11 +525,11 @@ function Row({ row }: { row: ReferralListRow }) {
 function Rules({ limit }: { limit: number }) {
   return (
     <section className="glass mt-2 grid gap-3 rounded-2xl px-4 py-4 sm:px-5" data-testid="referrals-rules">
-      <h2 className="flex items-center gap-2 text-[15px] font-medium">
+      <h2 className="flex items-center gap-2 text-lg font-medium">
         <ScrollTextIcon className="text-muted-foreground size-4" strokeWidth={1.5} />
         How rewards work
       </h2>
-      <ul className="text-muted-foreground grid list-disc gap-1.5 pl-4 text-[13px]">
+      <ul className="text-muted-foreground grid list-disc gap-1.5 pl-4 text-base">
         <li>
           A referral becomes eligible once the person you invited has made {REFERRAL_ACTIVITY_THRESHOLD} or more on-chain
           activities, counted from when they signed up with your link.
@@ -563,13 +563,13 @@ function Figure({
 }) {
   return (
     <div className={cn("glass min-w-0 rounded-2xl px-4 py-3", className)}>
-      <dt className="text-label flex items-center gap-1.5 text-[12px]">
+      <dt className="text-label flex items-center gap-1.5 text-sm">
         <Icon className="size-3.5" strokeWidth={1.5} aria-hidden />
         {label}
       </dt>
       <dd className="text-foreground/90 mt-1 flex flex-wrap items-baseline gap-x-1 tabular-nums" data-testid={testId}>
-        <span className="text-xl font-medium tracking-tight [overflow-wrap:anywhere] sm:text-2xl lg:text-xl xl:text-2xl">{formatNumber(value)}</span>
-        {unit ? <span className="text-label text-[12px]">{unit}</span> : null}
+        <span className="text-[20px]/[calc(28/20)] font-medium tracking-tight [overflow-wrap:anywhere] sm:text-2xl lg:text-[20px]/[calc(28/20)] xl:text-2xl">{formatNumber(value)}</span>
+        {unit ? <span className="text-label text-sm">{unit}</span> : null}
       </dd>
     </div>
   );

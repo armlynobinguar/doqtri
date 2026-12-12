@@ -124,7 +124,7 @@ describe("the fields", () => {
   it("keeps the inputs at 16px on a phone, so iOS doesn't zoom, as the app's Input does", () => {
     const { html } = render({ method: "ewallet" });
     for (const id of ["payout-name", "payout-accountName", "payout-accountNumber", "payout-details"]) {
-      expect(attr(tag(html, id), "class")).toMatch(/(^|\s)text-base(\s|$)/);
+      expect(attr(tag(html, id), "class")).toMatch(/(^|\s)text-\[16px\]\/\S+(\s|$)/);
     }
   });
 

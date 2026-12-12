@@ -85,9 +85,9 @@ export function ReferralReport({
           <p className="display text-4xl" data-testid="referral-total">
             {total}
           </p>
-          <p className="text-muted-foreground mt-1 text-[13px]">referred sign-ups</p>
+          <p className="text-muted-foreground mt-1 text-base">referred sign-ups</p>
         </div>
-        <dl className="grid content-center gap-x-8 gap-y-2 text-[13px] sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-3">
+        <dl className="grid content-center gap-x-8 gap-y-2 text-base sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-3">
           <div className="flex justify-between gap-4">
             <dt className="text-muted-foreground">Last 7 days</dt>
             <dd>{last7Days}</dd>
@@ -99,7 +99,7 @@ export function ReferralReport({
           <div className="flex justify-between gap-4">
             <dt className="text-muted-foreground">Referrers</dt>
             <dd>
-              {referrerCount} <span className="text-label text-[11px]">of {codes} with a code</span>
+              {referrerCount} <span className="text-label text-xs">of {codes} with a code</span>
             </dd>
           </div>
           {SOURCES.map(({ source: s, label, Icon }) => (
@@ -110,7 +110,7 @@ export function ReferralReport({
               </dt>
               <dd>
                 {via[s]}
-                <span className="text-label text-[11px]">{share(via[s], total)}</span>
+                <span className="text-label text-xs">{share(via[s], total)}</span>
               </dd>
             </div>
           ))}
@@ -133,10 +133,10 @@ export function ReferralReport({
               onClick={() => setView(id)}
               data-testid={`referral-view-${id}`}
               className={cn(
-                "flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] transition-colors",
+                "flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors",
                 view === id
-                  ? "text-foreground border-[var(--glass-hi)] bg-[var(--glass-strong)] shadow-[inset_0_1px_0_0_var(--glass-hi)]"
-                  : "text-muted-foreground hover:text-foreground border-[var(--glass-lo)]",
+                  ? "text-foreground border-glass-hi bg-glass-strong shadow-[inset_0_1px_0_0_var(--glass-hi)]"
+                  : "text-muted-foreground hover:text-foreground border-glass-lo",
               )}
             >
               <Icon className="size-3.5" strokeWidth={1.5} />
@@ -170,7 +170,7 @@ export function ReferralReport({
               type="search"
               placeholder="Email, wallet or code"
               aria-label="Search referrals"
-              className="h-8 pl-8 text-[13px] sm:w-60"
+              className="h-8 pl-8 text-base sm:w-60"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -197,13 +197,13 @@ export function ReferralReport({
 
 function Empty({ none }: { none: boolean }) {
   return (
-    <p className="text-muted-foreground mt-10 text-center text-[14px]">
+    <p className="text-muted-foreground mt-10 text-center text-md">
       {none ? "No referrals yet." : "Nothing matches."}
     </p>
   );
 }
 
-const TH = "text-label px-3 py-2 text-left text-[11px] font-normal tracking-wide uppercase";
+const TH = "text-label px-3 py-2 text-left text-xs font-normal tracking-wide uppercase";
 const TD = "px-3 py-2.5 align-top";
 
 function ReferrerTable({
@@ -218,8 +218,8 @@ function ReferrerTable({
   if (referrers.length === 0) return <Empty none={empty} />;
   return (
     <div className="glass mt-4 overflow-x-auto rounded-2xl">
-      <table className="w-full min-w-[760px] text-[13px]" data-testid="referrer-table">
-        <thead className="border-b border-[var(--glass-lo)]">
+      <table className="w-full min-w-[760px] text-base" data-testid="referrer-table">
+        <thead className="border-b border-glass-lo">
           <tr>
             <th className={TH}>Referrer</th>
             <th className={TH}>Code</th>
@@ -236,11 +236,11 @@ function ReferrerTable({
         </thead>
         <tbody>
           {referrers.map((r) => (
-            <tr key={r.userId} className="border-b border-[var(--glass-lo)] last:border-0">
-              <td className={cn(TD, "max-w-[18rem] truncate font-mono text-[12px]")} title={r.owner}>
+            <tr key={r.userId} className="border-b border-glass-lo last:border-0">
+              <td className={cn(TD, "max-w-[18rem] truncate font-mono text-sm")} title={r.owner}>
                 {r.owner}
               </td>
-              <td className={cn(TD, "font-mono text-[12px]")}>{r.code}</td>
+              <td className={cn(TD, "font-mono text-sm")}>{r.code}</td>
               <td className={cn(TD, "text-right")}>{r.total}</td>
               <td className={cn(TD, "text-right")} data-testid="referrer-eligible">
                 {r.eligible}
@@ -258,7 +258,7 @@ function ReferrerTable({
           ))}
         </tbody>
       </table>
-      {note ? <p className="text-label px-3 py-2 text-[11px]">{note}</p> : null}
+      {note ? <p className="text-label px-3 py-2 text-xs">{note}</p> : null}
     </div>
   );
 }
@@ -267,8 +267,8 @@ function RecentTable({ rows, empty, note }: { rows: RecentReferral[]; empty: boo
   if (rows.length === 0) return <Empty none={empty} />;
   return (
     <div className="glass mt-4 overflow-x-auto rounded-2xl">
-      <table className="w-full min-w-[640px] text-[13px]" data-testid="recent-referral-table">
-        <thead className="border-b border-[var(--glass-lo)]">
+      <table className="w-full min-w-[640px] text-base" data-testid="recent-referral-table">
+        <thead className="border-b border-glass-lo">
           <tr>
             <th className={TH}>Signed up</th>
             <th className={TH}>New account</th>
@@ -278,12 +278,12 @@ function RecentTable({ rows, empty, note }: { rows: RecentReferral[]; empty: boo
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.referredId} className="border-b border-[var(--glass-lo)] last:border-0">
+            <tr key={r.referredId} className="border-b border-glass-lo last:border-0">
               <td className={cn(TD, "text-muted-foreground whitespace-nowrap")}>{formatDate(r.createdAt)}</td>
-              <td className={cn(TD, "max-w-[16rem] truncate font-mono text-[12px]")} title={r.referred}>
+              <td className={cn(TD, "max-w-[16rem] truncate font-mono text-sm")} title={r.referred}>
                 {r.referred}
               </td>
-              <td className={cn(TD, "max-w-[16rem] truncate font-mono text-[12px]")} title={r.referrer}>
+              <td className={cn(TD, "max-w-[16rem] truncate font-mono text-sm")} title={r.referrer}>
                 {r.referrer} <span className="text-label">· {r.code}</span>
               </td>
               <td className={cn(TD, "text-muted-foreground")}>{SOURCE_LABEL[r.source]}</td>
@@ -291,7 +291,7 @@ function RecentTable({ rows, empty, note }: { rows: RecentReferral[]; empty: boo
           ))}
         </tbody>
       </table>
-      {note ? <p className="text-label px-3 py-2 text-[11px]">{note}</p> : null}
+      {note ? <p className="text-label px-3 py-2 text-xs">{note}</p> : null}
     </div>
   );
 }

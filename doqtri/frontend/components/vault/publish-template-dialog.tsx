@@ -229,7 +229,7 @@ export function PublishTemplateDialog({
 
         {!draft ? (
           <form onSubmit={prepare} className="grid gap-3">
-            <label className="text-muted-foreground grid gap-1 text-[12px]">
+            <label className="text-muted-foreground grid gap-1 text-sm">
               Title
               <Input
                 value={title}
@@ -239,7 +239,7 @@ export function PublishTemplateDialog({
                 required
               />
             </label>
-            <label className="text-muted-foreground grid gap-1 text-[12px]">
+            <label className="text-muted-foreground grid gap-1 text-sm">
               Category
               <Select
                 value={category}
@@ -258,7 +258,7 @@ export function PublishTemplateDialog({
                 </SelectContent>
               </Select>
             </label>
-            <label className="text-muted-foreground grid gap-1 text-[12px]">
+            <label className="text-muted-foreground grid gap-1 text-sm">
               <span className="flex justify-between">
                 Description
                 <span className="tabular-nums">
@@ -271,10 +271,10 @@ export function PublishTemplateDialog({
                 onChange={(e) => setDescription(e.target.value)}
                 disabled={busy}
                 placeholder="What is this template for?"
-                className="max-h-40 resize-y text-[13px]"
+                className="max-h-40 resize-y text-base"
               />
             </label>
-            <fieldset className="text-muted-foreground grid gap-1.5 text-[12px]" disabled={busy}>
+            <fieldset className="text-muted-foreground grid gap-1.5 text-sm" disabled={busy}>
               <legend className="mb-1">Price</legend>
               <PriceChoice paid={paid} onChange={setPaid} disabled={busy} />
               {paid ? (
@@ -292,24 +292,24 @@ export function PublishTemplateDialog({
                     />
                     <TokenSelect value={tokenCode} onChange={setTokenCode} disabled={busy} data-testid="publish-token" />
                   </div>
-                  {amount !== "" && priceError ? <span className="text-destructive text-[11px]">{priceError}</span> : null}
+                  {amount !== "" && priceError ? <span className="text-destructive text-xs">{priceError}</span> : null}
                   <ReceiveEstimate
                     price={units !== null && units > BigInt(0) ? units : null}
                     code={token.code}
                     fees={fees}
                     derived={derived}
                   />
-                  <span className="text-label text-[11px]">
+                  <span className="text-label text-xs">
                     Buyers pay you directly, wallet to wallet
                     {token.asset ? `; your wallet needs a ${token.code} trustline` : ""}.
                   </span>
                 </>
               ) : (
-                <span className="text-label text-[11px]">Anyone can use it for free and tip you in XLM.</span>
+                <span className="text-label text-xs">Anyone can use it for free and tip you in XLM.</span>
               )}
             </fieldset>
             {error ? (
-              <p role="alert" className="text-destructive text-[12px]">
+              <p role="alert" className="text-destructive text-sm">
                 {error}
               </p>
             ) : null}
@@ -325,7 +325,7 @@ export function PublishTemplateDialog({
             </DialogFooter>
           </form>
         ) : (
-          <div className="grid gap-3 text-[12px]">
+          <div className="grid gap-3 text-sm">
             <dl className="glass grid gap-1.5 rounded-xl px-3 py-2.5">
               <div className="flex justify-between gap-3">
                 <dt className="text-muted-foreground">Template</dt>
@@ -351,14 +351,14 @@ export function PublishTemplateDialog({
                 Derived from “{draft.parent.title}”. Its creator earns 5% of each sale of this template.
               </p>
             ) : null}
-            <p className="text-muted-foreground text-[11px]">
+            <p className="text-muted-foreground text-xs">
               {IS_MAINNET
                 ? "Listing pays a one-time network fee from your wallet."
                 : "Listing costs about 0.5 XLM in network fees on testnet, paid from your wallet."}{" "}
               The snapshot is frozen: later edits to the note don&apos;t change the template.
             </p>
             {error ? (
-              <p role="alert" className="text-destructive text-[12px]">
+              <p role="alert" className="text-destructive text-sm">
                 {error}
               </p>
             ) : null}
@@ -395,15 +395,15 @@ function ReceiveEstimate({ price, code, fees, derived }: { price: bigint | null;
   const share = derived ? fees.creatorBps : fees.creatorBps + fees.parentBps;
   return (
     <div className="glass grid gap-1 rounded-xl px-3.5 py-3" aria-live="polite" data-testid="publish-receive">
-      <span className="eyebrow text-label text-[10px]">You will receive</span>
+      <span className="eyebrow text-label text-2xs">You will receive</span>
       <span className="flex items-baseline gap-2">
         <span className="text-foreground text-3xl font-semibold tabular-nums" data-testid="publish-receive-amount">
           {split ? formatAmount(split.creatorCut) : "—"}
         </span>
-        <span className="text-foreground text-[15px] font-medium">{code}</span>
-        <span className="text-muted-foreground text-[12px]">per sale · {pct(share)}</span>
+        <span className="text-foreground text-lg font-medium">{code}</span>
+        <span className="text-muted-foreground text-sm">per sale · {pct(share)}</span>
       </span>
-      <span className="text-muted-foreground text-[11px] tabular-nums">
+      <span className="text-muted-foreground text-xs tabular-nums">
         {split
           ? `Doqtri fee ${formatAmount(split.treasuryCut)} ${code}` +
             (derived ? ` · original template's creator ${formatAmount(split.parentCut)} ${code}` : "")
@@ -445,10 +445,10 @@ function PriceChoice({ paid, onChange, disabled }: { paid: boolean; onChange: (p
             data-testid={testId}
             onClick={() => onChange(value)}
             className={cn(
-              "flex items-center gap-3 rounded-xl border p-3 text-left transition-colors focus-visible:ring-ring focus-visible:ring-1 focus-visible:outline-hidden disabled:opacity-50",
+              "flex items-center gap-3 rounded-xl border p-3 text-left transition-colors focus-visible:focus-ring disabled:opacity-50",
               selected
-                ? "border-[var(--glass-hi)] bg-[var(--glass-strong)] text-foreground"
-                : "text-muted-foreground border-[var(--glass-lo)] bg-[var(--glass)] hover:border-[var(--glass-hi)] hover:text-foreground",
+                ? "border-glass-hi bg-glass-strong text-foreground"
+                : "text-muted-foreground border-glass-lo bg-glass hover:border-glass-hi hover:text-foreground",
             )}
           >
             <MarketNode
@@ -457,8 +457,8 @@ function PriceChoice({ paid, onChange, disabled }: { paid: boolean; onChange: (p
               className={cn("size-11 shrink-0 transition-opacity", !selected && "opacity-60")}
             />
             <span className="grid min-w-0 gap-0.5">
-              <span className="text-[13px] font-semibold">{label}</span>
-              <span className="text-muted-foreground text-[11px] leading-snug">{hint}</span>
+              <span className="text-base font-semibold">{label}</span>
+              <span className="text-muted-foreground text-xs leading-snug">{hint}</span>
             </span>
           </button>
         );

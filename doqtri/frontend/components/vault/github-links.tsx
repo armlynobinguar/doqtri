@@ -308,7 +308,7 @@ export function GitHubLinks({
             type="button"
             size="sm"
             variant="ghost"
-            className="h-6 px-1.5 text-[11px] max-lg:h-9 max-lg:px-2.5"
+            className="h-6 px-1.5 text-xs max-lg:h-9 max-lg:px-2.5"
             disabled={busy != null}
             onClick={() => void check(links)}
           >
@@ -388,7 +388,7 @@ export function GitHubLinks({
         </Button>
       ) : null}
       {canSign && ready.length > 1 ? (
-        <p className="text-muted-foreground text-[11px]">Each node is a separate signature.</p>
+        <p className="text-muted-foreground text-xs">Each node is a separate signature.</p>
       ) : null}
     </LinkSection>
   );
@@ -420,7 +420,7 @@ function LinkItem({
           href={result?.item?.url ?? refUrl(ref)}
           target="_blank"
           rel="noreferrer"
-          className="text-muted-foreground font-mono text-[11px] hover:underline"
+          className="text-muted-foreground font-mono text-xs hover:underline"
         >
           {formatRef(ref)}
         </a>
@@ -438,16 +438,16 @@ function LinkItem({
       </div>
 
       {result?.error ? (
-        <p className="text-destructive text-[11px] leading-snug">{result.error}</p>
+        <p className="text-destructive text-xs leading-snug">{result.error}</p>
       ) : s ? (
-        <p className={s.status != null && s.warning ? "text-warning text-[11px]" : "text-muted-foreground text-[11px]"}>
+        <p className={s.status != null && s.warning ? "text-warning text-xs" : "text-muted-foreground text-xs"}>
           {s.reason}
           {s.status != null && !moving ? " · already up to date" : ""}
         </p>
       ) : null}
 
       {drifted ? (
-        <p className="text-warning text-[11px] leading-snug">
+        <p className="text-warning text-xs leading-snug">
           The heading this was linked to has moved. Unlink and link it again before syncing.
         </p>
       ) : null}

@@ -62,7 +62,7 @@ export default async function PromoPage() {
       <header className="flex items-center justify-between gap-4 px-4 py-4 sm:px-8">
         <Link
           href={user ? "/vault" : "/"}
-          className="flex items-center gap-2 text-[17px] font-extrabold tracking-[-0.04em]"
+          className="flex items-center gap-2 text-xl font-extrabold tracking-[-0.04em]"
           aria-label={user ? "Back to your vault" : "Doqtri home"}
         >
           <DoqtriMark className="h-auto w-6" glow={false} title="" />
@@ -79,14 +79,14 @@ export default async function PromoPage() {
       </header>
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-10 sm:py-14">
-        <p className="eyebrow text-foreground inline-flex rounded-full border border-[var(--glass-hi)] px-4 py-2 text-[10px]">
+        <p className="eyebrow text-foreground inline-flex rounded-full border border-glass-hi px-4 py-2 text-2xs">
           Beta launch
         </p>
         <h1 className="display mt-6 text-4xl text-balance sm:text-5xl">
           Doqtri beta is live
           <span className="text-muted-foreground block">Map it. Win it.</span>
         </h1>
-        <p className="text-muted-foreground mt-4 text-[15px] leading-relaxed">
+        <p className="text-muted-foreground mt-4 text-lg leading-relaxed">
           {`Write your first note on anything Web3, screenshot the mindmap it builds, and submit it here. Attach up to ${MINDMAP_PROMO.maxImages} screenshots: a single note’s map, your global mindmap, or both.`}
         </p>
 
@@ -102,7 +102,7 @@ export default async function PromoPage() {
         </div>
 
         <p className="eyebrow mt-10">How to join</p>
-        <ol className="text-muted-foreground mt-4 grid gap-3 text-[14px] sm:grid-cols-2">
+        <ol className="text-muted-foreground mt-4 grid gap-3 text-md sm:grid-cols-2">
           {[
             <>Sign up on Doqtri</>,
             <>
@@ -121,7 +121,7 @@ export default async function PromoPage() {
             <>Screenshot its mindmap and upload up to {MINDMAP_PROMO.maxImages} images below</>,
           ].map((step, i) => (
             <li key={i} className="flex items-center gap-3.5">
-              <span className="icon-tile size-10 text-[17px] font-bold">{i + 1}</span>
+              <span className="icon-tile size-10 text-xl font-bold">{i + 1}</span>
               <span className="leading-snug">{step}</span>
             </li>
           ))}
@@ -132,13 +132,13 @@ export default async function PromoPage() {
             <PromoSubmissionForm submission={submission} />
           ) : (
             <div className="flex flex-col items-start gap-4">
-              <p className="text-[14px]">Sign in to submit your mindmaps.</p>
+              <p className="text-md">Sign in to submit your mindmaps.</p>
               <OpenVaultLink next={PROMO_PATH} className="rounded-full" />
             </div>
           )}
         </section>
 
-        <p className="text-label mt-6 text-[12px] leading-relaxed">
+        <p className="text-label mt-6 text-sm leading-relaxed">
           One entry per account; submitting again replaces your entry. Screenshots
           are stored privately. {PROMO_AI_DISCLOSURE} Winners are
           contacted through the details you leave, or on X at @{MINDMAP_PROMO.xHandle}.

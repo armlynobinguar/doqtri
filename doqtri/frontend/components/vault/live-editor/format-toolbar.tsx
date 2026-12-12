@@ -259,15 +259,15 @@ const STYLE_LABEL = Object.fromEntries(PARAGRAPH_STYLES.map(({ style, label }) =
 
 /** Each style option previewed in its own look, as in Docs. */
 const STYLE_PREVIEW: Record<ParagraphStyle, string> = {
-  normal: "text-sm",
-  h1: "text-xl font-bold tracking-tight",
-  h2: "text-lg font-semibold tracking-tight",
-  h3: "text-base font-semibold",
-  h4: "text-[15px] font-semibold",
-  h5: "text-sm font-semibold",
-  h6: "text-[13px] font-semibold text-muted-foreground",
-  quote: "border-l-2 border-[var(--label)] pl-2 text-sm text-muted-foreground",
-  codeblock: "rounded bg-[var(--glass-strong)] px-1.5 font-mono text-[12.5px]",
+  normal: "text-md/[calc(20/14)]",
+  h1: "text-[20px]/[calc(28/20)] font-bold tracking-tight",
+  h2: "text-[18px]/[calc(28/18)] font-semibold tracking-tight",
+  h3: "text-[16px]/[calc(24/16)] font-semibold",
+  h4: "text-lg font-semibold",
+  h5: "text-md/[calc(20/14)] font-semibold",
+  h6: "text-base font-semibold text-muted-foreground",
+  quote: "border-l-2 border-[var(--label)] pl-2 text-md/[calc(20/14)] text-muted-foreground",
+  codeblock: "rounded bg-glass-strong px-1.5 font-mono text-base",
 };
 
 const VIEWS: { id: EditorMode; label: string; hint: string; icon: Icon }[] = [
@@ -347,12 +347,12 @@ export function fitTools(
 }
 
 const BUTTON =
-  "text-muted-foreground hover:text-foreground focus-visible:ring-ring flex shrink-0 items-center justify-center rounded-md transition-colors duration-150 motion-reduce:transition-none hover:bg-[var(--glass-strong)] focus-visible:ring-2 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-50 aria-pressed:bg-[var(--glass-strong)] aria-pressed:text-foreground aria-pressed:shadow-[inset_0_1px_0_0_var(--glass-hi)] aria-expanded:bg-[var(--glass-strong)] aria-expanded:text-foreground";
+  "text-muted-foreground hover:text-foreground flex shrink-0 items-center justify-center rounded-md transition-colors duration-150 motion-reduce:transition-none hover:bg-glass-strong focus-visible:focus-ring disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-50 aria-pressed:bg-glass-strong aria-pressed:text-foreground aria-pressed:shadow-[inset_0_1px_0_0_var(--glass-hi)] aria-expanded:bg-glass-strong aria-expanded:text-foreground";
 const TOOL_SIZE = "size-7 pointer-coarse:size-11";
 const VIEW_CLASS = "h-7 gap-0.5 px-1.5 pointer-coarse:h-11 pointer-coarse:px-2.5";
 const STYLE_CLASS: Record<StyleSize, string> = {
-  wide: "h-7 w-[8.5rem] justify-between gap-1 px-2 text-[13px] font-medium pointer-coarse:h-11",
-  mid: "h-7 w-24 justify-between gap-1 px-2 text-[13px] font-medium pointer-coarse:h-11",
+  wide: "h-7 w-[8.5rem] justify-between gap-1 px-2 text-base font-medium pointer-coarse:h-11",
+  mid: "h-7 w-24 justify-between gap-1 px-2 text-base font-medium pointer-coarse:h-11",
   narrow: "h-7 gap-0.5 px-1.5 pointer-coarse:h-11 pointer-coarse:px-2.5",
 };
 const DIVIDER_CLASS = "flex h-4 shrink-0 px-1 before:block before:w-px before:bg-border";
@@ -473,10 +473,10 @@ function TablePicker({ onPick }: { onPick: (columns: number, rows: number) => vo
               onFocus={() => setSize({ columns, rows })}
               onClick={() => onPick(columns, rows)}
               className={cn(
-                "focus-visible:ring-ring size-5 rounded-[4px] border transition-colors duration-150 motion-reduce:transition-none focus-visible:ring-2 focus-visible:outline-hidden pointer-coarse:size-8",
+                " size-5 rounded-[4px] border transition-colors duration-150 motion-reduce:transition-none focus-visible:focus-ring pointer-coarse:size-8",
                 on
-                  ? "border-[var(--glass-hi)] bg-[color-mix(in_oklch,white_22%,transparent)]"
-                  : "border-[var(--glass-lo)] bg-[var(--glass)]",
+                  ? "border-glass-hi bg-[color-mix(in_oklch,white_22%,transparent)]"
+                  : "border-glass-lo bg-glass",
               )}
             />
           );
@@ -508,7 +508,7 @@ function ImagePrompt({ onInsert }: { onInsert: (url: string, alt: string) => voi
     <form noValidate onSubmit={submit} className="flex flex-col gap-3">
       <PopoverTitle>Insert image</PopoverTitle>
       <label className="flex flex-col gap-1.5">
-        <span className="text-label text-xs">Image address</span>
+        <span className="text-label text-sm/[calc(16/12)]">Image address</span>
         <Input
           type="url"
           inputMode="url"
@@ -524,7 +524,7 @@ function ImagePrompt({ onInsert }: { onInsert: (url: string, alt: string) => voi
         />
       </label>
       <label className="flex flex-col gap-1.5">
-        <span className="text-label text-xs">Alt text</span>
+        <span className="text-label text-sm/[calc(16/12)]">Alt text</span>
         <Input
           placeholder="What the image shows"
           autoComplete="off"
@@ -533,7 +533,7 @@ function ImagePrompt({ onInsert }: { onInsert: (url: string, alt: string) => voi
         />
       </label>
       {error ? (
-        <p id="image-url-error" role="alert" className="text-destructive text-xs">
+        <p id="image-url-error" role="alert" className="text-destructive text-sm/[calc(16/12)]">
           {error}
         </p>
       ) : null}
@@ -893,7 +893,7 @@ export function FormatToolbar({
               <ItemIcon className="text-muted-foreground size-4" strokeWidth={1.75} aria-hidden />
               <span className="flex flex-col">
                 <span>{label}</span>
-                <span className="text-muted-foreground text-xs">{hint}</span>
+                <span className="text-muted-foreground text-sm/[calc(16/12)]">{hint}</span>
               </span>
             </DropdownMenuRadioItem>
           ))}

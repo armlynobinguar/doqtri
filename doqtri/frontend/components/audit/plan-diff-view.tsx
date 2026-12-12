@@ -163,7 +163,7 @@ export function PlanDiffView({
   return (
     <div className="grid gap-5">
       <section className="grid gap-2" aria-label="Where this comes from">
-        <ul className="text-muted-foreground grid gap-1.5 text-[13px]" data-testid="diff-provenance">
+        <ul className="text-muted-foreground grid gap-1.5 text-base" data-testid="diff-provenance">
           <li className="flex flex-wrap items-center gap-2">
             <StatusTag tone="onchain">On-chain</StatusTag>
             Versions, their hashes and every node status, read from the ledger.
@@ -202,7 +202,7 @@ export function PlanDiffView({
           )}
         </ul>
         {diff.matchedBy === "ids" ? (
-          <p className="text-muted-foreground text-[12px]" data-testid="diff-by-id">
+          <p className="text-muted-foreground text-sm" data-testid="diff-by-id">
             Compared by node id: added, dropped, renamed and moved headings need both versions&apos; text. An id is a
             position in the plan, so after a heading is inserted above it, the same id can name a different heading.
           </p>
@@ -212,16 +212,16 @@ export function PlanDiffView({
       <PlanDiffList diff={diff} bot={bot} />
 
       {unplaced.length ? (
-        <p className="text-muted-foreground text-[12px]" data-testid="diff-unplaced">
+        <p className="text-muted-foreground text-sm" data-testid="diff-unplaced">
           The ledger also holds statuses for {unplaced.join(", ")}, which no heading of that version sits at: the plan
           changed after they were written.
         </p>
       ) : null}
 
-      <section className="glass grid gap-3 rounded-2xl px-5 py-4 text-[13px]" data-testid="diff-copies">
+      <section className="glass grid gap-3 rounded-2xl px-5 py-4 text-base" data-testid="diff-copies">
         <div>
-          <h2 className="text-[15px] font-extrabold tracking-[-0.02em]">Compare headings from your copies</h2>
-          <p className="text-muted-foreground text-[12px]">
+          <h2 className="text-lg font-extrabold tracking-[-0.02em]">Compare headings from your copies</h2>
+          <p className="text-muted-foreground text-sm">
             Only hashes are on-chain. Doqtri stores each anchored version&apos;s text, but shows it here only as the
             owner published it, and only after checking it against the chain. If you have the .md of a version (the
             owner can download it with &ldquo;Anchored .md&rdquo;), add it: it is hashed in your browser and used only if
@@ -232,12 +232,12 @@ export function PlanDiffView({
           {[from, to].map((side, i) => (
             <label
               key={i}
-              className="hover:border-foreground/40 flex cursor-pointer flex-col gap-1 rounded-xl border border-dashed border-[var(--glass-hi)] bg-[var(--glass)] px-3 py-3"
+              className="hover:border-foreground/40 flex cursor-pointer flex-col gap-1 rounded-xl border border-dashed border-glass-hi bg-glass px-3 py-3"
             >
               <span className="inline-flex items-center gap-1.5 font-semibold">
                 <FileIcon className="size-3.5" /> Copy of v{side.version}
               </span>
-              <span className="text-muted-foreground text-[12px]">
+              <span className="text-muted-foreground text-sm">
                 {copies[side.version]
                   ? `Using ${copies[side.version].name}`
                   : errors[side.version]

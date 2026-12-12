@@ -39,11 +39,11 @@ export default async function ReferralPayoutsAdminPage() {
 
   return (
     <div className="flex min-h-svh flex-col">
-      <header className="flex items-center justify-between gap-4 border-b border-[var(--glass-lo)] px-4 py-4 sm:px-8">
-        <Link href="/vault" className="flex items-center gap-2 text-[17px] font-extrabold tracking-[-0.045em]">
+      <header className="flex items-center justify-between gap-4 border-b border-glass-lo px-4 py-4 sm:px-8">
+        <Link href="/vault" className="flex items-center gap-2 text-xl font-extrabold tracking-[-0.045em]">
           <DoqtriMark className="h-auto w-6" glow={false} title="" />
           Doqtri
-          <span className="eyebrow ml-1 text-[10px]">Admin</span>
+          <span className="eyebrow ml-1 text-2xs">Admin</span>
         </Link>
         <Link href="/admin/referrals" className="eyebrow hover:text-foreground transition-colors">
           Referrals
@@ -52,7 +52,7 @@ export default async function ReferralPayoutsAdminPage() {
 
       <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 py-8 sm:px-8">
         <h1 className="display text-3xl">Referral payouts</h1>
-        <p className="text-muted-foreground mt-3 text-[14px]">
+        <p className="text-muted-foreground mt-3 text-md">
           Referrers with rewards to pay, waiting over their limit, or voided, soonest due first. Expand a referrer to
           review the accounts they referred before paying.
         </p>

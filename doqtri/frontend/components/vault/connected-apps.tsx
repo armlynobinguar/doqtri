@@ -79,7 +79,7 @@ export function ConnectedApps({ data }: { data: ConnectedAppsData }) {
   return (
     <section className="glass grid gap-3 rounded-2xl px-4 py-4 sm:px-5" data-testid="connected-apps">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-[15px] font-medium">
+        <h2 className="flex items-center gap-2 text-lg font-medium">
           <PlugIcon className="text-muted-foreground size-4" strokeWidth={1.5} />
           Connected apps
         </h2>
@@ -90,8 +90,8 @@ export function ConnectedApps({ data }: { data: ConnectedAppsData }) {
           role="status"
           data-testid="qdit-outcome"
           className={cn(
-            "flex items-start gap-2 rounded-xl border px-3 py-2 text-[13px]",
-            notice.tone === "warning" ? "border-warning/40 bg-warning/10" : "border-[var(--glass-lo)] bg-[var(--glass)]",
+            "flex items-start gap-2 rounded-xl border px-3 py-2 text-base",
+            notice.tone === "warning" ? "border-warning/40 bg-warning/10" : "border-glass-lo bg-glass",
           )}
         >
           {notice.tone === "warning" ? (
@@ -105,8 +105,8 @@ export function ConnectedApps({ data }: { data: ConnectedAppsData }) {
 
       <div
         className={cn(
-          "overflow-hidden rounded-xl border border-[var(--glass-lo)] transition-colors",
-          open && "bg-[var(--glass)]",
+          "overflow-hidden rounded-xl border border-glass-lo transition-colors",
+          open && "bg-glass",
         )}
         data-testid="connected-app-qdit"
       >
@@ -124,13 +124,13 @@ export function ConnectedApps({ data }: { data: ConnectedAppsData }) {
           >
             <span
               aria-hidden
-              className="grid size-9 shrink-0 place-items-center rounded-[10px] border border-[var(--glass-lo)] bg-[var(--glass)] shadow-[inset_0_1px_0_0_var(--glass-hi)]"
+              className="grid size-9 shrink-0 place-items-center rounded-[10px] border border-glass-lo bg-glass shadow-[inset_0_1px_0_0_var(--glass-hi)]"
             >
               <QditMark className="size-5" />
             </span>
             <span className="grid min-w-0 flex-1">
               <span className="flex items-center gap-2">
-                <span className="text-[14px] font-medium">qdit</span>
+                <span className="text-md font-medium">qdit</span>
                 <StatusTag
                   tone={status === "connected" ? "verified" : status === "needs_reconnect" ? "warning" : "planned"}
                   data-testid="qdit-status"
@@ -138,7 +138,7 @@ export function ConnectedApps({ data }: { data: ConnectedAppsData }) {
                   {status === "connected" ? "Connected" : status === "needs_reconnect" ? "Reconnect needed" : "Not connected"}
                 </StatusTag>
               </span>
-              <span className="text-muted-foreground truncate text-[12px]">
+              <span className="text-muted-foreground truncate text-sm">
                 {qdit && status !== "revoked" ? (
                   <>
                     <span title={qdit.subject} data-testid="qdit-account">
@@ -170,20 +170,20 @@ export function ConnectedApps({ data }: { data: ConnectedAppsData }) {
         {expandable && open ? (
           <div
             id="connected-app-qdit-details"
-            className="grid gap-2.5 border-t border-[var(--glass-lo)] px-3 py-3"
+            className="grid gap-2.5 border-t border-glass-lo px-3 py-3"
             data-testid="qdit-details"
           >
-            <p className="text-muted-foreground text-[12px]">
+            <p className="text-muted-foreground text-sm">
               Link plans to qdit projects, and create milestones from headings.
             </p>
             {status === "needs_reconnect" ? (
-              <p className="text-[12px]">
+              <p className="text-sm">
                 qdit no longer accepts this connection: it was revoked in qdit, or it expired. Reconnect to keep
                 linking plans.
               </p>
             ) : null}
             {confirming ? (
-              <p className="text-muted-foreground text-[12px]">
+              <p className="text-muted-foreground text-sm">
                 Doqtri stops acting in qdit for you. Projects and milestones in qdit stay as they are. Removing
                 Doqtri&apos;s access in qdit too is best effort: to be sure, revoke it under Authorized apps in qdit.
               </p>
@@ -230,7 +230,7 @@ export function ConnectedApps({ data }: { data: ConnectedAppsData }) {
           </div>
         ) : null}
         {data.unavailable ? (
-          <p className="text-muted-foreground border-t border-[var(--glass-lo)] px-3 py-2 text-[12px]">
+          <p className="text-muted-foreground border-t border-glass-lo px-3 py-2 text-sm">
             The connection status couldn&apos;t be loaded.
           </p>
         ) : null}

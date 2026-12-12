@@ -46,13 +46,13 @@ export function MobileTopBar({
       <NavLink
         href="/"
         aria-label="Doqtri home"
-        className="text-foreground focus-visible:ring-ring flex size-10 shrink-0 items-center justify-center rounded-lg focus-visible:ring-1 focus-visible:outline-hidden"
+        className="text-foreground flex size-10 shrink-0 items-center justify-center rounded-lg focus-visible:focus-ring"
       >
         <DoqtriMark className="size-7" glow={false} title="" />
       </NavLink>
 
       <div className="flex min-w-0 flex-1 items-center gap-2">
-        <h1 className="text-foreground truncate text-[15px] font-semibold tracking-tight">
+        <h1 className="text-foreground truncate text-lg font-semibold tracking-tight">
           {title}
         </h1>
         <SaveIndicator state={saveState} />
@@ -63,7 +63,7 @@ export function MobileTopBar({
         aria-label="New note"
         disabled={creating || !canCreate}
         onClick={onNewNote}
-        className="text-sidebar-foreground hover:text-foreground active:bg-sidebar-accent focus-visible:ring-ring flex size-10 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:ring-1 focus-visible:outline-hidden disabled:opacity-50"
+        className="text-sidebar-foreground hover:text-foreground active:bg-sidebar-accent flex size-10 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:focus-ring disabled:opacity-50"
       >
         {creating ? (
           <Loader2Icon className="size-5 animate-spin" strokeWidth={1.5} />
@@ -86,7 +86,7 @@ function SaveIndicator({ state }: { state: SaveState }) {
     <span
       role="status"
       className={cn(
-        "flex shrink-0 items-center gap-1 text-[12px]",
+        "flex shrink-0 items-center gap-1 text-sm",
         state === "error"
           ? "text-destructive"
           : state === "saved"
@@ -134,7 +134,7 @@ export function MobileTabBar({
             aria-current={isActive ? "page" : undefined}
             onClick={() => onAction(id)}
             className={cn(
-              "focus-visible:ring-ring relative flex h-14 flex-col items-center justify-center gap-1 text-[10.5px] font-medium transition-colors focus-visible:ring-1 focus-visible:outline-hidden focus-visible:ring-inset",
+              " relative flex h-14 flex-col items-center justify-center gap-1 text-xs font-medium transition-colors focus-visible:focus-ring focus-visible:ring-inset",
               isActive
                 ? "text-foreground before:bg-foreground before:absolute before:top-0 before:left-1/2 before:h-0.5 before:w-8 before:-translate-x-1/2 before:rounded-full before:shadow-[0_0_10px_var(--foreground)]"
                 : "text-sidebar-foreground/70 active:text-foreground",

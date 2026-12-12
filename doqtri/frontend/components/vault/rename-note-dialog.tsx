@@ -88,7 +88,7 @@ export function RenameNoteDialog({
             </DialogTitle>
             <DialogDescription className="text-muted-foreground leading-relaxed">
               Other notes that link to{" "}
-              <code className="text-foreground font-mono text-[12px]">
+              <code className="text-foreground font-mono text-sm">
                 [[{title}]]
               </code>{" "}
               keep that link, which becomes unresolved. The note&apos;s text
@@ -110,7 +110,7 @@ export function RenameNoteDialog({
               onFocus={(event) => event.target.select()}
             />
             {error ? (
-              <p role="alert" className="text-destructive text-[12px]">
+              <p role="alert" className="text-destructive text-sm">
                 {error}
               </p>
             ) : null}

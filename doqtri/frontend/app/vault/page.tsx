@@ -8,18 +8,18 @@ export default function VaultIndexPage() {
           <DoqtriMark className="text-foreground/85 w-16" title="" />
         </div>
         <p className="display text-[34px] max-lg:text-[30px]">No note open</p>
-        <p className="text-muted-foreground text-[14px] leading-relaxed lg:hidden">
+        <p className="text-muted-foreground text-md leading-relaxed lg:hidden">
           Open <span className="text-foreground">Notes</span> below to pick one,
           or tap <span className="text-foreground">+</span> to start a new note.
           Headings become the mindmap as you write.
         </p>
-        <p className="text-muted-foreground text-[12.5px] leading-relaxed max-lg:hidden">
+        <p className="text-muted-foreground text-base leading-relaxed max-lg:hidden">
           Create a note with{" "}
-          <kbd className="text-foreground/80 rounded-md border border-[var(--glass-lo)] bg-[var(--glass-strong)] px-1.5 py-0.5 font-mono text-[11px] shadow-[inset_0_1px_0_0_var(--glass-hi)]">
+          <kbd className="text-foreground/80 rounded-md border border-glass-lo bg-glass-strong px-1.5 py-0.5 font-mono text-xs shadow-[inset_0_1px_0_0_var(--glass-hi)]">
             ⌘N
           </kbd>
           , jump with{" "}
-          <kbd className="text-foreground/80 rounded-md border border-[var(--glass-lo)] bg-[var(--glass-strong)] px-1.5 py-0.5 font-mono text-[11px] shadow-[inset_0_1px_0_0_var(--glass-hi)]">
+          <kbd className="text-foreground/80 rounded-md border border-glass-lo bg-glass-strong px-1.5 py-0.5 font-mono text-xs shadow-[inset_0_1px_0_0_var(--glass-hi)]">
             ⌘K
           </kbd>
           , or upload a document. Headings become the mindmap as you write.

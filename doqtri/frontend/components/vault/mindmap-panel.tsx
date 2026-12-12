@@ -45,7 +45,7 @@ export function MindmapPanel({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="border-border/60 flex h-7 shrink-0 items-center justify-between gap-1 border-b px-2 pointer-coarse:h-10">
-        <span className="text-label truncate text-[11px]">
+        <span className="text-label truncate text-xs">
           {derived ? "From headings" : stale ? "Note has changed" : "Concept map"}
         </span>
 
@@ -57,7 +57,7 @@ export function MindmapPanel({
               onClick={rebuild}
               className={
                 // The muted lavender is reserved for AI affordances, and this is one.
-                "text-accent/80 hover:text-accent flex size-6 items-center justify-center rounded-md transition-colors hover:bg-[var(--glass-strong)] pointer-coarse:size-9 disabled:opacity-50 " +
+                "text-accent/80 hover:text-accent flex size-6 items-center justify-center rounded-md transition-colors hover:bg-glass-strong pointer-coarse:size-9 disabled:opacity-50 " +
                 (derived || stale ? "" : "opacity-60")
               }
             >
@@ -78,12 +78,12 @@ export function MindmapPanel({
 
       <ScrollArea className="min-h-0 flex-1">
         <div data-testid="mindmap" className="px-3 py-2">
-          <p className="text-foreground truncate text-[13px] font-medium">
+          <p className="text-foreground truncate text-base font-medium">
             {tree.root.label}
           </p>
 
           {tree.root.children.length === 0 ? (
-            <p className="text-label mt-2 text-[12px] leading-relaxed">
+            <p className="text-label mt-2 text-sm leading-relaxed">
               No mindmap yet. Use{" "}
               <span className="text-accent">rebuild</span> to generate one, or add
               a <code className="font-mono">## Heading</code> to grow the tree.
@@ -122,8 +122,8 @@ function Branch({ nodes, depth }: { nodes: ConceptNode[]; depth: number }) {
             title={node.summary}
             className={
               depth === 0
-                ? "text-muted-foreground text-[12.5px]"
-                : "text-muted-foreground/80 text-[12px]"
+                ? "text-muted-foreground text-base"
+                : "text-muted-foreground/80 text-sm"
             }
           >
             {node.label}

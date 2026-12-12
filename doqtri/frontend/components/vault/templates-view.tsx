@@ -140,7 +140,7 @@ function TemplateMapPreview({ tree }: { tree: MindmapNode }) {
 }
 
 const chip =
-  "rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors focus-visible:ring-ring focus-visible:ring-1 focus-visible:outline-hidden";
+  "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:focus-ring";
 
 /**
  * The template gallery: pick a sample on the left, see its mindmap and
@@ -231,7 +231,7 @@ export function TemplatesView() {
             <LayoutTemplateIcon className="size-6" strokeWidth={1.5} />
             Templates
           </h1>
-          <p className="text-muted-foreground mt-2 text-[14px]">{DESCRIPTIONS[tab]}</p>
+          <p className="text-muted-foreground mt-2 text-md">{DESCRIPTIONS[tab]}</p>
         </header>
 
         {tabs.length > 1 ? (
@@ -242,7 +242,7 @@ export function TemplatesView() {
                   key={id}
                   value={id}
                   data-testid={`templates-tab-${id}`}
-                  className="text-muted-foreground gap-1.5 px-3.5 text-[13px]"
+                  className="text-muted-foreground gap-1.5 px-3.5 text-base"
                 >
                   <Icon className="size-3.5" strokeWidth={1.5} />
                   {label}
@@ -270,8 +270,8 @@ export function TemplatesView() {
                       chip,
                       "inline-flex items-center gap-1.5",
                       category === c
-                        ? "border-[var(--glass-hi)] bg-[var(--glass-strong)] text-foreground"
-                        : "text-muted-foreground border-[var(--glass-lo)] hover:text-foreground",
+                        ? "border-glass-hi bg-glass-strong text-foreground"
+                        : "text-muted-foreground border-glass-lo hover:text-foreground",
                     )}
                   >
                     <Icon className="size-3" strokeWidth={1.75} aria-hidden />
@@ -307,7 +307,7 @@ export function TemplatesView() {
  */
 function ViewerCopyNote({ workspaceName }: { workspaceName: string }) {
   return (
-    <p className="text-muted-foreground text-[12px]" data-testid="template-viewer">
+    <p className="text-muted-foreground text-sm" data-testid="template-viewer">
       You&apos;re a viewer in {workspaceName}, so a copy can&apos;t be added to it. Switch to a workspace you edit
       first.
     </p>
@@ -353,15 +353,15 @@ function StarterGallery({
                 aria-pressed={t.id === selected.id}
                 data-testid={`template-${t.id}`}
                 className={cn(
-                  "h-full w-full rounded-xl border p-3 text-left transition-colors focus-visible:ring-ring focus-visible:ring-1 focus-visible:outline-hidden",
+                  "h-full w-full rounded-xl border p-3 text-left transition-colors focus-visible:focus-ring",
                   t.id === selected.id
-                    ? "border-[var(--glass-hi)] bg-[var(--glass-strong)]"
-                    : "border-[var(--glass-lo)] bg-[var(--glass)] hover:border-[var(--glass-hi)]",
+                    ? "border-glass-hi bg-glass-strong"
+                    : "border-glass-lo bg-glass hover:border-glass-hi",
                 )}
               >
-                <span className="eyebrow text-label block text-[10px]">{t.category}</span>
-                <span className="text-foreground mt-1 block text-[13px] font-semibold">{t.title}</span>
-                <span className="text-muted-foreground mt-1 block text-[12px] leading-snug">{t.description}</span>
+                <span className="eyebrow text-label block text-2xs">{t.category}</span>
+                <span className="text-foreground mt-1 block text-base font-semibold">{t.title}</span>
+                <span className="text-muted-foreground mt-1 block text-sm leading-snug">{t.description}</span>
               </button>
             </li>
           ))}
@@ -370,12 +370,12 @@ function StarterGallery({
 
       <section
         aria-label={`${selected.title} preview`}
-        className="flex min-h-0 flex-col gap-2 rounded-xl border border-[var(--glass-lo)] bg-[var(--glass)] p-3"
+        className="flex min-h-0 flex-col gap-2 rounded-xl border border-glass-lo bg-glass p-3"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-foreground truncate text-[14px] font-semibold">{selected.title}</p>
-            <p className="text-muted-foreground text-[12px]">
+            <p className="text-foreground truncate text-md font-semibold">{selected.title}</p>
+            <p className="text-muted-foreground text-sm">
               {nodeCount} mindmap nodes
               {selected.linkedNotes?.length ? ` · ${selected.linkedNotes.length} linked notes` : ""}
             </p>
@@ -392,11 +392,11 @@ function StarterGallery({
           </Button>
         </div>
         {viewerIn !== null ? <ViewerCopyNote workspaceName={viewerIn} /> : null}
-        <div className="bg-background relative h-56 shrink-0 overflow-hidden rounded-lg border border-[var(--glass-lo)] p-2 md:h-64">
+        <div className="bg-background relative h-56 shrink-0 overflow-hidden rounded-lg border border-glass-lo p-2 md:h-64">
           <TemplateMapPreview tree={tree} />
         </div>
         <ScrollArea className="min-h-0 flex-1">
-          <pre className="text-muted-foreground max-h-60 font-mono text-[11px] leading-relaxed whitespace-pre-wrap md:max-h-none">
+          <pre className="text-muted-foreground max-h-60 font-mono text-xs leading-relaxed whitespace-pre-wrap md:max-h-none">
             {markdown}
           </pre>
         </ScrollArea>
@@ -496,7 +496,7 @@ function CommunityGallery({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2" data-testid="community-gallery">
       <div className="flex items-center justify-between gap-2">
-        <label className="text-muted-foreground flex items-center gap-2 text-[11px]">
+        <label className="text-muted-foreground flex items-center gap-2 text-xs">
           Sort
           <Select value={sort} onValueChange={(next) => next && setSort(next as Sort)} items={SORT_LABELS}>
             <SelectTrigger size="sm" aria-label="Sort" className="w-auto" data-testid="community-sort">
@@ -530,7 +530,7 @@ function CommunityGallery({
             href={expertContractUrl(MARKET_CONTRACT_ID)}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-[11px]"
+            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs"
           >
             On-chain
             <ExternalLinkIcon className="size-3" strokeWidth={1.5} />
@@ -539,19 +539,19 @@ function CommunityGallery({
       </div>
 
       {state.kind === "loading" ? (
-        <p className="text-muted-foreground flex items-center gap-2 py-8 text-[12px]">
+        <p className="text-muted-foreground flex items-center gap-2 py-8 text-sm">
           <Loader2Icon className="size-3.5 animate-spin" /> Loading community templates…
         </p>
       ) : state.kind === "unavailable" ? (
-        <p className="text-muted-foreground py-8 text-[12px]">
+        <p className="text-muted-foreground py-8 text-sm">
           Community templates aren&apos;t available on this network.
         </p>
       ) : state.kind === "error" ? (
-        <p role="alert" className="text-destructive py-8 text-[12px]">
+        <p role="alert" className="text-destructive py-8 text-sm">
           {state.message}
         </p>
       ) : templates.length === 0 ? (
-        <p className="text-muted-foreground py-8 text-[12px]" data-testid="community-empty">
+        <p className="text-muted-foreground py-8 text-sm" data-testid="community-empty">
           No community templates {category === "All" ? "yet" : `in ${category} yet`}. Publish one of your notes from its
           Stellar proof panel.
         </p>
@@ -567,37 +567,37 @@ function CommunityGallery({
                     aria-pressed={t.id === selected?.id}
                     data-testid={`community-template-${t.id}`}
                     className={cn(
-                      "h-full w-full rounded-xl border p-3 text-left transition-colors focus-visible:ring-ring focus-visible:ring-1 focus-visible:outline-hidden",
+                      "h-full w-full rounded-xl border p-3 text-left transition-colors focus-visible:focus-ring",
                       t.id === selected?.id
-                        ? "border-[var(--glass-hi)] bg-[var(--glass-strong)]"
-                        : "border-[var(--glass-lo)] bg-[var(--glass)] hover:border-[var(--glass-hi)]",
+                        ? "border-glass-hi bg-glass-strong"
+                        : "border-glass-lo bg-glass hover:border-glass-hi",
                     )}
                   >
                     <span className="flex items-center justify-between gap-2">
-                      <span className="eyebrow text-label text-[10px]">{t.category}</span>
-                      <span className="text-foreground text-[11px] font-medium">{priceLabel(t)}</span>
+                      <span className="eyebrow text-label text-2xs">{t.category}</span>
+                      <span className="text-foreground text-xs font-medium">{priceLabel(t)}</span>
                     </span>
-                    <span className="text-foreground mt-1 block text-[13px] font-semibold">{t.title}</span>
+                    <span className="text-foreground mt-1 block text-base font-semibold">{t.title}</span>
                     {t.description ? (
-                      <span className="text-muted-foreground mt-1 block text-[12px] leading-snug">{t.description}</span>
+                      <span className="text-muted-foreground mt-1 block text-sm leading-snug">{t.description}</span>
                     ) : null}
-                    <span className="text-label mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
+                    <span className="text-label mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                       <span className="font-mono">{templateAuthor(t)}</span>
                       <span>
                         {t.uses} {t.uses === 1 ? "use" : "uses"}
                       </span>
                       {t.mine ? (
-                        <span className="rounded-full border border-[var(--glass-lo)] px-1.5 py-px text-[10px]">
+                        <span className="rounded-full border border-glass-lo px-1.5 py-px text-2xs">
                           Yours
                         </span>
                       ) : t.owned ? (
-                        <span className="rounded-full border border-[var(--glass-lo)] px-1.5 py-px text-[10px]">
+                        <span className="rounded-full border border-glass-lo px-1.5 py-px text-2xs">
                           Owned
                         </span>
                       ) : null}
                     </span>
                     {t.parent ? (
-                      <span className="text-muted-foreground mt-1 block truncate text-[11px]">
+                      <span className="text-muted-foreground mt-1 block truncate text-xs">
                         Derived from <span className="text-foreground">{t.parent.title}</span>
                       </span>
                     ) : null}
@@ -649,16 +649,16 @@ function CommunityPreview({
   return (
     <section
       aria-label={`${template.title} preview`}
-      className="flex min-h-0 flex-col gap-2 rounded-xl border border-[var(--glass-lo)] bg-[var(--glass)] p-3"
+      className="flex min-h-0 flex-col gap-2 rounded-xl border border-glass-lo bg-glass p-3"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-foreground truncate text-[14px] font-semibold">{template.title}</p>
-          <p className="text-muted-foreground text-[12px]">
+          <p className="text-foreground truncate text-md font-semibold">{template.title}</p>
+          <p className="text-muted-foreground text-sm">
             by <span className="font-mono">{templateAuthor(template)}</span> · {priceLabel(template)}
           </p>
           {template.parent ? (
-            <p className="text-muted-foreground text-[11px]">
+            <p className="text-muted-foreground text-xs">
               Derived from “{template.parent.title}” by{" "}
               <span className="font-mono">{templateAuthor(template.parent)}</span>
             </p>
@@ -688,7 +688,7 @@ function CommunityPreview({
         )}
       </div>
       {viewerIn !== null && !mustBuy ? <ViewerCopyNote workspaceName={viewerIn} /> : null}
-      <div className="bg-background relative h-56 shrink-0 overflow-hidden rounded-lg border border-[var(--glass-lo)] p-2 md:h-64">
+      <div className="bg-background relative h-56 shrink-0 overflow-hidden rounded-lg border border-glass-lo p-2 md:h-64">
         <TemplateMapPreview tree={tree} />
       </div>
       {!template.mine ? (
@@ -702,7 +702,7 @@ function CommunityPreview({
             variant="ghost"
             onClick={() => setReportOpen(true)}
             data-testid="report-template"
-            className="text-muted-foreground h-8 shrink-0 text-[11px]"
+            className="text-muted-foreground h-8 shrink-0 text-xs"
             title="Report this template as a copy of another"
           >
             <FlagIcon />
@@ -711,11 +711,11 @@ function CommunityPreview({
         </div>
       ) : null}
       <ScrollArea className="min-h-0 flex-1">
-        <pre className="text-muted-foreground max-h-60 font-mono text-[11px] leading-relaxed whitespace-pre-wrap md:max-h-none">
+        <pre className="text-muted-foreground max-h-60 font-mono text-xs leading-relaxed whitespace-pre-wrap md:max-h-none">
           {template.preview}
         </pre>
         {paid ? (
-          <p className="text-label mt-2 text-[11px]">Headings only. The full text unlocks after purchase.</p>
+          <p className="text-label mt-2 text-xs">Headings only. The full text unlocks after purchase.</p>
         ) : null}
       </ScrollArea>
       {mustBuy && buyOpen ? (
@@ -778,14 +778,14 @@ function TipCreator({ template }: { template: CommunityTemplate }) {
         value={amount}
         onChange={(e) => setAmount(e.target.value)}
         aria-invalid={amount !== "" && !valid}
-        className="h-8 flex-1 text-[12px]"
+        className="h-8 flex-1 text-sm"
       />
       <Button
         type="submit"
         size="sm"
         variant="outline"
         disabled={!valid || sending}
-        className="h-8 shrink-0 text-[12px]"
+        className="h-8 shrink-0 text-sm"
       >
         {sending ? <Loader2Icon className="animate-spin" /> : <HandCoinsIcon />}
         {sending ? "Sending…" : "Tip creator"}

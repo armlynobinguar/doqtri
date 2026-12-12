@@ -89,7 +89,7 @@ export function NoteTitleBar({
         )}
       />
       {field.error ? (
-        <p id="note-title-error" role="alert" className="text-muted-foreground mt-1 text-[12px]">
+        <p id="note-title-error" role="alert" className="text-muted-foreground mt-1 text-sm">
           {field.error}
         </p>
       ) : null}

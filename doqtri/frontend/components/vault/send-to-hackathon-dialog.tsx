@@ -96,7 +96,7 @@ export function SendToHackathonButton({ setup, noteCount }: { setup: HackathonSe
         type="button"
         size="sm"
         variant="outline"
-        className="h-7 text-[12px] max-lg:h-9"
+        className="h-7 text-sm max-lg:h-9"
         onClick={() => {
           setOpening((n) => n + 1);
           setOpen(true);
@@ -364,16 +364,16 @@ export function SendToHackathonDialog({
             </DialogHeader>
 
             <div className="grid gap-1.5">
-              <span className="text-label text-[12px]">qdit project</span>
+              <span className="text-label text-sm">qdit project</span>
               {choices.length > 0 ? (
                 <HeadingSelect label="qdit project" nodes={choices} value={selected} onChange={setProjectChoice} />
               ) : projectsState === "loading" ? (
-                <p className="text-muted-foreground flex items-center gap-2 text-[12px]">
+                <p className="text-muted-foreground flex items-center gap-2 text-sm">
                   <Loader2Icon className="size-3.5 animate-spin" />
                   Loading your qdit projects…
                 </p>
               ) : (
-                <p className="text-muted-foreground text-[12px]">
+                <p className="text-muted-foreground text-sm">
                   {projectsState === "failed"
                     ? "Your qdit projects couldn't be loaded. Close this and try again."
                     : "You aren't an admin of any qdit project. A project's owner can make you one in qdit."}
@@ -383,7 +383,7 @@ export function SendToHackathonDialog({
 
             {pastingLink ? (
               <div className="grid gap-1.5">
-                <label htmlFor="hackathon-link" className="text-label text-[12px]">
+                <label htmlFor="hackathon-link" className="text-label text-sm">
                   Hackathon link
                 </label>
                 <Input
@@ -401,7 +401,7 @@ export function SendToHackathonDialog({
               </div>
             ) : (
               <div className="grid gap-1.5">
-                <span className="text-label text-[12px]">Hackathon</span>
+                <span className="text-label text-sm">Hackathon</span>
                 {hackathonOptions.length > 0 ? (
                   <>
                     {/* Only upcoming ones: nothing picked, and the trigger says so. */}
@@ -416,22 +416,22 @@ export function SendToHackathonDialog({
                         setCheckUrl(null);
                       }}
                     />
-                    {pickedSlug ? null : <p className="text-muted-foreground text-[12px]">{COPY.noOpenHackathons}</p>}
+                    {pickedSlug ? null : <p className="text-muted-foreground text-sm">{COPY.noOpenHackathons}</p>}
                   </>
                 ) : hackathonsState === "loading" ? (
-                  <p className="text-muted-foreground flex items-center gap-2 text-[12px]">
+                  <p className="text-muted-foreground flex items-center gap-2 text-sm">
                     <Loader2Icon className="size-3.5 animate-spin" />
                     {COPY.hackathonsLoading}
                   </p>
                 ) : (
-                  <p className="text-muted-foreground text-[12px]">
+                  <p className="text-muted-foreground text-sm">
                     {hackathonsState === "failed" ? COPY.hackathonsFailed : COPY.noOpenHackathons}
                   </p>
                 )}
               </div>
             )}
 
-            <p className="text-muted-foreground text-[12px] leading-relaxed">{COPY.visibility}</p>
+            <p className="text-muted-foreground text-sm leading-relaxed">{COPY.visibility}</p>
 
             <MindmapShareWarning />
 
@@ -465,7 +465,7 @@ export function SendToHackathonDialog({
 export function SendResult({ result }: { result: HackathonSendSuccess }) {
   const next = COPY.next[result.submission_state];
   return (
-    <div className="grid gap-3 text-[13px] leading-relaxed">
+    <div className="grid gap-3 text-base leading-relaxed">
       <p className="text-foreground">
         qdit received {result.note_count} {result.note_count === 1 ? "note" : "notes"} and the global mindmap.
       </p>
@@ -487,11 +487,11 @@ export function SendResult({ result }: { result: HackathonSendSuccess }) {
       {result.mindmap_url ? (
         <div className="grid gap-1">
           <ShareLink url={result.mindmap_url} label="Live mindmap link, sent with this snapshot" />
-          <span className="text-muted-foreground text-[11px]">{SHARE_COPY.expiresUnknown}</span>
+          <span className="text-muted-foreground text-xs">{SHARE_COPY.expiresUnknown}</span>
         </div>
       ) : null}
       {result.warnings.length > 0 ? (
-        <ul className="text-muted-foreground grid list-disc gap-1 pl-4 text-[12px]">
+        <ul className="text-muted-foreground grid list-disc gap-1 pl-4 text-sm">
           {result.warnings.map((warning) => (
             <li key={warning}>{warning}</li>
           ))}
@@ -504,7 +504,7 @@ export function SendResult({ result }: { result: HackathonSendSuccess }) {
 /** A refusal, and after no answer from qdit, the link to check the entry there. */
 export function SendError({ message, checkUrl }: { message: string; checkUrl: string | null }) {
   return (
-    <p role="alert" className="text-destructive text-[12px]">
+    <p role="alert" className="text-destructive text-sm">
       {message}
       {checkUrl ? (
         <>
@@ -529,7 +529,7 @@ export function MindmapShareWarning() {
   return (
     <p
       data-testid="mindmap-share-warning"
-      className="border-border bg-[var(--glass)] text-foreground flex gap-2 rounded-lg border px-3 py-2 text-[12px] leading-relaxed"
+      className="border-border bg-glass text-foreground flex gap-2 rounded-lg border px-3 py-2 text-sm leading-relaxed"
     >
       <TriangleAlertIcon className="text-muted-foreground mt-0.5 size-3.5 shrink-0" strokeWidth={1.75} />
       <span>{SHARE_COPY.warning}</span>
@@ -552,9 +552,9 @@ export function ShareLink({ url, label }: { url: string; label: string }) {
   }
   return (
     <div className="grid gap-1.5">
-      <span className="text-label text-[12px]">{label}</span>
+      <span className="text-label text-sm">{label}</span>
       <div className="flex items-center gap-1.5">
-        <Input readOnly value={url} aria-label={label} className="h-8 font-mono text-[11.5px]" onFocus={(e) => e.target.select()} />
+        <Input readOnly value={url} aria-label={label} className="h-8 font-mono text-sm" onFocus={(e) => e.target.select()} />
         <Button type="button" size="sm" variant="outline" className="h-8 shrink-0 max-lg:h-10" onClick={copy}>
           {copied ? <CheckIcon /> : <CopyIcon />}
           Copy
@@ -631,22 +631,22 @@ export function MindmapShareList({ open, reload, exclude }: { open: boolean; rel
   }
 
   const listed = (shares ?? []).filter((share) => exclude === null || share.url !== exclude);
-  if (failed) return <p className="text-muted-foreground text-[12px]">{SHARE_COPY.listFailed}</p>;
+  if (failed) return <p className="text-muted-foreground text-sm">{SHARE_COPY.listFailed}</p>;
   if (listed.length === 0) return null;
 
   return (
     <div className="grid gap-1.5">
-      <span className="text-label text-[12px]">Earlier mindmap links ({listed.length})</span>
+      <span className="text-label text-sm">Earlier mindmap links ({listed.length})</span>
       <ul className="border-border grid max-h-[180px] gap-0 overflow-y-auto rounded-lg border">
         {listed.map((share) => (
           <li
             key={share.id}
-            className="border-border flex items-center gap-2 border-b px-2.5 py-1.5 text-[12px] last:border-b-0"
+            className="border-border flex items-center gap-2 border-b px-2.5 py-1.5 text-sm last:border-b-0"
           >
             <LinkIcon className="text-muted-foreground size-3.5 shrink-0" strokeWidth={1.5} />
             <span className="min-w-0 flex-1">
-              <span className="text-foreground block truncate font-mono text-[11px]">{share.url ?? "No link on this deployment"}</span>
-              <span className="text-label block text-[11px]">
+              <span className="text-foreground block truncate font-mono text-xs">{share.url ?? "No link on this deployment"}</span>
+              <span className="text-label block text-xs">
                 {sharedOn(share.created_at)} · {expiresOn(share.expires_at)}
               </span>
             </span>
@@ -655,7 +655,7 @@ export function MindmapShareList({ open, reload, exclude }: { open: boolean; rel
               type="button"
               size="sm"
               variant="ghost"
-              className="text-destructive hover:text-destructive h-7 shrink-0 text-[12px] max-lg:h-9"
+              className="text-destructive hover:text-destructive h-7 shrink-0 text-sm max-lg:h-9"
               disabled={revoking !== null}
               onClick={() => void revoke(share.id)}
             >

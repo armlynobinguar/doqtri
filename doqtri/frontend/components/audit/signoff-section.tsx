@@ -48,7 +48,7 @@ export function SignoffSection({ docId, version, signoff }: { docId: string; ver
   return (
     <section className="grid gap-3" aria-labelledby="review-signoff" data-testid="review-signoff">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="review-signoff" className="text-xl font-extrabold tracking-[-0.03em]">
+        <h2 id="review-signoff" className="text-[20px]/[calc(28/20)] font-extrabold tracking-[-0.03em]">
           Review sign-off
         </h2>
         {signoff ? (
@@ -62,7 +62,7 @@ export function SignoffSection({ docId, version, signoff }: { docId: string; ver
         ) : null}
       </div>
       {signoff === null ? (
-        <p className="text-muted-foreground text-[14px]">
+        <p className="text-muted-foreground text-md">
           Sign-offs could not be read from the ledger right now. This says nothing about the document; try again in
           a moment.
         </p>
@@ -70,14 +70,14 @@ export function SignoffSection({ docId, version, signoff }: { docId: string; ver
         <>
           <h3 className="eyebrow text-foreground/80">Reviewers</h3>
           {signoff.reviewers.length === 0 ? (
-            <p className="text-muted-foreground text-[14px]">The owner hasn&apos;t named any reviewers.</p>
+            <p className="text-muted-foreground text-md">The owner hasn&apos;t named any reviewers.</p>
           ) : (
-            <ul className="glass divide-y divide-[var(--glass-lo)] rounded-2xl text-[13px]" data-testid="audit-reviewers">
+            <ul className="glass divide-y divide-glass-lo rounded-2xl text-base" data-testid="audit-reviewers">
               {signoff.reviewers.map((r) => (
                 <li key={r.reviewer} className="grid gap-1 px-4 py-2.5 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-4">
                   <span className="grid min-w-0 gap-0.5">
                     <SignerAddress address={r.reviewer} />
-                    <span className="text-muted-foreground flex flex-wrap items-center gap-x-1 text-[12px]">
+                    <span className="text-muted-foreground flex flex-wrap items-center gap-x-1 text-sm">
                       named by <SignerAddress address={r.addedBy} /> on {formatDate(r.addedAt)}
                     </span>
                   </span>
@@ -89,15 +89,15 @@ export function SignoffSection({ docId, version, signoff }: { docId: string; ver
 
           <h3 className="eyebrow text-foreground/80">Attestations</h3>
           {signoff.unreadVersions.length > 0 ? (
-            <p data-testid="signoff-partial" className="text-warning text-[13px]">
+            <p data-testid="signoff-partial" className="text-warning text-base">
               Sign-offs on {signoff.unreadVersions.map((v) => `v${v}`).join(", ")} could not be read from the ledger
               just now, so some may be missing below.
             </p>
           ) : null}
           {signoff.versions.length === 0 ? (
-            <p className="text-muted-foreground text-[14px]">No reviewer has signed off on a version yet.</p>
+            <p className="text-muted-foreground text-md">No reviewer has signed off on a version yet.</p>
           ) : (
-            <ol className="glass divide-y divide-[var(--glass-lo)] rounded-2xl text-[13px]" data-testid="audit-attestations">
+            <ol className="glass divide-y divide-glass-lo rounded-2xl text-base" data-testid="audit-attestations">
               {signoff.versions.flatMap(({ version: v, attestations }) =>
                 attestations.map((a) => (
                   <li
@@ -112,11 +112,11 @@ export function SignoffSection({ docId, version, signoff }: { docId: string; ver
                       <span className="flex flex-wrap items-center gap-x-1">
                         signed off by <SignerAddress address={a.reviewer} />
                       </span>
-                      <span className="text-muted-foreground text-[12px]">
+                      <span className="text-muted-foreground text-sm">
                         {formatDate(a.timestamp)} · ledger {a.ledger.toLocaleString("en-US")}
                       </span>
                       {a.noteHash !== ZERO_HASH ? (
-                        <span className="text-muted-foreground font-mono text-[12px]" title={a.noteHash}>
+                        <span className="text-muted-foreground font-mono text-sm" title={a.noteHash}>
                           note sha256 {short(a.noteHash)}
                         </span>
                       ) : null}
@@ -127,7 +127,7 @@ export function SignoffSection({ docId, version, signoff }: { docId: string; ver
               )}
             </ol>
           )}
-          <p className="text-muted-foreground text-[12px]">
+          <p className="text-muted-foreground text-sm">
             Read from the DoqtriSignoff contract{" "}
             <a
               className="text-primary font-mono underline-offset-2 hover:underline"

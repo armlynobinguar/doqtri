@@ -11,7 +11,7 @@ import { REFERRAL_ACTIVITY_THRESHOLD, REFERRAL_REWARD_PHP } from "@/lib/referral
 export function ReferralInviteIntro({ live }: { live: boolean }) {
   if (!live) {
     return (
-      <p className="text-muted-foreground text-[13px]">
+      <p className="text-muted-foreground text-base">
         Share your link, let someone scan your QR code, or give them your code to enter when they sign up.
         Anyone who then creates an account is counted as your referral.
       </p>
@@ -19,7 +19,7 @@ export function ReferralInviteIntro({ live }: { live: boolean }) {
   }
   return (
     <>
-      <p className="text-muted-foreground text-[13px]" data-testid="referral-invite-rule">
+      <p className="text-muted-foreground text-base" data-testid="referral-invite-rule">
         Share your link, let someone scan your QR code, or give them your code to enter when they sign up.
         Anyone who then creates an account is your referral, and earns you {REFERRAL_REWARD_PHP} PHP once they&apos;ve
         made {REFERRAL_ACTIVITY_THRESHOLD} on-chain activities.

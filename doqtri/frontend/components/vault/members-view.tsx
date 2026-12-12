@@ -489,9 +489,9 @@ export function MembersView({
             <UsersIcon className="size-5" strokeWidth={1.5} />
           </span>
           <div className="min-w-[12rem] flex-1">
-            <p className="text-muted-foreground text-[12px]">Workspace members</p>
-            <h1 className="truncate text-lg font-semibold">{workspace?.name ?? "Workspace"}</h1>
-            <p className="text-muted-foreground text-[12px]">
+            <p className="text-muted-foreground text-sm">Workspace members</p>
+            <h1 className="truncate text-[18px]/[calc(28/18)] font-semibold">{workspace?.name ?? "Workspace"}</h1>
+            <p className="text-muted-foreground text-sm">
               {personal ? "Personal workspace" : "Team workspace"} · you are {myRole ? ROLE_LABELS[myRole].toLowerCase() : "…"} ·{" "}
               {data.roster.length === 1 ? "1 member" : `${data.roster.length} members`}
             </p>
@@ -558,13 +558,13 @@ export function MembersView({
 
         {data.myInvites.length > 0 ? (
           <Section title="Invites for you" icon={MailPlusIcon}>
-            <ul className="divide-border -my-1 divide-y text-[13px]" data-testid="my-invites">
+            <ul className="divide-border -my-1 divide-y text-base" data-testid="my-invites">
               {data.myInvites.map((inv) => (
                 <li key={inv.id} className="flex flex-wrap items-center gap-2 py-2">
                   <span className="min-w-0 flex-1">
                     <span className="font-medium">{inv.workspaceName}</span>
                     <span className="text-muted-foreground"> as {ROLE_LABELS[inv.role].toLowerCase()}</span>
-                    {inv.invitedBy ? <span className="text-muted-foreground block text-[12px]">from {nameOf(inv.invitedBy)}</span> : null}
+                    {inv.invitedBy ? <span className="text-muted-foreground block text-sm">from {nameOf(inv.invitedBy)}</span> : null}
                   </span>
                   <Button type="button" size="sm" disabled={busy !== null} onClick={() => void acceptInvite(inv)}>
                     <CheckIcon />
@@ -597,9 +597,9 @@ export function MembersView({
 
         <Section title="Members" icon={UsersIcon}>
           {!loaded ? (
-            <p className="text-muted-foreground text-[13px]">Loading…</p>
+            <p className="text-muted-foreground text-base">Loading…</p>
           ) : (
-            <ul className="divide-border -my-1 divide-y text-[13px]" data-testid="members-list">
+            <ul className="divide-border -my-1 divide-y text-base" data-testid="members-list">
               {data.roster.map((member) => {
                 const state = memberChainState(member, chain, data.jobs, { editors: REGISTRY_EDITORS, personal });
                 const self = member.userId === userId;
@@ -610,7 +610,7 @@ export function MembersView({
                         {nameOf(member.label, member.address)}
                         {self ? <span className="text-muted-foreground"> (you)</span> : null}
                       </span>
-                      <span className="text-muted-foreground text-[12px]">
+                      <span className="text-muted-foreground text-sm">
                         Joined {new Date(member.joinedAt).toLocaleDateString(undefined, { dateStyle: "medium" })}
                         {member.address ? ` · ${shortenAddress(member.address)}` : ""}
                       </span>
@@ -648,7 +648,7 @@ export function MembersView({
                         </SelectContent>
                       </Select>
                     ) : (
-                      <span className="text-muted-foreground w-28 text-[12px]">{ROLE_LABELS[member.role]}</span>
+                      <span className="text-muted-foreground w-28 text-sm">{ROLE_LABELS[member.role]}</span>
                     )}
                     {canRemove(myRole, member, userId) ? (
                       <Button
@@ -672,9 +672,9 @@ export function MembersView({
           )}
           {removals.length > 0 ? (
             <div className="grid gap-1.5 pt-1" data-testid="pending-removals">
-              <p className="text-muted-foreground text-[12px]">Removed here, still being removed on-chain:</p>
+              <p className="text-muted-foreground text-sm">Removed here, still being removed on-chain:</p>
               {removals.map((job) => (
-                <div key={job.id} className="flex flex-wrap items-center gap-2 text-[12px]">
+                <div key={job.id} className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="font-mono">{job.address ? shortenAddress(job.address) : "—"}</span>
                   <StatusTag tone={job.status === "failed" ? "danger" : "warning"}>
                     {job.status === "failed" ? "Removal failed on-chain" : "Removal pending on-chain"}
@@ -682,14 +682,14 @@ export function MembersView({
                   {job.lastError ? <span className="text-muted-foreground min-w-0 truncate">{job.lastError}</span> : null}
                 </div>
               ))}
-              <p className="text-muted-foreground text-[12px]">They can&apos;t sign anything in this workspace meanwhile: doqtri refuses it.</p>
+              <p className="text-muted-foreground text-sm">They can&apos;t sign anything in this workspace meanwhile: doqtri refuses it.</p>
             </div>
           ) : null}
           {removed.length > 0 ? (
             <div className="grid gap-1.5 pt-1" data-testid="recent-removals">
-              <p className="text-muted-foreground text-[12px]">Removed on-chain in the last day:</p>
+              <p className="text-muted-foreground text-sm">Removed on-chain in the last day:</p>
               {removed.map((job) => (
-                <div key={job.id} className="flex flex-wrap items-center gap-2 text-[12px]">
+                <div key={job.id} className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="font-mono">{job.address ? shortenAddress(job.address) : "—"}</span>
                   <StatusTag tone="verified">Removed on-chain</StatusTag>
                   <a
@@ -745,9 +745,9 @@ export function MembersView({
                 Invite
               </Button>
             </form>
-            {inviteRole !== "viewer" ? <p className="text-muted-foreground text-[12px]">{ROLE_HELP[inviteRole]}.</p> : null}
+            {inviteRole !== "viewer" ? <p className="text-muted-foreground text-sm">{ROLE_HELP[inviteRole]}.</p> : null}
             {data.invites.length > 0 ? (
-              <ul className="divide-border divide-y text-[13px]" data-testid="pending-invites">
+              <ul className="divide-border divide-y text-base" data-testid="pending-invites">
                 {data.invites.map((inv) => (
                   <li key={inv.id} className="flex items-center gap-2 py-2">
                     <span className="min-w-0 flex-1 truncate">{nameOf(inv.label)}</span>
@@ -771,7 +771,7 @@ export function MembersView({
 
         {transfer && (transferToMe || myRole === "owner" || myRole === "admin") ? (
           <Section title="Ownership transfer" icon={ArrowRightLeftIcon}>
-            <p className="text-[13px]" data-testid="transfer-open">
+            <p className="text-base" data-testid="transfer-open">
               {transferToMe
                 ? `${labelOf(transfer.fromUser)} wants to hand this workspace to you. You'd become its owner, and they'd stay as an admin.`
                 : `Waiting for ${labelOf(transfer.toUser)} to accept ownership.`}
@@ -793,7 +793,7 @@ export function MembersView({
           </Section>
         ) : canTransfer(myRole, personal) && candidates.length > 0 ? (
           <Section title="Transfer ownership" icon={ArrowRightLeftIcon}>
-            <p className="text-muted-foreground text-[13px]">
+            <p className="text-muted-foreground text-base">
               Hand this workspace to another member. They become its owner once they accept
               {chainShown ? ", and both your wallets sign the transfer on-chain" : ""}; you stay as an admin.
             </p>
@@ -904,8 +904,8 @@ function Note({
       role="status"
       data-testid={testId}
       className={cn(
-        "flex items-start gap-3 rounded-xl border px-4 py-3 text-[13px]",
-        tone === "warning" ? "border-warning/40 bg-warning/10" : "border-[var(--glass-lo)] bg-[var(--glass)]",
+        "flex items-start gap-3 rounded-xl border px-4 py-3 text-base",
+        tone === "warning" ? "border-warning/40 bg-warning/10" : "border-glass-lo bg-glass",
       )}
     >
       <CircleAlertIcon className={cn("mt-0.5 size-4 shrink-0", tone === "warning" ? "text-warning" : "text-muted-foreground")} strokeWidth={1.5} />
@@ -925,7 +925,7 @@ function Section({
 }) {
   return (
     <section className="glass grid gap-3 rounded-2xl px-4 py-4 sm:px-5">
-      <h2 className="flex items-center gap-2 text-[15px] font-medium">
+      <h2 className="flex items-center gap-2 text-lg font-medium">
         <Icon className="text-muted-foreground size-4" strokeWidth={1.5} />
         {title}
       </h2>

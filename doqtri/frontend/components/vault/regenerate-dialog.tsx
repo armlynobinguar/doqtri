@@ -53,7 +53,7 @@ export function RegenerateDialog({
           </DialogTitle>
           <DialogDescription className="text-muted-foreground leading-relaxed">
             AI will rewrite the heading structure and add{" "}
-            <code className="text-foreground font-mono text-[12px]">
+            <code className="text-foreground font-mono text-sm">
               [[wikilinks]]
             </code>{" "}
             to your other notes.{" "}

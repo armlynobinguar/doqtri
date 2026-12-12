@@ -36,7 +36,7 @@ export function ForgotPasswordForm() {
 
   if (sent) {
     return (
-      <div data-testid="reset-sent" className="flex flex-col gap-2 text-[13px]">
+      <div data-testid="reset-sent" className="flex flex-col gap-2 text-base">
         <p className="flex items-center gap-2 font-medium">
           <MailCheckIcon className="size-4" /> Check your inbox
         </p>
@@ -50,8 +50,8 @@ export function ForgotPasswordForm() {
 
   return (
     <form className="flex flex-col gap-2.5" onSubmit={(e) => void submit(e)}>
-      <label className="flex flex-col gap-2 text-[12px]">
-        <span className="eyebrow text-[10px]">Email</span>
+      <label className="flex flex-col gap-2 text-sm">
+        <span className="eyebrow text-2xs">Email</span>
         <Input
           type="email"
           name="email"
@@ -63,7 +63,7 @@ export function ForgotPasswordForm() {
       </label>
       <Turnstile ref={captcha} onToken={setCaptchaToken} />
       {error ? (
-        <p role="alert" className="text-destructive text-[12px]">
+        <p role="alert" className="text-destructive text-sm">
           {error}
         </p>
       ) : null}
@@ -76,7 +76,7 @@ export function ForgotPasswordForm() {
         {busy ? <Loader2Icon className="animate-spin" /> : null}
         Send reset link
       </Button>
-      <p className="text-muted-foreground text-center text-[12px]">
+      <p className="text-muted-foreground text-center text-sm">
         <Link href="/login" className="text-foreground underline-offset-2 hover:underline">
           Back to sign in
         </Link>
@@ -112,8 +112,8 @@ export function ResetPasswordForm() {
 
   return (
     <form className="flex flex-col gap-2.5" onSubmit={(e) => void submit(e)}>
-      <label className="flex flex-col gap-2 text-[12px]">
-        <span className="eyebrow text-[10px]">New password</span>
+      <label className="flex flex-col gap-2 text-sm">
+        <span className="eyebrow text-2xs">New password</span>
         <Input
           type="password"
           name="password"
@@ -125,7 +125,7 @@ export function ResetPasswordForm() {
         />
       </label>
       {error ? (
-        <p role="alert" className="text-destructive text-[12px]">
+        <p role="alert" className="text-destructive text-sm">
           {error}
         </p>
       ) : null}

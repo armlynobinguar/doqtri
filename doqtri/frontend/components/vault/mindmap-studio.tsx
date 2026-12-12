@@ -27,6 +27,9 @@ import {
 import { toast } from "sonner";
 import {
   MindmapCanvas,
+  themedLook,
+  useMindmapColors,
+  useThemedLook,
   type MindmapCanvasHandle,
   type MindmapCanvasProps,
 } from "@/components/vault/mindmap-canvas";
@@ -68,7 +71,7 @@ import { cn } from "@/lib/utils";
 const MindmapCanvas3D = dynamic(() => import("@/components/vault/mindmap-canvas-3d"), {
   ssr: false,
   loading: () => (
-    <div className="text-label flex flex-1 items-center justify-center gap-2 text-[12px]">
+    <div className="text-label flex flex-1 items-center justify-center gap-2 text-sm">
       <Loader2Icon className="size-3.5 animate-spin" /> Loading 3D…
     </div>
   ),
@@ -152,7 +155,7 @@ export function ReadOnlyMindmapStudio({
 }
 
 function StudioView({
-  style,
+  style: storedStyle,
   setStoredStyle,
   fallback,
   readOnly,
@@ -168,6 +171,8 @@ function StudioView({
   title: string;
   graph: MindmapGraph;
 }) {
+  // What is on screen: the Monochrome preset follows the light/dark theme.
+  const style = useThemedLook(storedStyle);
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("theme");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -322,8 +327,8 @@ function StudioView({
           style={{ backgroundColor: style.palette.background }}
         >
           <DoqtriLoader className="w-20" messages={false} />
-          <p className="text-foreground text-[13px] font-medium">Building mindmap…</p>
-          <p className="text-label text-[11.5px]">
+          <p className="text-foreground text-base font-medium">Building mindmap…</p>
+          <p className="text-label text-sm">
             Laying out {shown.nodes.length.toLocaleString()} nodes
           </p>
         </div>
@@ -354,7 +359,7 @@ function StudioView({
           </div>
           {style.caption.watermark && (
             <span
-              className="flex shrink-0 items-center gap-1.5 text-[11px] font-semibold"
+              className="flex shrink-0 items-center gap-1.5 text-xs font-semibold"
               style={{ color: light ? "rgba(0,0,0,0.45)" : "rgba(255,255,255,0.55)", fontFamily: "ui-sans-serif, system-ui" }}
             >
               {/* The mark reads its ring fill from --mark-fill; match the backdrop. */}
@@ -403,7 +408,7 @@ function StudioView({
             {locked && (
               <ToolButton label={`Unlock the highlight on ${locked.label}`} active onClick={() => setLockedId(null)}>
                 <LockIcon className="text-accent size-3.5" />
-                <span className="max-w-[140px] truncate text-[11px] font-semibold max-sm:max-w-[72px]">{locked.label}</span>
+                <span className="max-w-[140px] truncate text-xs font-semibold max-sm:max-w-[72px]">{locked.label}</span>
                 <XIcon className="size-3 opacity-70" />
               </ToolButton>
             )}
@@ -421,7 +426,7 @@ function StudioView({
                 }}
               >
                 <LayersIcon className="size-3.5" />
-                <span className="text-[11px] font-semibold max-sm:hidden">
+                <span className="text-xs font-semibold max-sm:hidden">
                   {scale === "overview"
                     ? `Overview · ${shown.nodes.length.toLocaleString()} of ${total.toLocaleString()}`
                     : `All ${total.toLocaleString()}`}
@@ -436,7 +441,7 @@ function StudioView({
                 onClick={() => update((s) => ({ ...s, hideOnZoomOut: !s.hideOnZoomOut }))}
               >
                 {style.hideOnZoomOut ? <SquareCheckIcon className="size-3.5" /> : <SquareIcon className="size-3.5" />}
-                <span className="text-[11px] font-semibold max-sm:hidden">Hide on zoom out</span>
+                <span className="text-xs font-semibold max-sm:hidden">Hide on zoom out</span>
               </ToolButton>
             )}
             <ToolButton
@@ -445,7 +450,7 @@ function StudioView({
               onClick={() => update((s) => ({ ...s, view: s.view === "3d" ? "2d" : "3d" }))}
             >
               <BoxIcon className="size-3.5" />
-              <span className="text-[11px] font-semibold">{style.view === "3d" ? "3D" : "2D"}</span>
+              <span className="text-xs font-semibold">{style.view === "3d" ? "3D" : "2D"}</span>
             </ToolButton>
             {!readOnly && (
               <ToolButton
@@ -477,7 +482,7 @@ function StudioView({
                 accent
               >
                 <PaletteIcon className="size-3.5" />
-                <span className="text-[11px] font-semibold max-sm:hidden">Customize</span>
+                <span className="text-xs font-semibold max-sm:hidden">Customize</span>
               </ToolButton>
             )}
           </div>
@@ -554,8 +559,8 @@ function LargeMapGate({
             <LayersIcon className="size-4.5" />
           </span>
           <div className="flex flex-col gap-1.5">
-            <h2 className="text-foreground text-[15px] font-semibold">Large mindmap — render it?</h2>
-            <p className="text-muted-foreground text-[12.5px] leading-relaxed text-balance">
+            <h2 className="text-foreground text-lg font-semibold">Large mindmap — render it?</h2>
+            <p className="text-muted-foreground text-base leading-relaxed text-balance">
               This map has <b className="text-foreground font-semibold">{total.toLocaleString()} nodes</b>. Drawing
               all of them at once can slow the page down on some devices.
             </p>
@@ -580,7 +585,7 @@ function LargeMapGate({
           />
         </div>
 
-        <p className="text-label text-center text-[11px]">You can switch between them any time.</p>
+        <p className="text-label text-center text-xs">You can switch between them any time.</p>
       </div>
     </div>
   );
@@ -614,7 +619,7 @@ function GateChoice({
         "group flex flex-col items-center gap-3 rounded-xl border px-3 pt-4 pb-3.5 text-center transition-colors",
         primary
           ? "border-accent/40 bg-accent/10 hover:bg-accent/15 hover:border-accent/60"
-          : "border-[var(--glass-lo)] bg-[var(--glass)] hover:bg-[var(--glass-strong)] hover:border-[var(--glass-hi)]",
+          : "border-glass-lo bg-glass hover:bg-glass-strong hover:border-glass-hi",
       )}
     >
       <span
@@ -626,9 +631,9 @@ function GateChoice({
         {art}
       </span>
       <span className="flex flex-col gap-0.5">
-        <span className="text-foreground text-[13.5px] leading-tight font-semibold">{title}</span>
-        <span className="text-foreground/80 text-[12px] font-medium tabular-nums">{detail}</span>
-        <span className="text-label mt-0.5 text-[11px] leading-snug">{note}</span>
+        <span className="text-foreground text-md leading-tight font-semibold">{title}</span>
+        <span className="text-foreground/80 text-sm font-medium tabular-nums">{detail}</span>
+        <span className="text-label mt-0.5 text-xs leading-snug">{note}</span>
       </span>
     </button>
   );
@@ -735,7 +740,7 @@ function ToolButton({
       aria-pressed={active}
       className={cn(
         "glass-float flex h-7 items-center gap-1.5 rounded-full px-2.5 backdrop-blur transition-colors pointer-coarse:h-9",
-        active ? "text-foreground bg-[var(--glass-strong)]" : "text-muted-foreground hover:text-foreground",
+        active ? "text-foreground bg-glass-strong" : "text-muted-foreground hover:text-foreground",
         accent && "text-accent hover:text-accent",
       )}
     >
@@ -769,7 +774,7 @@ function NodeSearch({
     return (
       <ToolButton label={`Search ${nodes.length.toLocaleString()} nodes`} onClick={() => setOpen(true)}>
         <SearchIcon className="size-3.5" />
-        <span className="text-[11px] font-semibold max-sm:hidden">Search</span>
+        <span className="text-xs font-semibold max-sm:hidden">Search</span>
       </ToolButton>
     );
   }
@@ -822,7 +827,7 @@ function NodeSearch({
             }
           }}
           // 16px on touch screens, so iOS does not zoom the page into the field.
-          className="placeholder:text-label w-[min(55vw,200px)] bg-transparent text-[12px] outline-none pointer-coarse:text-[16px]"
+          className="placeholder:text-label w-[min(55vw,200px)] bg-transparent text-sm outline-none pointer-coarse:text-[16px]"
         />
         <button
           type="button"
@@ -843,7 +848,7 @@ function NodeSearch({
           className="glass-float absolute top-full right-0 z-30 mt-1 w-[min(80vw,280px)] overflow-hidden rounded-xl py-1 backdrop-blur"
         >
           {results.length === 0 ? (
-            <li className="text-label px-3 py-2 text-[12px]">No node matches</li>
+            <li className="text-label px-3 py-2 text-sm">No node matches</li>
           ) : (
             results.map((node, i) => (
               <li key={node.id} role="option" aria-selected={i === active}>
@@ -852,12 +857,12 @@ function NodeSearch({
                   onMouseEnter={() => setActive(i)}
                   onClick={() => pick(node)}
                   className={cn(
-                    "flex w-full items-center justify-between gap-3 px-3 py-1.5 text-left text-[12px] pointer-coarse:py-2.5",
-                    i === active ? "bg-[var(--glass-strong)] text-foreground" : "text-muted-foreground",
+                    "flex w-full items-center justify-between gap-3 px-3 py-1.5 text-left text-sm pointer-coarse:py-2.5",
+                    i === active ? "bg-glass-strong text-foreground" : "text-muted-foreground",
                   )}
                 >
                   <span className="truncate">{node.label}</span>
-                  <span className="text-label shrink-0 text-[10.5px]">{KIND_LABEL[node.kind]}</span>
+                  <span className="text-label shrink-0 text-xs">{KIND_LABEL[node.kind]}</span>
                 </button>
               </li>
             ))
@@ -885,7 +890,7 @@ function Section({ title, children, aside }: { title: string; children: React.Re
   return (
     <section className="border-border/50 border-b px-3 py-3 last:border-b-0">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h3 className="text-label text-[10.5px] font-semibold tracking-[0.08em] uppercase">{title}</h3>
+        <h3 className="text-label text-xs font-semibold tracking-[0.08em] uppercase">{title}</h3>
         {aside}
       </div>
       <div className="flex flex-col gap-2.5">{children}</div>
@@ -903,7 +908,7 @@ function Segmented<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div className="flex rounded-lg border border-[var(--glass-lo)] bg-black/30 p-0.5">
+    <div className="flex rounded-lg border border-glass-lo bg-well p-0.5">
       {options.map((option) => (
         <button
           key={option.value}
@@ -912,9 +917,9 @@ function Segmented<T extends string>({
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
           className={cn(
-            "flex-1 rounded-md px-1.5 py-1 text-[11px] font-medium transition-colors",
+            "flex-1 rounded-md px-1.5 py-1 text-xs font-medium transition-colors",
             value === option.value
-              ? "text-foreground bg-[var(--glass-hi)]"
+              ? "text-foreground bg-glass-hi"
               : "text-muted-foreground hover:text-foreground",
           )}
         >
@@ -944,9 +949,9 @@ function Range({
 }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="flex items-center justify-between text-[11.5px]">
+      <span className="flex items-center justify-between text-sm">
         <span className="text-muted-foreground">{label}</span>
-        <span className="text-foreground font-mono text-[10.5px] tabular-nums">{format(value)}</span>
+        <span className="text-foreground font-mono text-xs tabular-nums">{format(value)}</span>
       </span>
       <input
         type="range"
@@ -963,7 +968,7 @@ function Range({
 
 function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-2 text-[11.5px]">
+    <label className="flex cursor-pointer items-center justify-between gap-2 text-sm">
       <span className="text-muted-foreground">{label}</span>
       <button
         type="button"
@@ -971,8 +976,8 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={cn(
-          "relative h-[18px] w-8 shrink-0 rounded-full border border-[var(--glass-lo)] transition-colors",
-          checked ? "bg-accent/70" : "bg-black/40",
+          "relative h-[18px] w-8 shrink-0 rounded-full border border-glass-lo transition-colors",
+          checked ? "bg-accent/70" : "bg-well",
         )}
       >
         <span
@@ -988,15 +993,15 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
 
 function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
   return (
-    <label className="flex items-center justify-between gap-2 text-[11.5px]">
+    <label className="flex items-center justify-between gap-2 text-sm">
       <span className="text-muted-foreground truncate">{label}</span>
       <span className="flex items-center gap-1.5">
-        <span className="text-label font-mono text-[10px] uppercase">{value}</span>
+        <span className="text-label font-mono text-2xs uppercase">{value}</span>
         <input
           type="color"
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          className="size-6 cursor-pointer rounded-md border border-[var(--glass-lo)] bg-transparent p-0"
+          className="size-6 cursor-pointer rounded-md border border-glass-lo bg-transparent p-0"
         />
       </span>
     </label>
@@ -1032,10 +1037,10 @@ function Chip({
       onClick={onClick}
       style={style}
       className={cn(
-        "flex min-h-8 flex-col items-center justify-center gap-1 rounded-lg border px-1.5 py-1.5 text-[11px] transition-colors",
+        "flex min-h-8 flex-col items-center justify-center gap-1 rounded-lg border px-1.5 py-1.5 text-xs transition-colors",
         active
-          ? "border-accent/70 text-foreground bg-[var(--glass-strong)]"
-          : "text-muted-foreground hover:text-foreground border-[var(--glass-lo)] hover:bg-[var(--glass)]",
+          ? "border-accent/70 text-foreground bg-glass-strong"
+          : "text-muted-foreground hover:text-foreground border-glass-lo hover:bg-glass",
       )}
     >
       {children}
@@ -1126,11 +1131,14 @@ function StudioPanel({
     update((s) => ({ ...s, three: { ...s.three, [key]: value } }));
   const setCaption = <K extends keyof MindmapStyle["caption"]>(key: K, value: MindmapStyle["caption"][K]) =>
     update((s) => ({ ...s, caption: { ...s.caption, [key]: value } }));
+  // Editing a colour leaves the theme-following preset, so start from the colours on screen.
+  const colors = useMindmapColors();
   const setPalette = (patch: Partial<MindmapStyle["palette"]>) =>
-    update((s) => ({ ...s, preset: "custom", palette: { ...s.palette, ...patch } }));
+    update((s) => ({ ...s, preset: "custom", palette: { ...themedLook(s, colors).palette, ...patch } }));
 
   const setKindAccent = (kind: MapNodeKind, accent: string) =>
-    update((s) => {
+    update((current) => {
+      const s = themedLook(current, colors);
       const ink = isLight(s.palette.background) ? "#111111" : "#ffffff";
       return {
         ...s,
@@ -1205,7 +1213,7 @@ function StudioPanel({
       <header className="flex shrink-0 items-center justify-between gap-2 px-3 pt-2.5 pb-2">
         <div className="flex items-center gap-1.5">
           <PaletteIcon className="text-accent size-3.5" />
-          <h2 className="text-foreground text-[13px] font-semibold">Mindmap studio</h2>
+          <h2 className="text-foreground text-base font-semibold">Mindmap studio</h2>
         </div>
         <div className="flex items-center gap-0.5">
           <IconButton label="Undo (⌘Z)" onClick={undo} disabled={!canUndo}>
@@ -1217,7 +1225,7 @@ function StudioPanel({
         </div>
       </header>
 
-      <nav className="flex shrink-0 gap-0.5 border-b border-[var(--glass-lo)] px-2 pb-1.5">
+      <nav className="flex shrink-0 gap-0.5 border-b border-glass-lo px-2 pb-1.5">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -1225,8 +1233,8 @@ function StudioPanel({
             onClick={() => setTab(t.id)}
             aria-pressed={tab === t.id}
             className={cn(
-              "flex-1 rounded-md px-1 py-1 text-[11.5px] font-medium transition-colors",
-              tab === t.id ? "text-foreground bg-[var(--glass-strong)]" : "text-muted-foreground hover:text-foreground",
+              "flex-1 rounded-md px-1 py-1 text-sm font-medium transition-colors",
+              tab === t.id ? "text-foreground bg-glass-strong" : "text-muted-foreground hover:text-foreground",
             )}
           >
             {t.label}
@@ -1243,7 +1251,7 @@ function StudioPanel({
                 <button
                   type="button"
                   onClick={() => update((s) => randomStyle(s))}
-                  className="text-accent hover:text-foreground flex items-center gap-1 text-[11px] font-semibold transition-colors"
+                  className="text-accent hover:text-foreground flex items-center gap-1 text-xs font-semibold transition-colors"
                 >
                   <DicesIcon className="size-3.5" /> Surprise me
                 </button>
@@ -1301,14 +1309,14 @@ function StudioPanel({
                         branches[index] = event.target.value;
                         setPalette({ branches });
                       }}
-                      className="size-7 cursor-pointer rounded-md border border-[var(--glass-lo)] bg-transparent p-0"
+                      className="size-7 cursor-pointer rounded-md border border-glass-lo bg-transparent p-0"
                     />
                   ))}
                   {style.palette.branches.length < 12 && (
                     <button
                       type="button"
                       onClick={() => setPalette({ branches: [...style.palette.branches, style.palette.branches[0] ?? "#ffffff"] })}
-                      className="text-muted-foreground hover:text-foreground size-7 rounded-md border border-dashed border-[var(--glass-hi)] text-[13px]"
+                      className="text-muted-foreground hover:text-foreground size-7 rounded-md border border-dashed border-glass-hi text-base"
                       title="Add a branch colour"
                     >
                       +
@@ -1318,7 +1326,7 @@ function StudioPanel({
                     <button
                       type="button"
                       onClick={() => setPalette({ branches: style.palette.branches.slice(0, -1) })}
-                      className="text-muted-foreground hover:text-foreground size-7 rounded-md border border-dashed border-[var(--glass-hi)] text-[13px]"
+                      className="text-muted-foreground hover:text-foreground size-7 rounded-md border border-dashed border-glass-hi text-base"
                       title="Remove the last branch colour"
                     >
                       −
@@ -1397,7 +1405,7 @@ function StudioPanel({
               <Range label="Border" value={style.borderWidth} min={0} max={3} step={0.1} onChange={(v) => set("borderWidth", v)} />
             </Section>
             <Section title="One node at a time">
-              <p className="text-muted-foreground text-[11.5px] leading-relaxed">
+              <p className="text-muted-foreground text-sm leading-relaxed">
                 Open the <b className="text-foreground">Node</b> tab, then click any node to give it its own colour, emoji or size.
               </p>
               {hiddenCount > 0 && (
@@ -1423,7 +1431,7 @@ function StudioPanel({
               <Range label="Speed" value={style.link.particleSpeed} min={0.001} max={0.03} step={0.001} onChange={(v) => setLink("particleSpeed", v)} format={(v) => `${Math.round(v * 1000)}`} />
               <Range label="Size" value={style.link.particleSize} min={0.5} max={6} step={0.1} onChange={(v) => setLink("particleSize", v)} />
               {particlesPerLink(style, linkCount) < style.link.particles && (
-                <p className="text-label text-[11px] leading-relaxed">
+                <p className="text-label text-xs leading-relaxed">
                   {particlesPerLink(style, linkCount) === 0
                     ? `Off on this map: ${linkCount.toLocaleString()} links is too many to animate smoothly.`
                     : `Held to ${particlesPerLink(style, linkCount)} per link here, so ${linkCount.toLocaleString()} links stay smooth.`}
@@ -1486,7 +1494,7 @@ function StudioPanel({
             </Section>
             <Section title="Focus">
               <Toggle label="Dim the rest on hover" checked={style.focus} onChange={(v) => set("focus", v)} />
-              <p className="text-label text-[11px] leading-relaxed">
+              <p className="text-label text-xs leading-relaxed">
                 Pointing at a node lights its branch and its path to the centre. On touch screens, press and hold a
                 node; tap empty space to let go.
               </p>
@@ -1510,7 +1518,7 @@ function StudioPanel({
                   maxLength={120}
                   placeholder={title}
                   onChange={(event) => setCaption("text", event.target.value)}
-                  className="text-foreground placeholder:text-label h-8 rounded-lg border border-[var(--glass-lo)] bg-black/30 px-2.5 text-[12px] outline-none focus:border-[var(--glass-hi)]"
+                  className="text-foreground placeholder:text-label h-8 rounded-lg border border-glass-lo bg-well px-2.5 text-sm outline-none focus:border-glass-hi"
                 />
               )}
               <Toggle label="Doqtri watermark" checked={style.caption.watermark} onChange={(v) => setCaption("watermark", v)} />
@@ -1530,12 +1538,12 @@ function StudioPanel({
         )}
       </div>
 
-      <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--glass-lo)] px-3 py-2">
-        <span className="text-label truncate text-[10.5px]">Saved in this browser</span>
+      <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-glass-lo px-3 py-2">
+        <span className="text-label truncate text-xs">Saved in this browser</span>
         <button
           type="button"
           onClick={reset}
-          className="text-muted-foreground hover:text-foreground text-[11px] font-medium transition-colors"
+          className="text-muted-foreground hover:text-foreground text-xs font-medium transition-colors"
         >
           Reset look
         </button>
@@ -1565,7 +1573,7 @@ function HiddenNodes({
       title={`Hidden (${nodes.length})`}
       aside={
         nodes.length > 1 && (
-          <button type="button" onClick={onShowAll} className="text-muted-foreground hover:text-foreground text-[11px]">
+          <button type="button" onClick={onShowAll} className="text-muted-foreground hover:text-foreground text-xs">
             Show all
           </button>
         )
@@ -1575,16 +1583,16 @@ function HiddenNodes({
         {nodes.map((node) => (
           <li
             key={node.id}
-            className="flex items-center justify-between gap-2 rounded-lg border border-[var(--glass-lo)] bg-[var(--glass)] py-1 pr-1 pl-2.5"
+            className="flex items-center justify-between gap-2 rounded-lg border border-glass-lo bg-glass py-1 pr-1 pl-2.5"
           >
-            <span className="text-muted-foreground min-w-0 truncate text-[12px]" title={node.label}>
+            <span className="text-muted-foreground min-w-0 truncate text-sm" title={node.label}>
               {node.label}
             </span>
             <button
               type="button"
               onClick={() => onShow(node.id)}
               aria-label={`Show ${node.label}`}
-              className="text-foreground flex h-6 shrink-0 items-center gap-1 rounded-md px-2 text-[11px] font-medium transition-colors hover:bg-[var(--glass-strong)]"
+              className="text-foreground flex h-6 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors hover:bg-glass-strong"
             >
               <EyeIcon className="size-3" /> Show
             </button>
@@ -1612,8 +1620,8 @@ function NodeEditor({
         <span className="bg-accent/20 text-accent flex size-9 items-center justify-center rounded-full">
           <PaletteIcon className="size-4" />
         </span>
-        <p className="text-foreground text-[12.5px] font-medium">Click any node on the map</p>
-        <p className="text-muted-foreground text-[11.5px] leading-relaxed">
+        <p className="text-foreground text-base font-medium">Click any node on the map</p>
+        <p className="text-muted-foreground text-sm leading-relaxed">
           While this tab is open, clicking a node selects it here instead of opening it.
         </p>
       </div>
@@ -1625,14 +1633,14 @@ function NodeEditor({
 
   return (
     <>
-      <Section title="Selected" aside={<button type="button" onClick={onDone} className="text-muted-foreground hover:text-foreground text-[11px]">Done</button>}>
-        <p className="text-foreground text-[13px] leading-snug font-medium">{node.label}</p>
+      <Section title="Selected" aside={<button type="button" onClick={onDone} className="text-muted-foreground hover:text-foreground text-xs">Done</button>}>
+        <p className="text-foreground text-base leading-snug font-medium">{node.label}</p>
       </Section>
       <Section
         title="Colour"
         aside={
           override.color && (
-            <button type="button" onClick={() => onChange(node.id, { color: undefined })} className="text-muted-foreground hover:text-foreground text-[11px]">
+            <button type="button" onClick={() => onChange(node.id, { color: undefined })} className="text-muted-foreground hover:text-foreground text-xs">
               Clear
             </button>
           )
@@ -1657,7 +1665,7 @@ function NodeEditor({
             value={override.color ?? style.palette.kinds[node.kind].stroke}
             onChange={(event) => onChange(node.id, { color: event.target.value })}
             title="Any colour"
-            className="size-6 cursor-pointer rounded-full border border-[var(--glass-lo)] bg-transparent p-0"
+            className="size-6 cursor-pointer rounded-full border border-glass-lo bg-transparent p-0"
           />
         </div>
       </Section>
@@ -1665,7 +1673,7 @@ function NodeEditor({
         title="Emoji"
         aside={
           override.emoji && (
-            <button type="button" onClick={() => onChange(node.id, { emoji: undefined })} className="text-muted-foreground hover:text-foreground text-[11px]">
+            <button type="button" onClick={() => onChange(node.id, { emoji: undefined })} className="text-muted-foreground hover:text-foreground text-xs">
               Clear
             </button>
           )
@@ -1678,8 +1686,8 @@ function NodeEditor({
               type="button"
               onClick={() => onChange(node.id, { emoji })}
               className={cn(
-                "flex aspect-square items-center justify-center rounded-md text-[15px] transition-colors hover:bg-[var(--glass-strong)]",
-                override.emoji === emoji && "bg-[var(--glass-hi)]",
+                "flex aspect-square items-center justify-center rounded-md text-lg transition-colors hover:bg-glass-strong",
+                override.emoji === emoji && "bg-glass-hi",
               )}
             >
               {emoji}
@@ -1692,7 +1700,7 @@ function NodeEditor({
           maxLength={8}
           placeholder="Or type any emoji"
           onChange={(event) => onChange(node.id, { emoji: event.target.value.trim() || undefined })}
-          className="text-foreground placeholder:text-label h-8 rounded-lg border border-[var(--glass-lo)] bg-black/30 px-2.5 text-[12px] outline-none focus:border-[var(--glass-hi)]"
+          className="text-foreground placeholder:text-label h-8 rounded-lg border border-glass-lo bg-well px-2.5 text-sm outline-none focus:border-glass-hi"
         />
       </Section>
       <Section title="Size">
@@ -1743,7 +1751,7 @@ function IconButton({
       aria-label={label}
       onClick={onClick}
       disabled={disabled}
-      className="text-muted-foreground hover:text-foreground flex size-7 items-center justify-center rounded-md transition-colors hover:bg-[var(--glass-strong)] disabled:opacity-35"
+      className="text-muted-foreground hover:text-foreground flex size-7 items-center justify-center rounded-md transition-colors hover:bg-glass-strong disabled:opacity-35"
     >
       {children}
     </button>
@@ -1757,10 +1765,10 @@ function PanelButton({ onClick, children, primary, disabled }: { onClick: () => 
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-[11.5px] font-medium transition-colors disabled:opacity-50",
+        "flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-medium transition-colors disabled:opacity-50",
         primary
           ? "bg-primary text-primary-foreground hover:bg-[color-mix(in_oklch,var(--primary),white_18%)]"
-          : "text-foreground border border-[var(--glass-lo)] bg-[var(--glass)] hover:bg-[var(--glass-strong)]",
+          : "text-foreground border border-glass-lo bg-glass hover:bg-glass-strong",
       )}
     >
       {children}
@@ -1842,7 +1850,7 @@ function SnapshotPanel({
       style={{ backgroundColor: "color-mix(in oklch, var(--background) 85%, transparent)" }}
     >
       <div className="flex items-center justify-between">
-        <h2 className="text-foreground flex items-center gap-1.5 text-[13px] font-semibold">
+        <h2 className="text-foreground flex items-center gap-1.5 text-base font-semibold">
           <CameraIcon className="size-3.5" /> Snapshot
         </h2>
         <IconButton label="Close" onClick={onClose}>
@@ -1851,7 +1859,7 @@ function SnapshotPanel({
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <span className="text-label text-[10.5px] font-semibold tracking-[0.08em] uppercase">Frame</span>
+        <span className="text-label text-xs font-semibold tracking-[0.08em] uppercase">Frame</span>
         <Segmented value={aspect} onChange={setAspect} options={ASPECTS.map((a) => ({ value: a.id, label: a.label }))} />
         <Segmented
           value={fit ? "fit" : "view"}
@@ -1864,7 +1872,7 @@ function SnapshotPanel({
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <span className="text-label text-[10.5px] font-semibold tracking-[0.08em] uppercase">Resolution</span>
+        <span className="text-label text-xs font-semibold tracking-[0.08em] uppercase">Resolution</span>
         <Segmented
           value={String(longEdge)}
           onChange={(v) => setLongEdge(Number(v))}
@@ -1874,7 +1882,7 @@ function SnapshotPanel({
             { value: "3840", label: "4K" },
           ]}
         />
-        <span className="text-label font-mono text-[10.5px]">
+        <span className="text-label font-mono text-xs">
           {width} × {height}px
         </span>
       </div>

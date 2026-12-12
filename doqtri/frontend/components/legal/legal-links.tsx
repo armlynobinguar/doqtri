@@ -13,7 +13,7 @@ const LINK = "text-foreground underline underline-offset-2";
  */
 export function SignUpNotice({ className }: { className?: string }) {
   return (
-    <p data-testid="sign-up-notice" className={cn("text-muted-foreground text-[11px] leading-relaxed", className)}>
+    <p data-testid="sign-up-notice" className={cn("text-muted-foreground text-xs leading-relaxed", className)}>
       By creating an account you confirm you are {MINIMUM_AGE} or older, agree to the{" "}
       <Link href={TERMS_PATH} className={LINK}>
         Terms of Service

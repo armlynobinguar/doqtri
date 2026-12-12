@@ -112,7 +112,7 @@ export function EmailAuthForm({ mode, next = "/vault" }: { mode: Mode; next?: st
 
   if (sentTo) {
     return (
-      <div data-testid="check-inbox" className="flex flex-col gap-2 text-[13px]">
+      <div data-testid="check-inbox" className="flex flex-col gap-2 text-base">
         <p className="flex items-center gap-2 font-medium">
           <MailCheckIcon className="size-4" /> Check your inbox
         </p>
@@ -135,8 +135,8 @@ export function EmailAuthForm({ mode, next = "/vault" }: { mode: Mode; next?: st
 
   return (
     <form className="flex flex-col gap-2.5" onSubmit={(e) => void submit(e)} noValidate>
-      <label className="flex flex-col gap-2 text-[12px]">
-        <span className="eyebrow text-[10px]">Email</span>
+      <label className="flex flex-col gap-2 text-sm">
+        <span className="eyebrow text-2xs">Email</span>
         <Input
           type="email"
           name="email"
@@ -147,8 +147,8 @@ export function EmailAuthForm({ mode, next = "/vault" }: { mode: Mode; next?: st
           onChange={(e) => setEmail(e.target.value)}
         />
       </label>
-      <label className="flex flex-col gap-2 text-[12px]">
-        <span className="eyebrow flex justify-between text-[10px]">
+      <label className="flex flex-col gap-2 text-sm">
+        <span className="eyebrow flex justify-between text-2xs">
           Password
           {!signUp ? (
             <Link href="/forgot-password" className="hover:text-foreground underline-offset-2 hover:underline">
@@ -168,7 +168,7 @@ export function EmailAuthForm({ mode, next = "/vault" }: { mode: Mode; next?: st
       </label>
 
       {error ? (
-        <p role="alert" className="text-destructive text-[12px]">
+        <p role="alert" className="text-destructive text-sm">
           {error}
         </p>
       ) : null}

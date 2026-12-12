@@ -117,7 +117,7 @@ export function PromoSubmissionForm({ submission }: { submission: PromoSubmissio
     <form onSubmit={submit} className="flex flex-col gap-5">
       {submission && (
         <div className="glass rounded-2xl p-4">
-          <p className="text-foreground flex items-center gap-2 text-[13px] font-medium">
+          <p className="text-foreground flex items-center gap-2 text-base font-medium">
             <CheckCircle2Icon className="text-success size-4" />
             Entry received{" "}
             {new Date(submission.updatedAt).toLocaleDateString(undefined, {
@@ -133,11 +133,11 @@ export function PromoSubmissionForm({ submission }: { submission: PromoSubmissio
                 key={url}
                 src={url}
                 alt="Submitted screenshot"
-                className="aspect-video w-full rounded-lg border border-[var(--glass-lo)] object-cover"
+                className="aspect-video w-full rounded-lg border border-glass-lo object-cover"
               />
             ))}
           </div>
-          <p className="text-muted-foreground mt-3 text-[12px]">
+          <p className="text-muted-foreground mt-3 text-sm">
             Submit again below to replace this entry.
           </p>
         </div>
@@ -162,8 +162,8 @@ export function PromoSubmissionForm({ submission }: { submission: PromoSubmissio
             add(event.dataTransfer.files);
           }}
           className={cn(
-            "mt-3 grid grid-cols-2 gap-2 rounded-2xl border border-dashed border-[var(--glass-hi)] bg-black/20 p-2 sm:grid-cols-4",
-            dragging && "border-foreground/60 bg-[var(--glass-strong)]",
+            "mt-3 grid grid-cols-2 gap-2 rounded-2xl border border-dashed border-glass-hi bg-well/67 p-2 sm:grid-cols-4",
+            dragging && "border-foreground/60 bg-glass-strong",
           )}
         >
           {picked.map((p, i) => (
@@ -173,7 +173,7 @@ export function PromoSubmissionForm({ submission }: { submission: PromoSubmissio
               <img
                 src={p.preview}
                 alt={p.file.name}
-                className="aspect-video w-full rounded-lg border border-[var(--glass-lo)] object-cover"
+                className="aspect-video w-full rounded-lg border border-glass-lo object-cover"
               />
               <button
                 type="button"
@@ -191,14 +191,14 @@ export function PromoSubmissionForm({ submission }: { submission: PromoSubmissio
               type="button"
               onClick={() => inputRef.current?.click()}
               disabled={busy}
-              className="text-muted-foreground hover:text-foreground flex aspect-video flex-col items-center justify-center gap-1 rounded-lg text-[12px] transition-colors hover:bg-[var(--glass-strong)]"
+              className="text-muted-foreground hover:text-foreground flex aspect-video flex-col items-center justify-center gap-1 rounded-lg text-sm transition-colors hover:bg-glass-strong"
             >
               <ImagePlusIcon className="size-5" strokeWidth={1.5} />
               Add screenshot
             </button>
           )}
         </div>
-        <p className="text-label mt-1.5 text-[12px]">
+        <p className="text-label mt-1.5 text-sm">
           PNG, JPEG or WebP, up to {MINDMAP_PROMO.maxImageBytes / 1024 / 1024} MB each.
           Drop files here or paste from the clipboard.
         </p>
@@ -245,7 +245,7 @@ export function PromoSubmissionForm({ submission }: { submission: PromoSubmissio
         />
       </div>
 
-      <p data-testid="promo-ai-disclosure" className="text-label text-[12px] leading-relaxed">
+      <p data-testid="promo-ai-disclosure" className="text-label text-sm leading-relaxed">
         {PROMO_AI_DISCLOSURE}
       </p>
 

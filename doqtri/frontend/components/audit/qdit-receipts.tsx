@@ -220,7 +220,7 @@ function Receipt({
         <span className="min-w-0 truncate">{label ?? <span className="font-mono">{receipt.nodeId}</span>}</span>
         {stateTag(receipt)}
       </span>
-      <span className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]">
+      <span className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
         Doqtri recorded <StatusTag tone="planned">{record.status}</StatusTag>
         {ref ? ` against milestone v${ref.version}` : null}
         {signing ? (
@@ -238,7 +238,7 @@ function Receipt({
           <span>· its transaction was not in the history read just now</span>
         )}
       </span>
-      <span className="text-muted-foreground grid gap-1 text-[12px]">
+      <span className="text-muted-foreground grid gap-1 text-sm">
         <ChainLine receipt={receipt} />
         <SubmissionLine receipt={receipt} />
         <ApprovalLine receipt={receipt} />
@@ -287,26 +287,26 @@ export function QditReceiptsSection({
 }) {
   return (
     <section className="grid gap-3" data-testid="qdit-receipts">
-      <h2 className="text-xl font-extrabold tracking-[-0.03em]">qdit receipts</h2>
-      <p className="text-muted-foreground text-[14px]">
+      <h2 className="text-[20px]/[calc(28/20)] font-extrabold tracking-[-0.03em]">qdit receipts</h2>
+      <p className="text-muted-foreground text-md">
         Headings signed from a qdit milestone, checked against qdit&apos;s milestone_proof contract on Stellar in the
         last 30 seconds. Nothing here is read from qdit itself.
       </p>
       {receipts.historyUnread ? (
-        <p data-testid="receipts-history-unread" className="text-muted-foreground text-[12px]">
+        <p data-testid="receipts-history-unread" className="text-muted-foreground text-sm">
           This note&apos;s history could not be read from Horizon just now, so other headings signed from qdit may not
           be listed here, and signing transactions are not shown. Each record below is read from the contract itself.
         </p>
       ) : null}
       {receipts.receipts.length > 0 ? (
-        <ul className="glass divide-y divide-[var(--glass-lo)] rounded-2xl text-[13px]">
+        <ul className="glass divide-y divide-glass-lo rounded-2xl text-base">
           {receipts.receipts.map((receipt) => (
             <Receipt key={receipt.nodeId} receipt={receipt} label={labels?.get(receipt.nodeId)} chain={chain} />
           ))}
         </ul>
       ) : null}
       {receipts.more > 0 ? (
-        <p data-testid="receipts-more" className="text-muted-foreground text-[12px]">
+        <p data-testid="receipts-more" className="text-muted-foreground text-sm">
           {receipts.more} more {receipts.more === 1 ? "heading was" : "headings were"} signed from qdit and{" "}
           {receipts.more === 1 ? "is" : "are"} not checked here. Each is listed under Build status with its
           artifact_ref, which anyone can check against the contract the same way.

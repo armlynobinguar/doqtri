@@ -29,7 +29,7 @@ export function FocusLockButton({
       style={{ display: "none" }}
       aria-label="Lock highlight"
       title="Lock this highlight"
-      className="in-data-[zen=true]:invisible glass-float text-foreground data-[locked=true]:bg-accent data-[locked=true]:text-background absolute top-0 left-0 z-10 items-center justify-center rounded-full backdrop-blur transition-colors hover:bg-[var(--glass-strong)] size-6 pointer-coarse:size-8"
+      className="in-data-[zen=true]:invisible glass-float text-foreground data-[locked=true]:bg-accent data-[locked=true]:text-background absolute top-0 left-0 z-10 items-center justify-center rounded-full backdrop-blur transition-colors hover:bg-glass-strong size-6 pointer-coarse:size-8"
     >
       <LockIcon className="size-3 pointer-coarse:size-3.5" strokeWidth={2.2} />
     </button>

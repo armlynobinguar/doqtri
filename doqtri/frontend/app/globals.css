@@ -4,6 +4,26 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * The app's type scale, in px. Font size only: line height comes from the
+ * element (leading-*) or its parent, as with the arbitrary sizes it replaced.
+ * Sizes from 2xl up are Tailwind's defaults.
+ */
+@theme {
+  --text-2xs: 10px;
+  --text-xs: 11px;
+  --text-xs--line-height: initial;
+  --text-sm: 12px;
+  --text-sm--line-height: initial;
+  --text-base: 13px;
+  --text-base--line-height: initial;
+  --text-md: 14px;
+  --text-lg: 15px;
+  --text-lg--line-height: initial;
+  --text-xl: 17px;
+  --text-xl--line-height: initial;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -49,6 +69,12 @@
   --color-info: var(--info);
   --color-warning: var(--warning);
   --color-connector: var(--brand-connector);
+  --color-input-border: var(--input-border);
+  --color-well: var(--well);
+  --color-glass: var(--glass);
+  --color-glass-strong: var(--glass-strong);
+  --color-glass-hi: var(--glass-hi);
+  --color-glass-lo: var(--glass-lo);
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -83,7 +109,7 @@
   --brand-connector: #4a4e58;
   --brand-text: #f4f5f7;
   --brand-body: #a4a8b3;
-  --brand-label: #7c808a;
+  --brand-label: #858994;
   --brand-pearl: #dcdcf2; /* the one bright fill: primary pill */
   --brand-purple: #a9a3dc;
   --brand-green: #7cc4a0;
@@ -115,7 +141,9 @@
   --warning: #d9b878;
 
   --label: var(--brand-label); /* section labels */
-  --ghost: var(--brand-connector); /* unresolved-link stroke */
+  --ghost: #5f636c; /* unresolved-link stroke, 3:1 on the page */
+  --input-border: #6a6e78; /* field outlines, 3:1 on glass */
+  --well: color-mix(in oklab, black 30%, transparent); /* inset tracks and fields */
 
   /* Glass: translucent graphite lit from above. */
   --glass: color-mix(in oklch, white 4%, transparent);
@@ -145,6 +173,38 @@
 
   /* The soft top light behind the page. */
   --vignette: color-mix(in oklch, white 5%, transparent);
+
+  /*
+   * Canvas colours (graph, mindmap): lib/theme.ts reads these at draw time.
+   * Plain hex only, since the canvases mix them in JS.
+   */
+  --graph-node: #c9cadf;
+  --graph-active-ring: #f4f5f7;
+  --graph-link: #24272d;
+  --graph-label: #7d828d;
+  --graph-label-active: #f4f5f7;
+  --graph-background: #08090b;
+  --mindmap-background: #08090b;
+  --mindmap-background-alt: #16171c;
+  --mindmap-link: #34373f;
+  --mindmap-root-fill: #24252c;
+  --mindmap-root-stroke: #f4f5f7;
+  --mindmap-root-text: #f4f5f7;
+  --mindmap-theme-fill: #1a1b20;
+  --mindmap-theme-stroke: #8a8d97;
+  --mindmap-theme-text: #dfe1e6;
+  --mindmap-concept-fill: #141519;
+  --mindmap-concept-stroke: #3a3d45;
+  --mindmap-concept-text: #b0b4bd;
+  --mindmap-detail-fill: #0f1013;
+  --mindmap-detail-stroke: #26282e;
+  --mindmap-detail-text: #7d828d;
+  --mindmap-document-fill: #1d1c2a;
+  --mindmap-document-stroke: #a9a3dc;
+  --mindmap-document-text: #e6e4f6;
+  --mindmap-hub-fill: #18172a;
+  --mindmap-hub-stroke: #827cb8;
+  --mindmap-hub-text: #d3d0ee;
 }
 
 /*
@@ -162,10 +222,10 @@ html.light {
   --brand-connector: #a3a8b2;
   --brand-text: #16171a;
   --brand-body: #5f636a;
-  --brand-label: #6b6f76;
+  --brand-label: #62666d;
   --brand-pearl: #16171a;
   --brand-purple: #5b54a6;
-  --brand-green: #1f8a4c;
+  --brand-green: #187040;
   --brand-blue: #3b5f91;
 
   --primary-foreground: #ffffff;
@@ -174,7 +234,10 @@ html.light {
   --destructive: #c23b3b;
   --border: #e2e0da;
   --ring: #3b3e44;
-  --warning: #9a6a12;
+  --warning: #855a0c;
+  --ghost: #82868f;
+  --input-border: #868b95;
+  --well: #eceae4;
 
   --glass: color-mix(in oklch, white 72%, transparent);
   --glass-strong: #ffffff;
@@ -185,6 +248,34 @@ html.light {
 
   --sidebar-primary-foreground: #ffffff;
   --vignette: color-mix(in oklch, white 60%, transparent);
+
+  --graph-node: #4a4d55;
+  --graph-active-ring: #16171a;
+  --graph-link: #d6d4cd;
+  --graph-label: #62666d;
+  --graph-label-active: #16171a;
+  --graph-background: #f3f2ee;
+  --mindmap-background: #f3f2ee;
+  --mindmap-background-alt: #e9e7e1;
+  --mindmap-link: #cfcdc6;
+  --mindmap-root-fill: #ffffff;
+  --mindmap-root-stroke: #16171a;
+  --mindmap-root-text: #16171a;
+  --mindmap-theme-fill: #ffffff;
+  --mindmap-theme-stroke: #6b6f76;
+  --mindmap-theme-text: #26282e;
+  --mindmap-concept-fill: #fbfaf7;
+  --mindmap-concept-stroke: #c4c2bb;
+  --mindmap-concept-text: #4a4e56;
+  --mindmap-detail-fill: #f7f6f2;
+  --mindmap-detail-stroke: #dcdad3;
+  --mindmap-detail-text: #62666d;
+  --mindmap-document-fill: #eeedf7;
+  --mindmap-document-stroke: #5b54a6;
+  --mindmap-document-text: #2e2a5c;
+  --mindmap-hub-fill: #f1f0f8;
+  --mindmap-hub-stroke: #7d77b5;
+  --mindmap-hub-text: #3a3670;
 
   color-scheme: light;
 }
@@ -296,12 +387,17 @@ html[data-reduce-motion] *::after {
 
 /* The wide-tracked uppercase label: "HOW TO JOIN", "PLANNED / SHIPPED". */
 @utility eyebrow {
-  font-size: 11px;
+  font-size: var(--text-xs);
   line-height: 1;
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: var(--label-tracking);
   color: var(--label);
+}
+
+/* The one keyboard focus ring. Add ring-inset where the ring would be clipped. */
+@utility focus-ring {
+  @apply ring-2 ring-ring outline-hidden;
 }
 
 /* A display headline: heavy, tight. Pair with a text-* size. */

@@ -30,11 +30,11 @@ export default async function ReportsAdminPage() {
 
   return (
     <div className="flex min-h-svh flex-col">
-      <header className="flex items-center justify-between gap-4 border-b border-[var(--glass-lo)] px-4 py-4 sm:px-8">
-        <Link href="/vault" className="flex items-center gap-2 text-[17px] font-extrabold tracking-[-0.045em]">
+      <header className="flex items-center justify-between gap-4 border-b border-glass-lo px-4 py-4 sm:px-8">
+        <Link href="/vault" className="flex items-center gap-2 text-xl font-extrabold tracking-[-0.045em]">
           <DoqtriMark className="h-auto w-6" glow={false} title="" />
           Doqtri
-          <span className="eyebrow ml-1 text-[10px]">Admin</span>
+          <span className="eyebrow ml-1 text-2xs">Admin</span>
         </Link>
         <Link href="/admin/promo" className="eyebrow hover:text-foreground transition-colors">
           Promo entries
@@ -43,8 +43,8 @@ export default async function ReportsAdminPage() {
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-8">
         <h1 className="display text-3xl">Template copy reports</h1>
-        <p className="text-muted-foreground mt-3 text-[14px]">
-          Network <code className="font-mono text-[13px]">{NETWORK}</code> · the earlier on-chain listing wins.
+        <p className="text-muted-foreground mt-3 text-md">
+          Network <code className="font-mono text-base">{NETWORK}</code> · the earlier on-chain listing wins.
           Upholding hides the reported template from the gallery; its contract listing stays.
         </p>
         <MarketReportList reports={reports} />

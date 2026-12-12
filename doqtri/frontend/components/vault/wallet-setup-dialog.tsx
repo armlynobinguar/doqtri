@@ -94,7 +94,7 @@ export function WalletSetupDialog() {
           </DialogDescription>
         </DialogHeader>
 
-        <ol className="grid gap-2 text-[13px]" data-testid="wallet-setup-steps">
+        <ol className="grid gap-2 text-base" data-testid="wallet-setup-steps">
           <Step state={walletStep} label="Create your passkey and wallet" detail="One prompt from your browser" />
           {USER_PAYS_FEES && !IS_MAINNET ? (
             <Step
@@ -106,7 +106,7 @@ export function WalletSetupDialog() {
         </ol>
 
         {ready && wallet.identity.kind === "email" && wallet.identity.smartWallet ? (
-          <p className="text-muted-foreground text-[12px]" data-testid="wallet-setup-receipt">
+          <p className="text-muted-foreground text-sm" data-testid="wallet-setup-receipt">
             Your sign-up is recorded on Stellar:{" "}
             <a
               href={expertTxUrl(wallet.identity.smartWallet.createdTx)}
@@ -120,7 +120,7 @@ export function WalletSetupDialog() {
         ) : null}
 
         {!supported ? (
-          <p className="text-warning text-[12px]">
+          <p className="text-warning text-sm">
             This browser can&apos;t create passkeys. Open Doqtri in a recent Chrome, Safari, Edge or Firefox to
             create your wallet. You can still write and save notes here.
           </p>
@@ -169,7 +169,7 @@ function Step({ state, label, detail }: { state: StepState; label: string; detai
       )}
       <span className="grid">
         <span className={cn(state === "todo" && "text-muted-foreground")}>{label}</span>
-        <span className="text-muted-foreground text-[12px]">{detail}</span>
+        <span className="text-muted-foreground text-sm">{detail}</span>
       </span>
     </li>
   );

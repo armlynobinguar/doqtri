@@ -203,7 +203,7 @@ export function ReferralPayouts({ initialRows }: { initialRows: PayoutQueueRow[]
         <Figure label="Waiting for details" value={String(waiting)} testId="payouts-total-waiting" />
       </section>
 
-      <p className="text-muted-foreground mt-4 text-[13px]" data-testid="payouts-manual-note">
+      <p className="text-muted-foreground mt-4 text-base" data-testid="payouts-manual-note">
         Nothing is sent automatically. Start a payout first: it&apos;s held for you for 2 hours and shows the details
         as they are now. Send it yourself, then record it here. For XLM, send the PHP equivalent at that day&apos;s
         rate and paste the transaction hash as the reference. A payout is due 30 days after
@@ -216,10 +216,10 @@ export function ReferralPayouts({ initialRows }: { initialRows: PayoutQueueRow[]
             role={notice.tone === "error" ? "alert" : "status"}
             data-testid="payouts-notice"
             className={cn(
-              "flex items-start gap-2 rounded-xl border px-3 py-2 text-[13px]",
+              "flex items-start gap-2 rounded-xl border px-3 py-2 text-base",
               notice.tone === "error"
                 ? "border-destructive/40 text-destructive"
-                : "border-[var(--glass-lo)] bg-[var(--glass)]",
+                : "border-glass-lo bg-glass",
             )}
           >
             {notice.tone === "error" ? (
@@ -241,7 +241,7 @@ export function ReferralPayouts({ initialRows }: { initialRows: PayoutQueueRow[]
       </div>
 
       {rows.length === 0 ? (
-        <p className="text-muted-foreground mt-10 text-center text-[14px]" data-testid="payouts-empty">
+        <p className="text-muted-foreground mt-10 text-center text-md" data-testid="payouts-empty">
           Nobody is owed anything, and no reward is waiting over a limit or void.
         </p>
       ) : (
@@ -373,7 +373,7 @@ function Figure({ label, value, tone, testId }: { label: string; value: string; 
       <p className={cn("display text-2xl tabular-nums", tone === "danger" && "text-destructive")} data-testid={testId}>
         {value}
       </p>
-      <p className="text-muted-foreground mt-0.5 text-[12px]">{label}</p>
+      <p className="text-muted-foreground mt-0.5 text-sm">{label}</p>
     </div>
   );
 }
@@ -429,13 +429,13 @@ function QueueRow({
   return (
     <li className="glass min-w-0 rounded-2xl px-4 py-4 sm:px-5" data-testid="payout-row">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <p className="min-w-0 font-mono text-[12px] break-all" data-testid="payout-identity">
+        <p className="min-w-0 font-mono text-sm break-all" data-testid="payout-identity">
           {row.identity}
         </p>
         <DueTag due={row.due} />
       </div>
 
-      <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-[13px] sm:grid-cols-6">
+      <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-base sm:grid-cols-6">
         <Stat label="Owed" value={formatPhp(row.owedPhp)} testId="payout-owed" strong />
         <Stat label="Eligible" value={String(row.eligibleCount)} testId="payout-eligible" />
         <Stat label="Over limit" value={String(row.overLimitCount)} testId="payout-over-limit" />
@@ -453,8 +453,8 @@ function QueueRow({
       {claim ? (
         <p
           className={cn(
-            "mt-3 flex items-start gap-2 rounded-xl border px-3 py-2 text-[13px]",
-            claim.mine ? "border-[var(--glass-hi)] bg-[var(--glass)]" : "border-[var(--warning)]/50",
+            "mt-3 flex items-start gap-2 rounded-xl border px-3 py-2 text-base",
+            claim.mine ? "border-glass-hi bg-glass" : "border-[var(--warning)]/50",
           )}
           data-testid="payout-claim"
         >
@@ -467,7 +467,7 @@ function QueueRow({
               </>
             ) : (
               <>
-                Being paid by <span className="font-mono text-[12px] break-all">{claim.by}</span> since{" "}
+                Being paid by <span className="font-mono text-sm break-all">{claim.by}</span> since{" "}
                 {formatTime(claim.since)}. Don&apos;t send anything; it&apos;s held until {formatTime(claim.expiresAt)}.
               </>
             )}
@@ -518,7 +518,7 @@ function QueueRow({
       </div>
 
       {open ? (
-        <div id={reviewId} className="mt-4 border-t border-[var(--glass-lo)] pt-3" data-testid="payout-review">
+        <div id={reviewId} className="mt-4 border-t border-glass-lo pt-3" data-testid="payout-review">
           <ReviewList review={review} busy={busy} onRetry={onRetryReview} onVoid={onVoid} onRestore={onRestore} />
         </div>
       ) : null}
@@ -529,7 +529,7 @@ function QueueRow({
 function Stat({ label, value, testId, strong }: { label: string; value: string; testId: string; strong?: boolean }) {
   return (
     <div className="min-w-0">
-      <dt className="text-label text-[11px] tracking-wide uppercase">{label}</dt>
+      <dt className="text-label text-xs tracking-wide uppercase">{label}</dt>
       <dd className={cn("tabular-nums", strong && "font-semibold")} data-testid={testId}>
         {value}
       </dd>
@@ -541,7 +541,7 @@ function Stat({ label, value, testId, strong }: { label: string; value: string; 
 function PayoutDetailsBlock({ row }: { row: PayoutQueueRow }) {
   if (!row.details) {
     return (
-      <p className="text-muted-foreground mt-3 text-[13px]" data-testid="payout-details">
+      <p className="text-muted-foreground mt-3 text-base" data-testid="payout-details">
         Waiting for details: the referrer hasn&apos;t filled in the payout questionnaire, so this can&apos;t be paid yet
         and no due date applies.
       </p>
@@ -550,7 +550,7 @@ function PayoutDetailsBlock({ row }: { row: PayoutQueueRow }) {
   const { profile, savedAt, updatedAt } = row.details;
   return (
     <dl
-      className="mt-3 grid gap-x-6 gap-y-1.5 rounded-xl border border-[var(--glass-lo)] px-3 py-2.5 text-[13px] sm:grid-cols-[auto_minmax(0,1fr)]"
+      className="mt-3 grid gap-x-6 gap-y-1.5 rounded-xl border border-glass-lo px-3 py-2.5 text-base sm:grid-cols-[auto_minmax(0,1fr)]"
       data-testid="payout-details"
     >
       <Detail label="Method" value={profile.method === "xlm" ? "XLM" : `E-wallet or bank · ${profile.provider}`} />
@@ -582,8 +582,8 @@ function PayoutDetailsBlock({ row }: { row: PayoutQueueRow }) {
 function Detail({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
     <>
-      <dt className="text-label text-[11px] tracking-wide uppercase sm:pt-0.5">{label}</dt>
-      <dd className={cn("min-w-0 break-all", mono && "font-mono text-[12px]")}>{value}</dd>
+      <dt className="text-label text-xs tracking-wide uppercase sm:pt-0.5">{label}</dt>
+      <dd className={cn("min-w-0 break-all", mono && "font-mono text-sm")}>{value}</dd>
     </>
   );
 }
@@ -603,7 +603,7 @@ function ReviewList({
 }) {
   if (!review || review.state === "loading") {
     return (
-      <p className="text-muted-foreground flex items-center gap-2 text-[13px]" role="status">
+      <p className="text-muted-foreground flex items-center gap-2 text-base" role="status">
         <Loader2Icon className="size-4 animate-spin" strokeWidth={1.5} />
         Loading referrals…
       </p>
@@ -612,7 +612,7 @@ function ReviewList({
   if (review.state === "error") {
     return (
       <div className="flex flex-wrap items-center gap-2">
-        <p role="alert" className="text-destructive text-[13px]">
+        <p role="alert" className="text-destructive text-base">
           {review.message}
         </p>
         <Button size="sm" variant="outline" onClick={onRetry}>
@@ -622,13 +622,13 @@ function ReviewList({
       </div>
     );
   }
-  if (review.rows.length === 0) return <p className="text-muted-foreground text-[13px]">No referrals.</p>;
+  if (review.rows.length === 0) return <p className="text-muted-foreground text-base">No referrals.</p>;
   return (
     <ul className="grid gap-2">
       {review.rows.map((referral, index) => (
         <li
           key={referral.rewardId ?? `${referral.identity}-${index}`}
-          className="grid gap-x-6 gap-y-1 rounded-xl border border-[var(--glass-lo)] px-3 py-2.5 text-[12px] sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto]"
+          className="grid gap-x-6 gap-y-1 rounded-xl border border-glass-lo px-3 py-2.5 text-sm sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto]"
           data-testid="payout-referral"
         >
           <div className="min-w-0">
@@ -638,7 +638,7 @@ function ReviewList({
             {referral.wallets
               .filter((wallet) => wallet !== referral.identity)
               .map((wallet) => (
-                <p key={wallet} className="text-muted-foreground font-mono text-[11px] break-all">
+                <p key={wallet} className="text-muted-foreground font-mono text-xs break-all">
                   {wallet}
                 </p>
               ))}
@@ -740,7 +740,7 @@ function ActionDialog({
 
 function DialogError({ error }: { error: string | null }) {
   return error ? (
-    <p role="alert" className="text-destructive text-[13px]" data-testid="payout-dialog-error">
+    <p role="alert" className="text-destructive text-base" data-testid="payout-dialog-error">
       {error}
     </p>
   ) : null;
@@ -835,15 +835,15 @@ function PayDialog({
           }}
         >
           <p
-            className="rounded-xl border border-[var(--glass-hi)] bg-[var(--glass)] px-3 py-2 text-[13px]"
+            className="rounded-xl border border-glass-hi bg-glass px-3 py-2 text-base"
             data-testid="payout-pay-held"
           >
             <span className="font-semibold">Send it now.</span> These are the details as they are now. This payout is held
             for you until {formatTime(started.expiresAt)}, and no other admin can start it until you record or release it.
           </p>
-          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-[13px]" data-testid="payout-pay-summary">
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-base" data-testid="payout-pay-summary">
             <dt className="text-muted-foreground">To</dt>
-            <dd className="font-mono text-[12px] break-all">{row.identity}</dd>
+            <dd className="font-mono text-sm break-all">{row.identity}</dd>
             <dt className="text-muted-foreground">Rewards</dt>
             <dd data-testid="payout-pay-count">{started.request.rewardIds.length}</dd>
             <dt className="text-muted-foreground">Amount</dt>
@@ -855,17 +855,17 @@ function PayDialog({
             <dt className="text-muted-foreground">Name</dt>
             <dd className="break-words">{profile.name}</dd>
             <dt className="text-muted-foreground">Destination</dt>
-            <dd className="font-mono text-[12px] break-all" data-testid="payout-pay-destination">
+            <dd className="font-mono text-sm break-all" data-testid="payout-pay-destination">
               {payoutDestination(profile)}
             </dd>
           </dl>
-          <p className="text-muted-foreground text-[12px]">
+          <p className="text-muted-foreground text-sm">
             {profile.method === "xlm"
               ? `Send the PHP equivalent of ${formatPhp(started.request.amountPhp)} in XLM at today's rate, then paste the transaction hash below.`
               : "Send it, then paste the e-wallet or bank reference number below."}
           </p>
           <div className="grid gap-1.5">
-            <label htmlFor={id} className="text-[13px] font-medium">
+            <label htmlFor={id} className="text-base font-medium">
               Reference <span className="text-muted-foreground font-normal">(optional)</span>
             </label>
             <Input
@@ -876,11 +876,11 @@ function PayDialog({
               spellCheck={false}
               aria-invalid={problem ? true : undefined}
               onChange={(event) => setReference(event.target.value)}
-              className="font-mono text-base sm:text-[13px]"
+              className="font-mono text-[16px]/[calc(24/16)] sm:text-base"
               data-testid="payout-pay-reference"
             />
             {problem ? (
-              <p role="alert" className="text-destructive text-[12px]">
+              <p role="alert" className="text-destructive text-sm">
                 {problem}
               </p>
             ) : null}
@@ -958,8 +958,8 @@ function LimitDialog({
             onConfirm(row, checked.limit);
           }}
         >
-          <p className="font-mono text-[12px] break-all">{row.identity}</p>
-          <ul className="text-muted-foreground list-disc pl-5 text-[12px]">
+          <p className="font-mono text-sm break-all">{row.identity}</p>
+          <ul className="text-muted-foreground list-disc pl-5 text-sm">
             <li>
               Now {row.limit}
               {row.limitRaised ? "" : " (the default)"}, with {row.eligibleCount + row.paidCount} eligible or paid and{" "}
@@ -969,7 +969,7 @@ function LimitDialog({
             <li>Lowering it never changes a reward that&apos;s already eligible or paid; it only applies to later ones.</li>
           </ul>
           <div className="grid gap-1.5">
-            <label htmlFor={id} className="text-[13px] font-medium">
+            <label htmlFor={id} className="text-base font-medium">
               New limit
             </label>
             <Input
@@ -982,11 +982,11 @@ function LimitDialog({
               value={shown}
               aria-invalid={problem ? true : undefined}
               onChange={(event) => setValue(event.target.value)}
-              className="w-32 text-base sm:text-[13px]"
+              className="w-32 text-[16px]/[calc(24/16)] sm:text-base"
               data-testid="payout-limit-input"
             />
             {problem ? (
-              <p role="alert" className="text-destructive text-[12px]">
+              <p role="alert" className="text-destructive text-sm">
                 {problem}
               </p>
             ) : null}
@@ -1048,14 +1048,14 @@ function VoidDialog({
             onConfirm(pending.row, pending.referral, checked.reason);
           }}
         >
-          <p className="text-[13px]">
+          <p className="text-base">
             <span className="text-muted-foreground">Referred account </span>
-            <span className="font-mono text-[12px] break-all">{pending.referral.identity}</span>
+            <span className="font-mono text-sm break-all">{pending.referral.identity}</span>
             <span className="text-muted-foreground">, referred by </span>
-            <span className="font-mono text-[12px] break-all">{pending.row.identity}</span>
+            <span className="font-mono text-sm break-all">{pending.row.identity}</span>
           </p>
           <div className="grid gap-1.5">
-            <label htmlFor={id} className="text-[13px] font-medium">
+            <label htmlFor={id} className="text-base font-medium">
               Reason <span className="text-destructive">*</span>
             </label>
             <Textarea
@@ -1066,12 +1066,12 @@ function VoidDialog({
               aria-required
               aria-invalid={problem ? true : undefined}
               onChange={(event) => setReason(event.target.value)}
-              className="text-base sm:text-[13px]"
+              className="text-[16px]/[calc(24/16)] sm:text-base"
               placeholder="For example: the same person signed up several accounts."
               data-testid="payout-void-reason"
             />
             {problem ? (
-              <p role="alert" className="text-destructive text-[12px]">
+              <p role="alert" className="text-destructive text-sm">
                 {problem}
               </p>
             ) : null}

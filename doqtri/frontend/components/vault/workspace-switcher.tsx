@@ -60,7 +60,7 @@ export function WorkspaceSwitcher({ className }: { className?: string }) {
           aria-label={`Workspace: ${workspaceLabel(active)}. Switch workspace`}
           data-testid="workspace-switcher"
           className={cn(
-            "text-sidebar-foreground hover:text-foreground hover:bg-sidebar-accent focus-visible:ring-ring -ml-1.5 flex h-7 min-w-0 items-center gap-1.5 rounded-lg px-1.5 text-[12.5px] font-medium transition-colors pointer-coarse:h-10 pointer-coarse:text-[14px] focus-visible:ring-1 focus-visible:outline-hidden",
+            "text-sidebar-foreground hover:text-foreground hover:bg-sidebar-accent -ml-1.5 flex h-7 min-w-0 items-center gap-1.5 rounded-lg px-1.5 text-base font-medium transition-colors pointer-coarse:h-10 pointer-coarse:text-md focus-visible:focus-ring",
             className,
           )}
         >
@@ -73,7 +73,7 @@ export function WorkspaceSwitcher({ className }: { className?: string }) {
           <ChevronsUpDownIcon className="text-label size-3 shrink-0" strokeWidth={1.5} aria-hidden />
         </DropdownMenuTrigger>
 
-        <DropdownMenuContent side="bottom" align="start" className="w-64 text-[13px]">
+        <DropdownMenuContent side="bottom" align="start" className="w-64 text-base">
           <DropdownMenuGroup>
             <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
             {workspaces.map((w) => (
@@ -85,7 +85,7 @@ export function WorkspaceSwitcher({ className }: { className?: string }) {
               >
                 <WorkspaceIcon workspace={w} />
                 <span className="min-w-0 flex-1 truncate">{workspaceLabel(w)}</span>
-                <span className="text-muted-foreground text-[11px]">{ROLE_LABEL[w.role]}</span>
+                <span className="text-muted-foreground text-xs">{ROLE_LABEL[w.role]}</span>
                 <CheckIcon className={cn("size-3.5", w.id === active.id ? "opacity-100" : "opacity-0")} aria-hidden />
               </DropdownMenuItem>
             ))}
@@ -209,7 +209,7 @@ function CreateWorkspaceDialog({
               }}
             />
             {error ? (
-              <p role="alert" className="text-destructive text-[12px]">
+              <p role="alert" className="text-destructive text-sm">
                 {error}
               </p>
             ) : null}

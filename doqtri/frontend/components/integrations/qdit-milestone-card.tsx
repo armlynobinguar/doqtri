@@ -38,7 +38,7 @@ export type { CardConnection } from "@/lib/integrations/qdit-milestone-card";
 
 const CONNECT_URL = "/api/integrations/qdit/connect";
 
-const LINK_CLASS = "text-muted-foreground inline-flex items-center gap-1 text-[11px] hover:underline";
+const LINK_CLASS = "text-muted-foreground inline-flex items-center gap-1 text-xs hover:underline";
 
 export function QditMilestoneCard({
   milestoneId,
@@ -116,7 +116,7 @@ export function QditMilestoneCardView({
   const outLink =
     state.state === "not_connected" || state.state === "error" ? safeHttpUrl(fallbackUrl ?? null) : null;
   return (
-    <div data-testid="qdit-milestone-card" data-state={state.state} className="grid min-w-0 grid-cols-1 gap-1 text-[11px] leading-snug">
+    <div data-testid="qdit-milestone-card" data-state={state.state} className="grid min-w-0 grid-cols-1 gap-1 text-xs leading-snug">
       {state.state === "loading" ? (
         <p className="text-muted-foreground inline-flex items-center gap-1.5" aria-busy="true">
           <Loader2Icon className="size-3 animate-spin" />
@@ -139,7 +139,7 @@ export function QditMilestoneCardView({
           <Button
             size="sm"
             variant="outline"
-            className="h-6 justify-self-start px-2 text-[11px] max-lg:h-9"
+            className="h-6 justify-self-start px-2 text-xs max-lg:h-9"
             nativeButton={false}
             render={<a href={CONNECT_URL} />}
           >
@@ -158,7 +158,7 @@ export function QditMilestoneCardView({
               type="button"
               size="sm"
               variant="ghost"
-              className="h-6 px-1.5 text-[11px] max-lg:h-9 max-lg:px-2.5"
+              className="h-6 px-1.5 text-xs max-lg:h-9 max-lg:px-2.5"
               onClick={onRetry}
             >
               <RefreshCwIcon />
@@ -189,7 +189,7 @@ function Loaded({
   return (
     <>
       {showTitle ? (
-        <span className="text-foreground truncate text-[12px] font-medium" title={milestone.title}>
+        <span className="text-foreground truncate text-sm font-medium" title={milestone.title}>
           {milestone.title}
         </span>
       ) : null}

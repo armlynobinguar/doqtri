@@ -174,7 +174,7 @@ export function UploadDialog({
               <>
                 PDF, DOCX, PPTX, or text. The document is converted to markdown with
                 headings and{" "}
-                <code className="text-foreground font-mono text-[12px]">[[wikilinks]]</code>
+                <code className="text-foreground font-mono text-sm">[[wikilinks]]</code>
                 , which you then own and edit, and a mindmap of its concepts is built
                 at the same time.
               </>
@@ -183,7 +183,7 @@ export function UploadDialog({
         </DialogHeader>
 
         {running ? (
-          <ol className="grid gap-1.5 text-[13px]" aria-label="Import progress">
+          <ol className="grid gap-1.5 text-base" aria-label="Import progress">
             {INGEST_STAGES.map((stage) => (
               <StageRow key={stage} label={STAGE_LABELS[stage]} status={stages[stage]} />
             ))}
@@ -200,13 +200,13 @@ export function UploadDialog({
         {failure && copy ? (
           <div
             role="alert"
-            className="glass relative grid gap-1 rounded-xl py-2 pr-3 pl-6 text-[13px] before:absolute before:top-[14px] before:left-2.5 before:size-1.5 before:rounded-full before:bg-destructive before:shadow-[0_0_6px_var(--destructive)]"
+            className="glass relative grid gap-1 rounded-xl py-2 pr-3 pl-6 text-base before:absolute before:top-[14px] before:left-2.5 before:size-1.5 before:rounded-full before:bg-destructive before:shadow-[0_0_6px_var(--destructive)]"
           >
             <span className="font-medium">{copy.message}</span>
             {failure.message !== copy.message ? (
-              <span className="text-muted-foreground text-[12px]">{failure.message}</span>
+              <span className="text-muted-foreground text-sm">{failure.message}</span>
             ) : null}
-            <span className="text-muted-foreground font-mono text-[11px]">{failure.code}</span>
+            <span className="text-muted-foreground font-mono text-xs">{failure.code}</span>
           </div>
         ) : null}
 
@@ -278,7 +278,7 @@ function StageRow({ label, status }: { label: string; status: StageStatus }) {
       {icon}
       <span>{label}</span>
       {status === "skipped" ? (
-        <span className="text-muted-foreground ml-auto text-[11px]">skipped</span>
+        <span className="text-muted-foreground ml-auto text-xs">skipped</span>
       ) : null}
     </li>
   );

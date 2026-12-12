@@ -66,7 +66,7 @@ export function VersionHistory({
   const storedBy = new Map((stored ?? []).map((s) => [s.version, s.source]));
   const pending = pendingVersions(history.pending).reverse();
   return (
-    <details className="group/history text-[11px]">
+    <details className="group/history text-xs">
       <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer list-none items-center gap-1.5 select-none [&::-webkit-details-marker]:hidden">
         <ChevronRightIcon
           aria-hidden

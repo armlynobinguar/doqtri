@@ -42,7 +42,7 @@ export function LinkSection({
 
 /** The cards, or `empty` when there are none. */
 export function LinkList({ empty, children, count }: { empty: ReactNode; children: ReactNode; count: number }) {
-  if (count === 0) return <p className="text-muted-foreground text-[11px] leading-snug">{empty}</p>;
+  if (count === 0) return <p className="text-muted-foreground text-xs leading-snug">{empty}</p>;
   return <ul className="grid grid-cols-1 gap-1.5">{children}</ul>;
 }
 
@@ -62,7 +62,7 @@ export function LinkItemShell({
   return (
     <li className="glass grid min-w-0 grid-cols-1 gap-1 rounded-xl px-2.5 py-2">
       <div className="flex items-start justify-between gap-2">
-        <span className="text-foreground min-w-0 truncate text-[12px]" title={label}>
+        <span className="text-foreground min-w-0 truncate text-sm" title={label}>
           {label}
         </span>
         {onRemove ? (
@@ -103,7 +103,7 @@ export function HeadingSelect({
       onValueChange={(next) => next && onChange(next as string)}
       items={Object.fromEntries(nodes.map((n) => [n.id, n.label]))}
     >
-      <SelectTrigger aria-label={label} className="h-8 text-[12px] max-lg:h-10 max-lg:text-base">
+      <SelectTrigger aria-label={label} className="h-8 text-sm max-lg:h-10 max-lg:text-[16px]/[calc(24/16)]">
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
@@ -119,4 +119,4 @@ export function HeadingSelect({
 
 /** The ship panel's text input style, shared by the providers' forms. */
 export const LINK_INPUT_CLASS =
-  "text-foreground focus-visible:border-ring focus-visible:ring-ring/50 h-8 max-lg:h-10 max-lg:text-base rounded-[10px] border border-[var(--glass-lo)] bg-[var(--glass)] min-w-0 flex-1 px-2.5 shadow-[inset_0_1px_0_0_var(--glass-hi)] outline-none focus-visible:ring-3";
+  "text-foreground focus-visible:border-ring focus-visible:ring-ring/50 h-8 max-lg:h-10 max-lg:text-[16px]/[calc(24/16)] rounded-[10px] border border-glass-lo bg-glass min-w-0 flex-1 px-2.5 shadow-[inset_0_1px_0_0_var(--glass-hi)] outline-none focus-visible:ring-3";

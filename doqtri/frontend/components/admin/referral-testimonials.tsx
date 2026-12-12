@@ -71,12 +71,12 @@ export function ReferralTestimonials({ initialRows }: { initialRows: Testimonial
           Testimonials
         </h2>
         {rows ? (
-          <p className="text-muted-foreground text-[13px]" data-testid="testimonials-waiting">
+          <p className="text-muted-foreground text-base" data-testid="testimonials-waiting">
             {waiting} waiting for review
           </p>
         ) : null}
       </div>
-      <p className="text-muted-foreground mt-3 text-[14px]">
+      <p className="text-muted-foreground mt-3 text-md">
         Feedback from the payout questionnaire. Only feedback the referrer chose to show, and you approve, appears on
         the landing page, as their name and words, once the legal pages are live. An edit, or a new name, sends it back
         for review.
@@ -88,10 +88,10 @@ export function ReferralTestimonials({ initialRows }: { initialRows: Testimonial
             role={notice.tone === "error" ? "alert" : "status"}
             data-testid="testimonials-notice"
             className={cn(
-              "flex items-start gap-2 rounded-xl border px-3 py-2 text-[13px]",
+              "flex items-start gap-2 rounded-xl border px-3 py-2 text-base",
               notice.tone === "error"
                 ? "border-destructive/40 text-destructive"
-                : "border-[var(--glass-lo)] bg-[var(--glass)]",
+                : "border-glass-lo bg-glass",
             )}
           >
             {notice.tone === "error" ? (
@@ -134,7 +134,7 @@ export function ReferralTestimonials({ initialRows }: { initialRows: Testimonial
           Try again
         </Button>
       ) : rows.length === 0 ? (
-        <p className="text-muted-foreground mt-8 text-center text-[14px]" data-testid="testimonials-empty">
+        <p className="text-muted-foreground mt-8 text-center text-md" data-testid="testimonials-empty">
           No feedback yet.
         </p>
       ) : (
@@ -162,7 +162,7 @@ export function TestimonialRow({
     <li className="glass min-w-0 rounded-2xl px-4 py-4 sm:px-5" data-testid="testimonial-row">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <p
-          className={cn("min-w-0 text-[14px] font-medium [overflow-wrap:anywhere]", !row.name && "text-muted-foreground")}
+          className={cn("min-w-0 text-md font-medium [overflow-wrap:anywhere]", !row.name && "text-muted-foreground")}
           data-testid="testimonial-name"
           dir="auto"
         >
@@ -173,18 +173,18 @@ export function TestimonialRow({
         </StatusTag>
       </div>
 
-      <p className="mt-2 text-[13px] leading-relaxed [overflow-wrap:anywhere]" data-testid="testimonial-text" dir="auto">
+      <p className="mt-2 text-base leading-relaxed [overflow-wrap:anywhere]" data-testid="testimonial-text" dir="auto">
         {row.feedback}
       </p>
 
       {row.status === "private" ? (
-        <p className="text-muted-foreground mt-3 text-[12px]" data-testid="testimonial-private">
+        <p className="text-muted-foreground mt-3 text-sm" data-testid="testimonial-private">
           Private feedback: the referrer didn&apos;t agree to show it, so it can&apos;t be published.
         </p>
       ) : (
         <>
           {!row.name ? (
-            <p className="text-muted-foreground mt-3 text-[12px]" data-testid="testimonial-no-name">
+            <p className="text-muted-foreground mt-3 text-sm" data-testid="testimonial-no-name">
               No name in their payout details yet, so it can&apos;t be approved: there&apos;s no name to approve it
               under. It can be once they save one.
             </p>

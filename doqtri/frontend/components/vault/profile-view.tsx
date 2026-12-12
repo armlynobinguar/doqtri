@@ -357,16 +357,16 @@ export function ProfileView({
         <section className="glass flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl px-4 py-4 sm:px-5">
           <span
             aria-hidden
-            className="bg-primary/15 grid size-12 shrink-0 place-items-center rounded-full text-lg font-semibold"
+            className="bg-primary/15 grid size-12 shrink-0 place-items-center rounded-full text-[18px]/[calc(28/18)] font-semibold"
           >
             {identity.kind === "email" ? (identity.email[0] ?? "?").toUpperCase() : <WalletIcon className="size-5" strokeWidth={1.5} />}
           </span>
           <div className="min-w-[12rem] flex-1">
-            <p className="text-muted-foreground text-[12px]">Profile &amp; settings</p>
-            <h1 className="truncate text-lg font-semibold" title={identity.kind === "email" ? identity.email : identity.address}>
+            <p className="text-muted-foreground text-sm">Profile &amp; settings</p>
+            <h1 className="truncate text-[18px]/[calc(28/18)] font-semibold" title={identity.kind === "email" ? identity.email : identity.address}>
               {displayName}
             </h1>
-            <p className="text-muted-foreground text-[12px]">
+            <p className="text-muted-foreground text-sm">
               Member since {memberSince} · {noteCount === null ? "…" : noteCount === 1 ? "1 note" : `${noteCount} notes`} ·{" "}
               {IS_MAINNET ? "Stellar Mainnet" : "Stellar Testnet"}
             </p>
@@ -395,8 +395,8 @@ export function ProfileView({
             role="status"
             data-testid="profile-attention"
             className={cn(
-              "flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 text-[13px]",
-              attention.tone === "warning" ? "border-warning/40 bg-warning/10" : "border-[var(--glass-lo)] bg-[var(--glass)]",
+              "flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 text-base",
+              attention.tone === "warning" ? "border-warning/40 bg-warning/10" : "border-glass-lo bg-glass",
             )}
           >
             {attention.tone === "warning" ? (
@@ -427,7 +427,7 @@ export function ProfileView({
         >
           {/* Five icon-and-label tabs don't fit a phone side by side, so there
               each icon sits above its label. */}
-          <TabsList className="w-full max-sm:h-auto! sm:h-9 sm:w-fit max-sm:[&_[data-slot=tabs-trigger]]:h-auto max-sm:[&_[data-slot=tabs-trigger]]:flex-col max-sm:[&_[data-slot=tabs-trigger]]:gap-1 max-sm:[&_[data-slot=tabs-trigger]]:px-1 max-sm:[&_[data-slot=tabs-trigger]]:py-1.5 max-sm:[&_[data-slot=tabs-trigger]]:text-[11px] max-sm:[&_[data-slot=tabs-trigger]]:leading-none">
+          <TabsList className="w-full max-sm:h-auto! sm:h-9 sm:w-fit max-sm:[&_[data-slot=tabs-trigger]]:h-auto max-sm:[&_[data-slot=tabs-trigger]]:flex-col max-sm:[&_[data-slot=tabs-trigger]]:gap-1 max-sm:[&_[data-slot=tabs-trigger]]:px-1 max-sm:[&_[data-slot=tabs-trigger]]:py-1.5 max-sm:[&_[data-slot=tabs-trigger]]:text-xs max-sm:[&_[data-slot=tabs-trigger]]:leading-none">
             <TabsTrigger value="account" data-testid="profile-tab-account">
               <UserRoundIcon />
               Account
@@ -489,7 +489,7 @@ export function ProfileView({
                       href={expertTxUrl(onChainSince.hash)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-muted-foreground hover:text-foreground font-mono text-[12px]"
+                      className="text-muted-foreground hover:text-foreground font-mono text-sm"
                     >
                       tx {onChainSince.hash.slice(0, 6)}…{onChainSince.hash.slice(-4)}
                     </a>
@@ -511,14 +511,14 @@ export function ProfileView({
                 Your templates &amp; earnings
               </Button>
             ) : null}
-            {legalLive && <LegalLinks className="text-muted-foreground text-[13px]" />}
+            {legalLive && <LegalLinks className="text-muted-foreground text-base" />}
           </>
         ) : null}
 
         {tab === "wallet" ? (
           <>
             <Section title="Wallet" icon={WalletIcon}>
-              <p className="text-muted-foreground text-[13px]">
+              <p className="text-muted-foreground text-base">
                 Your wallet signs every anchor, so each receipt on Stellar is provably yours.
               </p>
               {address ? (
@@ -542,7 +542,7 @@ export function ProfileView({
                   </Row>
                   <Row label="Address">
                     <span className="flex min-w-0 items-center gap-1.5">
-                      <span className="truncate font-mono text-[12px]" data-testid="wallet-address" title={address}>
+                      <span className="truncate font-mono text-sm" data-testid="wallet-address" title={address}>
                         {address}
                       </span>
                       <Button
@@ -570,14 +570,14 @@ export function ProfileView({
                       <span className={cn("tabular-nums", lowOrEmpty && "text-warning")} data-testid="profile-balance">
                         {balanceText}
                       </span>
-                      <span className="text-muted-foreground text-[12px]">{balanceDetail}</span>
+                      <span className="text-muted-foreground text-sm">{balanceDetail}</span>
                     </span>
                   </Row>
                   {smartWallet ? (
                     <Row label="Passkeys" help="Each passkey can open this wallet. Keep at least two, on different devices.">
                       {smartWallet.passkeys.length}
                       {smartWallet.passkeys.length < 2 ? (
-                        <span className="text-warning ml-1.5 text-[12px]">no backup yet</span>
+                        <span className="text-warning ml-1.5 text-sm">no backup yet</span>
                       ) : null}
                     </Row>
                   ) : null}
@@ -638,7 +638,7 @@ export function ProfileView({
                       href={expertAddressUrl(address)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-[12px]"
+                      className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm"
                     >
                       View on stellar.expert
                       <ExternalLinkIcon className="size-3" />
@@ -663,11 +663,11 @@ export function ProfileView({
             {address ? (
               <Section title="Recent on-chain activity" icon={ExternalLinkIcon}>
                 {activityError ? (
-                  <p className="text-muted-foreground text-[13px]">Activity couldn&apos;t be loaded right now.</p>
+                  <p className="text-muted-foreground text-base">Activity couldn&apos;t be loaded right now.</p>
                 ) : activity === null ? (
-                  <p className="text-muted-foreground text-[13px]">Loading…</p>
+                  <p className="text-muted-foreground text-base">Loading…</p>
                 ) : activity.length === 0 ? (
-                  <p className="text-muted-foreground text-[13px]" data-testid="activity-empty">
+                  <p className="text-muted-foreground text-base" data-testid="activity-empty">
                     Nothing yet. Save &amp; anchor a note and its receipt shows up here.
                   </p>
                 ) : (
@@ -683,7 +683,7 @@ export function ProfileView({
             title="Preferences"
             icon={Settings2Icon}
             aside={
-              <span aria-live="polite" className="text-muted-foreground flex items-center gap-1 text-[12px]">
+              <span aria-live="polite" className="text-muted-foreground flex items-center gap-1 text-sm">
                 {savedAt ? (
                   <>
                     <CheckIcon className="size-3.5" />
@@ -725,7 +725,7 @@ export function ProfileView({
                 onChange={(reduceMotion) => savePreference({ reduceMotion })}
               />
             </Row>
-            <p className="text-muted-foreground text-[12px]">
+            <p className="text-muted-foreground text-sm">
               Changes apply right away. They&apos;re saved in this browser and to your account, so a new browser
               picks them up after you sign in.
             </p>
@@ -739,7 +739,7 @@ export function ProfileView({
             <ReferralInviteIntro live={referralsLive} />
             <div className="flex flex-wrap items-center gap-2">
               <span
-                className="glass min-w-0 flex-1 truncate rounded-lg px-3 py-2 font-mono text-[12px]"
+                className="glass min-w-0 flex-1 truncate rounded-lg px-3 py-2 font-mono text-sm"
                 data-testid="referral-link"
                 title={referral.url}
               >
@@ -794,7 +794,7 @@ export function ProfileView({
                 {referral.referred === 1 ? "1 person" : `${referral.referred} people`}
               </span>
               {referral.referred > 0 ? (
-                <span className="text-muted-foreground mt-1 block text-[12px]" data-testid="referral-sources">
+                <span className="text-muted-foreground mt-1 block text-sm" data-testid="referral-sources">
                   {referral.via.link} by link · {referral.via.qr} by QR code · {referral.via.code} by code
                 </span>
               ) : null}
@@ -821,7 +821,7 @@ function Section({
   return (
     <section className="glass grid gap-3 rounded-2xl px-4 py-4 sm:px-5">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-[15px] font-medium">
+        <h2 className="flex items-center gap-2 text-lg font-medium">
           <Icon className="text-muted-foreground size-4" strokeWidth={1.5} />
           {title}
         </h2>
@@ -834,11 +834,11 @@ function Section({
 
 function Row({ label, help, children }: { label: string; help?: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-3 text-[13px] max-sm:grid-cols-1 max-sm:gap-0.5">
+    <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-3 text-base max-sm:grid-cols-1 max-sm:gap-0.5">
       <span className="text-muted-foreground">{label}</span>
       <span className="min-w-0">
         {children}
-        {help ? <span className="text-muted-foreground mt-1 block text-[12px]">{help}</span> : null}
+        {help ? <span className="text-muted-foreground mt-1 block text-sm">{help}</span> : null}
       </span>
     </div>
   );
@@ -866,7 +866,7 @@ function Switch({
       onClick={() => onChange(!checked)}
       className={cn(
         "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors",
-        checked ? "bg-primary border-transparent" : "border-[var(--glass-lo)] bg-[var(--glass)]",
+        checked ? "bg-primary border-transparent" : "border-glass-lo bg-glass",
       )}
     >
       <span
@@ -901,7 +901,7 @@ function Choice<T extends Preferences[keyof Preferences] & string>({
           data-testid={`pref-${label.toLowerCase().replace(/\s+/g, "-")}-${option}`}
           onClick={() => onChange(option)}
           className={cn(
-            "rounded-md px-3 py-1 text-[12px] transition-colors",
+            "rounded-md px-3 py-1 text-sm transition-colors",
             value === option ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
           )}
         >

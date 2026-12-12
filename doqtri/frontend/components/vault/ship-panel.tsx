@@ -695,7 +695,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
   }
 
   return (
-    <div className="border-border flex flex-col gap-3 border-t px-3 py-3.5 text-[12px]">
+    <div className="border-border flex flex-col gap-3 border-t px-3 py-3.5 text-sm">
       <div className="flex items-center justify-between gap-2">
         <span className="eyebrow">Stellar proof</span>
         <ProofStatus version={chainVersion} unanchored={unanchored} />
@@ -704,7 +704,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
       {noWallet ? (
         <div
           data-testid="no-wallet-notice"
-          className="glass text-muted-foreground grid gap-1.5 rounded-xl px-2.5 py-2 text-[11px]"
+          className="glass text-muted-foreground grid gap-1.5 rounded-xl px-2.5 py-2 text-xs"
         >
           <span>
             Anchoring on Stellar needs a wallet. Create one with a passkey — your fingerprint,
@@ -715,7 +715,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
             size="sm"
             variant="outline"
             disabled={creatingWallet}
-            className="h-6 justify-self-start px-2 text-[11px] max-lg:h-9 max-lg:text-[12px]"
+            className="h-6 justify-self-start px-2 text-xs max-lg:h-9 max-lg:text-sm"
             onClick={() => void createSmartWallet()}
           >
             {creatingWallet ? <Loader2Icon className="animate-spin" /> : null}
@@ -728,7 +728,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
         <div
           role="status"
           data-testid="wallet-preparing-notice"
-          className="glass text-muted-foreground flex items-center gap-2 rounded-xl px-2.5 py-2 text-[11px]"
+          className="glass text-muted-foreground flex items-center gap-2 rounded-xl px-2.5 py-2 text-xs"
         >
           <Loader2Icon className="size-3.5 shrink-0 animate-spin" />
           <span>
@@ -743,7 +743,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
         <div
           role="alert"
           data-testid="low-balance-notice"
-          className="glass relative grid gap-1.5 rounded-xl py-2 pr-2.5 pl-6 text-[11px] before:absolute before:top-[13px] before:left-2.5 before:size-1.5 before:rounded-full before:bg-warning before:shadow-[0_0_6px_var(--warning)]"
+          className="glass relative grid gap-1.5 rounded-xl py-2 pr-2.5 pl-6 text-xs before:absolute before:top-[13px] before:left-2.5 before:size-1.5 before:rounded-full before:bg-warning before:shadow-[0_0_6px_var(--warning)]"
         >
           <span>
             Your wallet has {formatXlm(wallet.walletXlm!)} XLM. Each write takes its network fee from the wallet, so
@@ -754,7 +754,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
             size="sm"
             variant="outline"
             disabled={toppingUp}
-            className="h-6 justify-self-start px-2 text-[11px] max-lg:h-9 max-lg:text-[12px]"
+            className="h-6 justify-self-start px-2 text-xs max-lg:h-9 max-lg:text-sm"
             onClick={() => void topUp()}
           >
             {toppingUp ? <Loader2Icon className="animate-spin" /> : null}
@@ -766,7 +766,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
       {needsBackup && chainVersion != null ? (
         <div
           data-testid="backup-passkey-notice"
-          className="glass relative grid gap-1.5 rounded-xl py-2 pr-2.5 pl-6 text-[11px] before:absolute before:top-[13px] before:left-2.5 before:size-1.5 before:rounded-full before:bg-warning before:shadow-[0_0_6px_var(--warning)]"
+          className="glass relative grid gap-1.5 rounded-xl py-2 pr-2.5 pl-6 text-xs before:absolute before:top-[13px] before:left-2.5 before:size-1.5 before:rounded-full before:bg-warning before:shadow-[0_0_6px_var(--warning)]"
         >
           <span>
             This note is anchored with your only passkey. Add a backup on another device or a security key, so
@@ -777,7 +777,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
             size="sm"
             variant="outline"
             disabled={addingPasskey}
-            className="h-6 justify-self-start px-2 text-[11px] max-lg:h-9 max-lg:text-[12px]"
+            className="h-6 justify-self-start px-2 text-xs max-lg:h-9 max-lg:text-sm"
             onClick={() => void addBackupPasskey()}
           >
             {addingPasskey ? <Loader2Icon className="animate-spin" /> : null}
@@ -790,7 +790,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
         <div
           role="alert"
           data-testid="funding-warning"
-          className="glass relative grid gap-1.5 rounded-xl py-2 pr-2.5 pl-6 text-[11px] before:absolute before:top-[13px] before:left-2.5 before:size-1.5 before:rounded-full before:bg-warning before:shadow-[0_0_6px_var(--warning)]"
+          className="glass relative grid gap-1.5 rounded-xl py-2 pr-2.5 pl-6 text-xs before:absolute before:top-[13px] before:left-2.5 before:size-1.5 before:rounded-full before:bg-warning before:shadow-[0_0_6px_var(--warning)]"
         >
           <span>
             {fundingError ??
@@ -802,7 +802,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
               size="sm"
               variant="outline"
               disabled={funding}
-              className="h-6 justify-self-start px-2 text-[11px] max-lg:h-9 max-lg:text-[12px]"
+              className="h-6 justify-self-start px-2 text-xs max-lg:h-9 max-lg:text-sm"
               onClick={() => void fundAccount()}
             >
               {funding ? <Loader2Icon className="animate-spin" /> : null}
@@ -815,7 +815,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
       {markedDone ? (
         <div
           data-testid="marked-done"
-          className="glass flex items-center gap-2 rounded-xl px-2.5 py-2 text-[12px] max-lg:text-[13px]"
+          className="glass flex items-center gap-2 rounded-xl px-2.5 py-2 text-sm max-lg:text-base"
         >
           <CircleCheckIcon className="text-success size-4 shrink-0" strokeWidth={2} aria-hidden />
           <span className="flex-1">
@@ -849,7 +849,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
       ) : null}
 
       {signingRefusal ? (
-        <p data-testid="signing-notice" className="glass text-muted-foreground rounded-xl px-2.5 py-2 text-[11px]">
+        <p data-testid="signing-notice" className="glass text-muted-foreground rounded-xl px-2.5 py-2 text-xs">
           {NOTE_SIGNING_NOTICE[signingRefusal]}
         </p>
       ) : (
@@ -879,13 +879,13 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
         </Button>
       )}
       {canSign && paysOwnFees && !lowBalance ? (
-        <p className="text-muted-foreground text-[11px]" data-testid="fee-note">
+        <p className="text-muted-foreground text-xs" data-testid="fee-note">
           Each write pays its network fee from your wallet, never more than {formatXlm(MAX_USER_FEE_STROOPS)} XLM.
         </p>
       ) : null}
 
       {registrationPending ? (
-        <p data-testid="registration-pending" className="glass text-muted-foreground rounded-xl px-2.5 py-2 text-[11px]">
+        <p data-testid="registration-pending" className="glass text-muted-foreground rounded-xl px-2.5 py-2 text-xs">
           {REGISTRATION_PENDING}
         </p>
       ) : null}
@@ -900,7 +900,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
             type="button"
             size="sm"
             variant="outline"
-            className="h-7 flex-1 px-2 text-[11px] max-lg:h-10 max-lg:text-[13px]"
+            className="h-7 flex-1 px-2 text-xs max-lg:h-10 max-lg:text-base"
             onClick={() =>
               void copy(`${window.location.origin}/d/${docId}`, "Audit link")
             }
@@ -912,7 +912,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
             type="button"
             size="sm"
             variant="outline"
-            className="h-7 flex-1 px-2 text-[11px] max-lg:h-10 max-lg:text-[13px]"
+            className="h-7 flex-1 px-2 text-xs max-lg:h-10 max-lg:text-base"
             disabled={unanchored || localHash == null}
             title={
               unanchored
@@ -936,7 +936,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
             variant="outline"
             disabled={noWallet}
             title={noWallet ? "Create a passkey wallet first" : "Share this note as a community template"}
-            className="h-7 w-full px-2 text-[11px] max-lg:h-10 max-lg:text-[13px]"
+            className="h-7 w-full px-2 text-xs max-lg:h-10 max-lg:text-base"
             data-testid="publish-template"
             onClick={() => setPublishOpen(true)}
           >
@@ -958,7 +958,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
 
       {chainVersion != null && publishHeadings !== undefined ? (
         <label
-          className="text-muted-foreground flex items-center gap-2 text-[11px]"
+          className="text-muted-foreground flex items-center gap-2 text-xs"
           title={canPublishHeadings ? undefined : "Only an admin of this workspace can change this"}
         >
           <input
@@ -973,7 +973,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
       ) : null}
       {chainVersion != null && publishSnapshots !== undefined ? (
         <label
-          className="text-muted-foreground flex items-center gap-2 text-[11px]"
+          className="text-muted-foreground flex items-center gap-2 text-xs"
           title={
             canPublishHeadings
               ? "Anyone can then read each anchored version's full text, and the plan vs shipped page checks it against the ledger in their browser"
@@ -1017,7 +1017,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
           onAddCopy={canSign && !history?.incomplete ? (version, file) => void addPastVersion(version, file) : null}
         />
       ) : chainVersion != null ? (
-        <div className="text-muted-foreground flex items-center justify-between gap-2 text-[11px]">
+        <div className="text-muted-foreground flex items-center justify-between gap-2 text-xs">
           On-chain version
           <StatusTag tone="onchain" className="font-mono">
             v{chainVersion}
@@ -1044,7 +1044,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
               onValueChange={(next) => next && setNodeId(next as string)}
               items={Object.fromEntries(flatNodes.map((n) => [n.id, n.label]))}
             >
-              <SelectTrigger aria-label="Node" className="h-8 text-[12px] max-lg:h-10 max-lg:text-base">
+              <SelectTrigger aria-label="Node" className="h-8 text-sm max-lg:h-10 max-lg:text-[16px]/[calc(24/16)]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -1060,7 +1060,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
           <label className="text-muted-foreground grid gap-1">
             Status
             <Select value={status} onValueChange={(next) => next && setStatus(next as NodeStatus)}>
-              <SelectTrigger aria-label="Status" className="h-8 text-[12px] max-lg:h-10 max-lg:text-base">
+              <SelectTrigger aria-label="Status" className="h-8 text-sm max-lg:h-10 max-lg:text-[16px]/[calc(24/16)]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -1076,7 +1076,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
           <label className="text-muted-foreground grid gap-1">
             Tool
             <input
-              className="text-foreground focus-visible:border-ring focus-visible:ring-ring/50 h-8 max-lg:h-10 max-lg:text-base rounded-[10px] border border-[var(--glass-lo)] bg-[var(--glass)] px-2.5 shadow-[inset_0_1px_0_0_var(--glass-hi)] outline-none focus-visible:ring-3"
+              className="text-foreground focus-visible:border-ring focus-visible:ring-ring/50 h-8 max-lg:h-10 max-lg:text-[16px]/[calc(24/16)] rounded-[10px] border border-glass-lo bg-glass px-2.5 shadow-[inset_0_1px_0_0_var(--glass-hi)] outline-none focus-visible:ring-3"
               placeholder="n8n / Make / Retool"
               value={tool}
               onChange={(e) => setTool(e.target.value)}
@@ -1086,7 +1086,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
           <label className="text-muted-foreground grid gap-1">
             Artifact
             <input
-              className="text-foreground focus-visible:border-ring focus-visible:ring-ring/50 h-8 max-lg:h-10 max-lg:text-base rounded-[10px] border border-[var(--glass-lo)] bg-[var(--glass)] px-2.5 shadow-[inset_0_1px_0_0_var(--glass-hi)] outline-none focus-visible:ring-3"
+              className="text-foreground focus-visible:border-ring focus-visible:ring-ring/50 h-8 max-lg:h-10 max-lg:text-[16px]/[calc(24/16)] rounded-[10px] border border-glass-lo bg-glass px-2.5 shadow-[inset_0_1px_0_0_var(--glass-hi)] outline-none focus-visible:ring-3"
               placeholder="wf_id or URL"
               value={artifact}
               onChange={(e) => setArtifact(e.target.value)}

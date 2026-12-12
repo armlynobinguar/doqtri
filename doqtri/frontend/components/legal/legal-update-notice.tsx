@@ -43,7 +43,7 @@ export function LegalUpdateNotice() {
   return (
     <div
       data-testid="legal-update-notice"
-      className="flex shrink-0 items-center gap-2 border-b border-[var(--glass-lo)] bg-[var(--glass)] px-3 py-1.5 text-[12px] shadow-[inset_0_1px_0_0_var(--glass-hi)]"
+      className="flex shrink-0 items-center gap-2 border-b border-glass-lo bg-glass px-3 py-1.5 text-sm shadow-[inset_0_1px_0_0_var(--glass-hi)]"
     >
       <p className="text-muted-foreground min-w-0 flex-1 leading-snug">
         Our{" "}

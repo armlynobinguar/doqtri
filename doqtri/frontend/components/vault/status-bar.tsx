@@ -36,7 +36,7 @@ export function StatusBar({
   return (
     <footer
       className={cn(
-        "bg-sidebar border-border text-label flex h-7 shrink-0 items-center gap-4 border-t px-3 text-[11px] select-none",
+        "bg-sidebar border-border text-label flex h-7 shrink-0 items-center gap-4 border-t px-3 text-xs select-none",
         className,
       )}
     >
@@ -72,7 +72,7 @@ export function StatusBar({
               <Button
                 variant="link"
                 aria-label="Retry saving"
-                className="text-destructive h-auto p-0 text-[11px] underline"
+                className="text-destructive h-auto p-0 text-xs underline"
                 onClick={(e) => {
                   e.currentTarget.closest<HTMLElement>('[role="status"]')?.focus();
                   onRetrySave();

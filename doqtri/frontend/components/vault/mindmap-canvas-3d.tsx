@@ -9,6 +9,7 @@ import type { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js
 import {
   useLoadedFont,
   useLookup,
+  useThemedLook,
   type MindmapCanvasHandle,
   type MindmapCanvasProps,
 } from "@/components/vault/mindmap-canvas";
@@ -163,7 +164,7 @@ export default function MindmapCanvas3D({
   onNodeClick,
   isClickable = () => onNodeClick !== undefined,
   emptyMessage = "Nothing to map yet.",
-  look,
+  look: savedLook,
   editing = false,
   selectedId = null,
   onSelect,
@@ -172,6 +173,7 @@ export default function MindmapCanvas3D({
   lockedId = null,
   onLockChange,
 }: MindmapCanvasProps & { look: MindmapStyle }) {
+  const look = useThemedLook(savedLook);
   const containerRef = useRef<HTMLDivElement>(null);
   const fgRef = useRef<Instance | undefined>(undefined);
   const bloomRef = useRef<UnrealBloomPass | null>(null);
@@ -552,7 +554,7 @@ export default function MindmapCanvas3D({
   if (graph.nodes.length === 0) {
     return (
       <div ref={containerRef} className="relative min-h-0 flex-1 overflow-hidden">
-        <p className="text-label absolute inset-0 flex items-center justify-center px-4 text-center text-[12px]">
+        <p className="text-label absolute inset-0 flex items-center justify-center px-4 text-center text-sm">
           {emptyMessage}
         </p>
       </div>
