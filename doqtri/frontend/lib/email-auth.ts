@@ -52,3 +52,37 @@ export function signInDescription(next: string): string {
     ? "Sign in to open your notes, graph, and mindmap."
     : "Sign in to open the page you were sent to. You'll go straight back to it.";
 }
+
+/** Shown for any auth error without a sentence of its own below. */
+export const UNKNOWN_AUTH_ERROR = "Something went wrong. Try again.";
+
+const AUTH_ERROR_SENTENCES: Record<string, string> = {
+  invalid_credentials: "That email and password don't match. Try again, or reset your password.",
+  email_not_confirmed: "Confirm your email before you sign in. The link is in your inbox.",
+  user_already_exists: "An account with that email already exists. Sign in instead.",
+  email_exists: "An account with that email already exists. Sign in instead.",
+  email_address_invalid: "Enter a valid email address.",
+  weak_password: "Choose a longer password that is harder to guess.",
+  same_password: "Choose a new password, not the one you use now.",
+  over_email_send_rate_limit: "Too many emails sent. Wait a few minutes, then try again.",
+  over_request_rate_limit: "Too many tries. Wait a few minutes, then try again.",
+  captcha_failed: "The security check failed. Wait for it to finish, then try again.",
+  signup_disabled: "New accounts are closed right now.",
+  session_not_found: "This reset link expired or was already used. Request a new one.",
+  session_expired: "This reset link expired or was already used. Request a new one.",
+  refresh_token_not_found: "This reset link expired or was already used. Request a new one.",
+  AuthSessionMissingError: "This reset link expired or was already used. Request a new one.",
+  AuthRetryableFetchError: "We couldn't reach the server. Check your connection and try again.",
+};
+
+/**
+ * A plain sentence for a Supabase Auth error, so raw messages such as
+ * "Auth session missing!" never reach an auth screen (DOQ-75).
+ */
+export function authErrorMessage(error: unknown): string {
+  const { code, name } = (error ?? {}) as { code?: unknown; name?: unknown };
+  for (const key of [code, name]) {
+    if (typeof key === "string" && Object.hasOwn(AUTH_ERROR_SENTENCES, key)) return AUTH_ERROR_SENTENCES[key];
+  }
+  return UNKNOWN_AUTH_ERROR;
+}

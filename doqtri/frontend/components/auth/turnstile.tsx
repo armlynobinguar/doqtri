@@ -1,6 +1,8 @@
 "use client";
 
-import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { RotateCwIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 /**
  * Cloudflare Turnstile, the CAPTCHA Supabase Auth checks on email sign-up,
@@ -8,6 +10,9 @@ import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
  *
  * Without NEXT_PUBLIC_TURNSTILE_SITE_KEY nothing renders and no token is sent,
  * which only works while CAPTCHA protection is off in Supabase (local dev).
+ *
+ * If the script is blocked or the widget errors, the form's submit stays
+ * disabled (no token), so this says why and offers a Retry (DOQ-75).
  */
 export const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || "";
 
@@ -33,11 +38,14 @@ function loadTurnstile(): Promise<TurnstileApi> {
     const script = document.createElement("script");
     script.src = SCRIPT_SRC;
     script.async = true;
-    script.onload = () => (window.turnstile ? resolve(window.turnstile) : reject(new Error("Turnstile failed to load")));
-    script.onerror = () => {
+    const fail = () => {
+      // Forget the failed attempt so Retry loads the script again.
       scriptLoading = null;
+      script.remove();
       reject(new Error("Turnstile failed to load"));
     };
+    script.onload = () => (window.turnstile ? resolve(window.turnstile) : fail());
+    script.onerror = fail;
     document.head.appendChild(script);
   });
   return scriptLoading;
@@ -53,6 +61,9 @@ export const Turnstile = forwardRef<TurnstileHandle, { onToken: (token: string |
     const container = useRef<HTMLDivElement>(null);
     const widget = useRef<string | null>(null);
     const onTokenRef = useRef(onToken);
+    const [failed, setFailed] = useState(false);
+    // Bumped by Retry to tear the widget down and load it again.
+    const [attempt, setAttempt] = useState(0);
 
     useEffect(() => {
       onTokenRef.current = onToken;
@@ -68,6 +79,11 @@ export const Turnstile = forwardRef<TurnstileHandle, { onToken: (token: string |
     useEffect(() => {
       if (!TURNSTILE_SITE_KEY) return;
       let cancelled = false;
+      const fail = () => {
+        if (cancelled) return;
+        setFailed(true);
+        onTokenRef.current(null);
+      };
       loadTurnstile()
         .then((api) => {
           if (cancelled || !container.current) return;
@@ -75,20 +91,43 @@ export const Turnstile = forwardRef<TurnstileHandle, { onToken: (token: string |
             sitekey: TURNSTILE_SITE_KEY,
             theme: "dark",
             size: "flexible",
-            callback: (token: string) => onTokenRef.current(token),
+            callback: (token: string) => {
+              setFailed(false);
+              onTokenRef.current(token);
+            },
             "expired-callback": () => onTokenRef.current(null),
-            "error-callback": () => onTokenRef.current(null),
+            "error-callback": fail,
           });
         })
-        .catch(() => onTokenRef.current(null));
+        .catch(fail);
       return () => {
         cancelled = true;
         if (widget.current && window.turnstile) window.turnstile.remove(widget.current);
         widget.current = null;
       };
-    }, []);
+    }, [attempt]);
+
+    function retry() {
+      setFailed(false);
+      setAttempt((n) => n + 1);
+    }
 
     if (!TURNSTILE_SITE_KEY) return null;
-    return <div ref={container} data-testid="turnstile" className="min-h-[65px] w-full" />;
+    return (
+      <>
+        <div ref={container} data-testid="turnstile" className={failed ? "w-full" : "min-h-[65px] w-full"} />
+        {failed ? (
+          <div data-testid="turnstile-failed" className="flex items-center justify-between gap-3">
+            <p role="alert" className="text-destructive text-[12px]">
+              Security check didn&apos;t load. Turn off blockers for this site or retry.
+            </p>
+            <Button type="button" variant="outline" size="sm" onClick={retry}>
+              <RotateCwIcon strokeWidth={1.5} />
+              Retry
+            </Button>
+          </div>
+        ) : null}
+      </>
+    );
   },
 );

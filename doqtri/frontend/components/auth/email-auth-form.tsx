@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Turnstile, TURNSTILE_SITE_KEY, type TurnstileHandle } from "@/components/auth/turnstile";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import { confirmUrl, MIN_PASSWORD_LENGTH, signUpProblem, withNext } from "@/lib/email-auth";
+import { authErrorMessage, confirmUrl, MIN_PASSWORD_LENGTH, signUpProblem, withNext } from "@/lib/email-auth";
 import { isReservedEmail } from "@/lib/wallet-address";
 import { markReturningVisitor } from "@/lib/returning-visitor";
 
@@ -83,7 +83,7 @@ export function EmailAuthForm({ mode, next = "/vault" }: { mode: Mode; next?: st
       markReturningVisitor();
       enterVault();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong. Try again.");
+      setError(authErrorMessage(err));
       setBusy(false);
     }
   }
@@ -103,7 +103,7 @@ export function EmailAuthForm({ mode, next = "/vault" }: { mode: Mode; next?: st
       options: { emailRedirectTo: confirmUrl(window.location.origin, next), captchaToken: token },
     });
     setBusy(false);
-    if (resendError) setError(resendError.message);
+    if (resendError) setError(authErrorMessage(resendError));
     else {
       setUnconfirmed(false);
       setSentTo(email.trim());

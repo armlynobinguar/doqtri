@@ -99,15 +99,26 @@ export async function proxy(request: NextRequest) {
   const isAuthCallback = pathname.startsWith("/auth/");
   // Shared referral links remember the code, then send the visitor to sign up.
   const isReferralLink = pathname.startsWith("/r/");
-  if (isAuditRoute || isDocsRoute || isLegalRoute || isPromoRoute || isDemoRoute || isAuthCallback || isReferralLink) {
+  // Opened signed out (an expired or used reset link), the page says so and
+  // links to a new one rather than dropping the visitor on the landing (DOQ-75).
+  const isPasswordReset = pathname === "/reset-password";
+  if (
+    isAuditRoute ||
+    isDocsRoute ||
+    isLegalRoute ||
+    isPromoRoute ||
+    isDemoRoute ||
+    isAuthCallback ||
+    isReferralLink ||
+    isPasswordReset
+  ) {
     return response;
   }
 
   // Unauthenticated users may view the landing and the sign-in screens.
   // A vault page (a shared note link, say) goes to sign-in with `?next=`, so
-  // the visitor lands back on it afterwards. Everything else (including
-  // /reset-password, which the emailed link reaches already signed in) goes
-  // to the landing.
+  // the visitor lands back on it afterwards. Everything else goes to the
+  // landing.
   if (!user && !isPublicRoute) {
     if (isSignInTarget(pathname)) {
       const next = safeNextPath(pathname + request.nextUrl.search);

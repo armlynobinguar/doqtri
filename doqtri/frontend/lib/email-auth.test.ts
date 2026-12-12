@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { confirmUrl, safeNextPath, signInDescription, signUpProblem, withNext } from "./email-auth";
+import { AuthError, AuthRetryableFetchError, AuthSessionMissingError, AuthWeakPasswordError } from "@supabase/supabase-js";
+import {
+  authErrorMessage,
+  confirmUrl,
+  safeNextPath,
+  signInDescription,
+  signUpProblem,
+  UNKNOWN_AUTH_ERROR,
+  withNext,
+} from "./email-auth";
 
 describe("email sign-up checks", () => {
   it("accepts a normal email and a long enough password", () => {
@@ -51,5 +60,29 @@ describe("the sign-in card's line of context (DOQ-69)", () => {
     expect(signInDescription("/vault")).toBe(usual);
     expect(signInDescription("/promo")).toBe(usual);
     expect(signInDescription("/vaulted")).toBe(usual);
+  });
+});
+
+describe("auth error sentences (DOQ-75)", () => {
+  it("maps known Supabase errors to plain sentences, never the raw message", () => {
+    const wrong = new AuthError("Invalid login credentials", 400, "invalid_credentials");
+    expect(authErrorMessage(wrong)).toMatch(/don't match/);
+    expect(authErrorMessage(new AuthSessionMissingError())).toMatch(/expired or was already used/);
+    expect(authErrorMessage(new AuthWeakPasswordError("Password is known to be weak", 422, ["pwned"]))).toMatch(
+      /longer password/,
+    );
+    expect(authErrorMessage(new AuthRetryableFetchError("Failed to fetch", 0))).toMatch(/connection/);
+    expect(authErrorMessage(new AuthError("captcha protection: request disallowed", 400, "captcha_failed"))).toMatch(
+      /security check/,
+    );
+  });
+
+  it("falls back to one sentence for anything unknown", () => {
+    expect(authErrorMessage(new AuthError("Database error saving new user", 500, "unexpected_failure"))).toBe(
+      UNKNOWN_AUTH_ERROR,
+    );
+    expect(authErrorMessage(new Error("boom"))).toBe(UNKNOWN_AUTH_ERROR);
+    expect(authErrorMessage(null)).toBe(UNKNOWN_AUTH_ERROR);
+    expect(authErrorMessage({ code: "toString" })).toBe(UNKNOWN_AUTH_ERROR);
   });
 });
