@@ -178,7 +178,7 @@ function PayoutFormLoader({
   if (error) {
     return (
       <div className="grid justify-items-start gap-3" data-testid="payout-load-error">
-        <p role="alert" className="text-destructive text-[13px]">
+        <p role="alert" className="text-destructive text-base">
           {error}
         </p>
         <Button type="button" size="sm" variant="outline" onClick={() => setAttempt((n) => n + 1)}>
@@ -189,7 +189,7 @@ function PayoutFormLoader({
     );
   }
   return (
-    <p className="text-muted-foreground flex items-center gap-2 text-[13px]" role="status" data-testid="payout-loading">
+    <p className="text-muted-foreground flex items-center gap-2 text-base" role="status" data-testid="payout-loading">
       <Loader2Icon className="size-4 animate-spin" /> Loading your details…
     </p>
   );
@@ -332,10 +332,10 @@ export function PayoutForm({
       : `${memoLength}/${PAYOUT_MEMO_MAX_BYTES} characters: English letters, digits, spaces and common symbols.`;
 
   return (
-    <form onSubmit={submit} noValidate className="grid min-w-0 gap-4 text-[13px]" data-testid="payout-form">
+    <form onSubmit={submit} noValidate className="grid min-w-0 gap-4 text-base" data-testid="payout-form">
       {!canEdit ? (
         <p
-          className="text-muted-foreground rounded-xl border border-[var(--glass-lo)] bg-[var(--glass)] px-3 py-2"
+          className="text-muted-foreground rounded-xl border border-glass-lo bg-glass px-3 py-2"
           data-testid="payout-read-only"
         >
           You don&apos;t have an eligible referral right now, so these details can&apos;t be changed.
@@ -351,7 +351,7 @@ export function PayoutForm({
         aria-describedby={errors.method ? errorId("method") : undefined}
         data-testid="payout-method"
       >
-        <legend className="text-muted-foreground mb-1 text-[12px]">
+        <legend className="text-muted-foreground mb-1 text-sm">
           Payout method
           <RequiredMark />
         </legend>
@@ -367,8 +367,8 @@ export function PayoutForm({
               className={cn(
                 "has-[:focus-visible]:ring-ring/50 flex min-w-0 cursor-pointer flex-col rounded-xl border p-3 transition-colors has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 has-[:focus-visible]:ring-3",
                 draft.method === value
-                  ? "text-foreground border-[var(--glass-hi)] bg-[var(--glass-strong)]"
-                  : "text-muted-foreground hover:text-foreground border-[var(--glass-lo)] bg-[var(--glass)] hover:border-[var(--glass-hi)]",
+                  ? "text-foreground border-glass-hi bg-glass-strong"
+                  : "text-muted-foreground hover:text-foreground border-glass-lo bg-glass hover:border-glass-hi",
                 errors.method && "border-destructive/60",
               )}
             >
@@ -385,8 +385,8 @@ export function PayoutForm({
                 onChange={() => update("method", value)}
                 data-testid={`payout-method-${value}`}
               />
-              <span className="text-[13px] font-medium">{label}</span>
-              <span className="text-[12px] opacity-80">{hint}</span>
+              <span className="text-base font-medium">{label}</span>
+              <span className="text-sm opacity-80">{hint}</span>
             </label>
           ))}
         </div>
@@ -395,7 +395,7 @@ export function PayoutForm({
 
       {draft.method === "xlm" ? (
         <div className="grid min-w-0 gap-3" data-testid="payout-xlm">
-          <ul className="text-muted-foreground grid list-disc gap-1.5 pl-4 text-[12px]" data-testid="payout-xlm-notes">
+          <ul className="text-muted-foreground grid list-disc gap-1.5 pl-4 text-sm" data-testid="payout-xlm-notes">
             <li>
               Doqtri runs on testnet, but rewards are real XLM on mainnet. The address must be an activated mainnet
               account. We don&apos;t fill in your Doqtri wallet, because it&apos;s a testnet wallet.
@@ -427,7 +427,7 @@ export function PayoutForm({
             aria-describedby={[hintId("memoType"), errors.memoType ? errorId("memoType") : null].filter(Boolean).join(" ")}
             data-testid="payout-memo-type"
           >
-            <legend className="text-muted-foreground mb-1 text-[12px]">Memo type</legend>
+            <legend className="text-muted-foreground mb-1 text-sm">Memo type</legend>
             <div className="flex flex-wrap gap-2">
               {(
                 [
@@ -438,10 +438,10 @@ export function PayoutForm({
                 <label
                   key={value}
                   className={cn(
-                    "has-[:focus-visible]:ring-ring/50 flex min-h-9 cursor-pointer items-center rounded-[10px] border px-3 text-[13px] transition-colors has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 has-[:focus-visible]:ring-3",
+                    "has-[:focus-visible]:ring-ring/50 flex min-h-9 cursor-pointer items-center rounded-[10px] border px-3 text-base transition-colors has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 has-[:focus-visible]:ring-3",
                     draft.memoType === value
-                      ? "text-foreground border-[var(--glass-hi)] bg-[var(--glass-strong)]"
-                      : "text-muted-foreground hover:text-foreground border-[var(--glass-lo)] bg-[var(--glass)] hover:border-[var(--glass-hi)]",
+                      ? "text-foreground border-glass-hi bg-glass-strong"
+                      : "text-muted-foreground hover:text-foreground border-glass-lo bg-glass hover:border-glass-hi",
                   )}
                 >
                   <input
@@ -459,7 +459,7 @@ export function PayoutForm({
                 </label>
               ))}
             </div>
-            <p id={hintId("memoType")} className="text-label text-[12px]">
+            <p id={hintId("memoType")} className="text-label text-sm">
               If your address is at an exchange, use the memo and the type it shows. Sent as the wrong type, a memo
               may not reach your account.
             </p>
@@ -527,7 +527,7 @@ export function PayoutForm({
           onChange={updateFeedback}
         />
       ) : testimonial.kind === "unavailable" ? (
-        <p className="text-muted-foreground text-[12px]" data-testid="testimonial-unavailable">
+        <p className="text-muted-foreground text-sm" data-testid="testimonial-unavailable">
           {TESTIMONIAL_LOAD_FAILED}
         </p>
       ) : null}
@@ -575,7 +575,7 @@ export function PayoutForm({
  */
 function PayoutPrivacyNote({ sharing = false }: { sharing?: boolean }) {
   return (
-    <div className="text-muted-foreground grid gap-1.5 text-[12px]" data-testid="payout-privacy">
+    <div className="text-muted-foreground grid gap-1.5 text-sm" data-testid="payout-privacy">
       <p>
         Only you and Doqtri&apos;s admins can see these details. We use them only to pay your referral rewards.
         {sharing ? (
@@ -613,7 +613,7 @@ function RequiredMark() {
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={id} role="alert" className="text-destructive text-[12px]">
+    <p id={id} role="alert" className="text-destructive text-sm">
       {message}
     </p>
   );
@@ -636,13 +636,13 @@ function PayoutFieldRow({
 }) {
   return (
     <div className="grid min-w-0 gap-1">
-      <label htmlFor={id} className="text-muted-foreground text-[12px]">
+      <label htmlFor={id} className="text-muted-foreground text-sm">
         {label}
         {required ? <RequiredMark /> : <span className="text-label"> (optional)</span>}
       </label>
       {children}
       {hint ? (
-        <p id={`${id}-hint`} className="text-label text-[12px]">
+        <p id={`${id}-hint`} className="text-label text-sm">
           {hint}
         </p>
       ) : null}

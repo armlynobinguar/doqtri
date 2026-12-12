@@ -30,9 +30,9 @@ const MarkdownEditor = dynamic(() => import("@/components/vault/live-editor/mark
 type View = "note" | "map";
 
 const primary =
-  "inline-flex h-8 items-center rounded-lg bg-foreground px-3 text-xs font-medium text-background transition-opacity hover:opacity-90";
+  "inline-flex h-8 items-center rounded-lg bg-foreground px-3 text-sm/[calc(16/12)] font-medium text-background transition-opacity hover:opacity-90";
 const secondary =
-  "inline-flex h-8 items-center rounded-lg border border-border px-3 text-xs font-medium transition-colors hover:bg-[var(--glass-strong)]";
+  "inline-flex h-8 items-center rounded-lg border border-border px-3 text-sm/[calc(16/12)] font-medium transition-colors hover:bg-glass-strong";
 
 /**
  * A read-only vault for visitors: the explorer, the note and its mindmap, with
@@ -52,9 +52,9 @@ export function DemoVault({ notes, active }: { notes: readonly DemoNote[]; activ
         <div className="flex min-w-0 items-center gap-2">
           <Link href="/" aria-label="Doqtri home" className="flex items-center gap-2">
             <DoqtriMark className="size-6" glow={false} />
-            <span className="text-sm font-semibold">Doqtri</span>
+            <span className="text-md/[calc(20/14)] font-semibold">Doqtri</span>
           </Link>
-          <span className="border-border text-muted-foreground inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px]">
+          <span className="border-border text-muted-foreground inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs">
             <LockIcon className="size-3" strokeWidth={1.5} />
             Demo vault · read-only
           </span>
@@ -75,21 +75,21 @@ export function DemoVault({ notes, active }: { notes: readonly DemoNote[]; activ
           aria-label="Demo notes"
           className="border-border shrink-0 border-r p-2 lg:w-64 lg:overflow-y-auto max-lg:flex max-lg:gap-1.5 max-lg:overflow-x-auto max-lg:border-r-0 max-lg:border-b"
         >
-          <p className="text-muted-foreground px-2 pb-2 text-[11px] tracking-wide uppercase max-lg:hidden">Notes</p>
+          <p className="text-muted-foreground px-2 pb-2 text-xs tracking-wide uppercase max-lg:hidden">Notes</p>
           {notes.map((note) => (
             <Link
               key={note.id}
               href={`/demo/${note.id}`}
               aria-current={note.id === active.id ? "page" : undefined}
               className={cn(
-                "flex items-start gap-2 rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-[var(--glass-strong)] max-lg:shrink-0 max-lg:whitespace-nowrap",
-                note.id === active.id && "bg-[var(--glass-strong)] font-medium",
+                "flex items-start gap-2 rounded-lg px-2 py-1.5 text-md/[calc(20/14)] transition-colors hover:bg-glass-strong max-lg:shrink-0 max-lg:whitespace-nowrap",
+                note.id === active.id && "bg-glass-strong font-medium",
               )}
             >
               <FileTextIcon className="mt-0.5 size-3.5 shrink-0 opacity-70" strokeWidth={1.5} />
               <span className="min-w-0">
                 <span className="block truncate">{note.title}</span>
-                <span className="text-muted-foreground block text-[11px] leading-snug font-normal max-lg:hidden">
+                <span className="text-muted-foreground block text-xs leading-snug font-normal max-lg:hidden">
                   {note.description}
                 </span>
               </span>
@@ -105,8 +105,8 @@ export function DemoVault({ notes, active }: { notes: readonly DemoNote[]; activ
               aria-selected={view === v}
               onClick={() => setView(v)}
               className={cn(
-                "flex-1 rounded-lg py-1 text-xs",
-                view === v ? "bg-[var(--glass-strong)] font-medium" : "text-muted-foreground",
+                "flex-1 rounded-lg py-1 text-sm/[calc(16/12)]",
+                view === v ? "bg-glass-strong font-medium" : "text-muted-foreground",
               )}
             >
               {v === "note" ? "Note" : "Map"}
@@ -140,7 +140,7 @@ export function DemoVault({ notes, active }: { notes: readonly DemoNote[]; activ
                 }}
               />
             </div>
-            <aside className="border-border mt-8 rounded-xl border p-4 text-sm">
+            <aside className="border-border mt-8 rounded-xl border p-4 text-md/[calc(20/14)]">
               <p className="font-medium">Save &amp; anchor is turned off in the demo</p>
               <p className="text-muted-foreground mt-1">
                 In your own vault, one click writes this note&apos;s hash to Stellar and gives it a public audit page.
@@ -161,7 +161,7 @@ export function DemoVault({ notes, active }: { notes: readonly DemoNote[]; activ
             aria-label={`${active.title} mindmap`}
             className={cn("relative flex min-h-0 min-w-0 flex-1 flex-col", view !== "map" && "max-lg:hidden")}
           >
-            <div className="text-muted-foreground pointer-events-none absolute top-2 left-3 z-10 flex items-center gap-1.5 text-[11px]">
+            <div className="text-muted-foreground pointer-events-none absolute top-2 left-3 z-10 flex items-center gap-1.5 text-xs">
               <NetworkIcon className="size-3.5" strokeWidth={1.5} />
               Mindmap from this note&apos;s headings
             </div>

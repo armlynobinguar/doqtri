@@ -75,22 +75,22 @@ export function LiveMindmapPane({
         {mindmap ? (
           <Tabs value={view} onValueChange={(value) => setChosen(value as View)}>
             <TabsList className="h-8">
-              <TabsTrigger value="headings" className="text-muted-foreground px-2.5 text-[12px]">
+              <TabsTrigger value="headings" className="text-muted-foreground px-2.5 text-sm">
                 Headings
               </TabsTrigger>
-              <TabsTrigger value="concept" className="text-muted-foreground px-2.5 text-[12px]">
+              <TabsTrigger value="concept" className="text-muted-foreground px-2.5 text-sm">
                 Concept map
               </TabsTrigger>
             </TabsList>
           </Tabs>
         ) : (
           // No stored map: nothing to switch to, so no switch.
-          <span className="text-label px-1 text-[11px]">From headings</span>
+          <span className="text-label px-1 text-xs">From headings</span>
         )}
 
         {view === "concept" && (
           <div className="flex min-w-0 items-center gap-1">
-            <span className="text-label truncate text-[11px]" aria-live="polite">
+            <span className="text-label truncate text-xs" aria-live="polite">
               {stale ? "Note has changed" : "Up to date"}
             </span>
             <Tooltip>
@@ -100,7 +100,7 @@ export function LiveMindmapPane({
                 onClick={rebuild}
                 className={cn(
                   // The muted lavender is reserved for AI affordances, and this is one.
-                  "text-accent/80 hover:text-accent focus-visible:ring-ring flex size-7 shrink-0 items-center justify-center rounded-md transition-colors duration-150 hover:bg-[var(--glass-strong)] focus-visible:ring-1 focus-visible:outline-hidden disabled:opacity-50 pointer-coarse:size-11",
+                  "text-accent/80 hover:text-accent flex size-7 shrink-0 items-center justify-center rounded-md transition-colors duration-150 hover:bg-glass-strong focus-visible:focus-ring disabled:opacity-50 pointer-coarse:size-11",
                   !stale && "opacity-60",
                 )}
               >
@@ -120,7 +120,7 @@ export function LiveMindmapPane({
       <Outline root={tree.root} />
 
       {empty ? (
-        <p className="text-label flex flex-1 items-center justify-center px-6 text-center text-[12px] leading-relaxed">
+        <p className="text-label flex flex-1 items-center justify-center px-6 text-center text-sm leading-relaxed">
           <span>
             No mindmap yet. Add a <code className="font-mono">## Heading</code> to grow the tree.
           </span>

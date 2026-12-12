@@ -177,8 +177,8 @@ export function BuyTemplateDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-3 text-[12px]">
-          <p className="text-foreground truncate text-[13px] font-semibold">{template.title}</p>
+        <div className="grid gap-3 text-sm">
+          <p className="text-foreground truncate text-base font-semibold">{template.title}</p>
 
           {quoting && !quote ? (
             <p className="text-muted-foreground flex items-center gap-2 py-4">

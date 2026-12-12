@@ -237,9 +237,9 @@ export default async function AuditPage(props: PageProps<"/d/[docId]">) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-10 sm:px-6 [--mark-fill:var(--brand-elevated)]">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/" className="inline-flex items-center gap-2 text-[17px] font-extrabold tracking-[-0.045em]">
+        <Link href="/" className="inline-flex items-center gap-2 text-xl font-extrabold tracking-[-0.045em]">
           <DoqtriMark className="h-auto w-7" glow={false} title="" />
-          Doqtri <span className="eyebrow ml-1 text-[10px]">audit</span>
+          Doqtri <span className="eyebrow ml-1 text-2xs">audit</span>
         </Link>
         <StatusTag tone="onchain">Stellar {network}</StatusTag>
       </header>
@@ -250,7 +250,7 @@ export default async function AuditPage(props: PageProps<"/d/[docId]">) {
         <EmptyState docId={docId} state={audit.state} />
       )}
 
-      <footer className="text-muted-foreground border-t border-[var(--glass-lo)] pt-5 text-[12px]">
+      <footer className="text-muted-foreground border-t border-glass-lo pt-5 text-sm">
         Read directly from the DoqtriRegistry contract{" "}
         <a
           className="text-primary font-mono underline-offset-2 hover:underline"
@@ -291,8 +291,8 @@ function EmptyState({
   return (
     <section className="glass grid gap-2 rounded-2xl px-6 py-7">
       <h1 className="display text-2xl">{copy.title}</h1>
-      <p className="text-muted-foreground text-[14px]">{copy.body}</p>
-      <p className="text-muted-foreground font-mono text-[12px] break-all">{docId}</p>
+      <p className="text-muted-foreground text-md">{copy.body}</p>
+      <p className="text-muted-foreground font-mono text-sm break-all">{docId}</p>
     </section>
   );
 }
@@ -351,7 +351,7 @@ function Anchored({
             v{doc.version}
           </StatusTag>
         </div>
-        <dl className="glass grid gap-x-6 gap-y-3.5 rounded-2xl px-6 py-5 text-[13px] sm:grid-cols-[max-content_1fr] sm:items-baseline">
+        <dl className="glass grid gap-x-6 gap-y-3.5 rounded-2xl px-6 py-5 text-base sm:grid-cols-[max-content_1fr] sm:items-baseline">
           <Field label="Document id">
             <span className="font-mono break-all">{docId}</span>
           </Field>
@@ -361,7 +361,7 @@ function Anchored({
           <Field label="Owner">
             <span className="font-mono break-all">{doc.owner ?? "—"}</span>
             {doc.owner && StrKey.isValidContract(doc.owner) ? (
-              <span className="text-muted-foreground block text-[12px]">
+              <span className="text-muted-foreground block text-sm">
                 Passkey wallet (a contract account) ·{" "}
                 <a
                   className="text-primary underline-offset-2 hover:underline"
@@ -408,8 +408,8 @@ function Anchored({
       </section>
 
       <section className="grid gap-3">
-        <h2 className="text-xl font-extrabold tracking-[-0.03em]">Check a copy</h2>
-        <p className="text-muted-foreground text-[14px]">
+        <h2 className="text-[20px]/[calc(28/20)] font-extrabold tracking-[-0.03em]">Check a copy</h2>
+        <p className="text-muted-foreground text-md">
           If you were sent this document, confirm it is exactly what the owner
           anchored.
         </p>
@@ -420,13 +420,13 @@ function Anchored({
         <details className="glass group/share rounded-2xl px-5 py-4" data-testid="share-embed-section">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 select-none [&::-webkit-details-marker]:hidden">
             <span>
-              <span className="block text-xl font-extrabold tracking-[-0.03em]">Share / Embed</span>
-              <span className="text-muted-foreground block text-[13px]">
+              <span className="block text-[20px]/[calc(28/20)] font-extrabold tracking-[-0.03em]">Share / Embed</span>
+              <span className="text-muted-foreground block text-base">
                 A badge for a README, or a card for a site or Notion page. Both show what this page shows.
               </span>
             </span>
-            <span className="text-muted-foreground text-[12px] group-open/share:hidden">Show</span>
-            <span className="text-muted-foreground hidden text-[12px] group-open/share:inline">Hide</span>
+            <span className="text-muted-foreground text-sm group-open/share:hidden">Show</span>
+            <span className="text-muted-foreground hidden text-sm group-open/share:inline">Hide</span>
           </summary>
           {/* #share links straight here: Chrome opens a closed <details> to show a fragment inside it. */}
           <div id="share" className="mt-4 scroll-mt-6">
@@ -437,12 +437,12 @@ function Anchored({
 
       <section className="grid gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h2 className="text-xl font-extrabold tracking-[-0.03em]">Version history</h2>
+          <h2 className="text-[20px]/[calc(28/20)] font-extrabold tracking-[-0.03em]">Version history</h2>
           {/* Plan vs shipped (DOQ-73): only for a history whose version numbers can be trusted. */}
           {history && !history.incomplete && history.versions.length > 1 ? (
             <Link
               href={diffHref(docId)}
-              className="text-primary text-[13px] underline-offset-2 hover:underline"
+              className="text-primary text-base underline-offset-2 hover:underline"
               data-testid="compare-versions"
             >
               Compare versions →
@@ -450,21 +450,21 @@ function Anchored({
           ) : null}
         </div>
         {history?.incomplete ? (
-          <p data-testid="history-incomplete" className="text-warning text-[13px]">
+          <p data-testid="history-incomplete" className="text-warning text-base">
             The contract reports v{doc.version}, but only {history.versions.length} of its
             transactions were found, so some versions are missing below. The current version
             above is read directly from the contract.
           </p>
         ) : null}
         {history?.partial ? (
-          <p data-testid="history-partial" className="text-muted-foreground text-[13px]">
+          <p data-testid="history-partial" className="text-muted-foreground text-base">
             Writes by the note&apos;s editors are found by reading bounded stretches of the
             ledger, and one of those reads could not be finished just now, so a write by an
             editor may be missing below.
           </p>
         ) : null}
         {signedAfterRemoval ? (
-          <p data-testid="signed-after-removal" className="text-warning text-[13px]">
+          <p data-testid="signed-after-removal" className="text-warning text-base">
             Some entries on this page were signed by a wallet after Doqtri had removed it from
             this note&apos;s workspace. They are marked &quot;Signed after removal&quot;.{" "}
             {history?.workspace
@@ -473,7 +473,7 @@ function Anchored({
           </p>
         ) : null}
         {history && history.versions.length > 0 ? (
-          <ol className="glass divide-y divide-[var(--glass-lo)] rounded-2xl text-[13px]">
+          <ol className="glass divide-y divide-glass-lo rounded-2xl text-base">
             {[...history.versions].reverse().map((v) => (
               <li
                 key={v.txHash}
@@ -498,7 +498,7 @@ function Anchored({
             ))}
           </ol>
         ) : history?.incomplete ? null : (
-          <p className="text-muted-foreground text-[14px]">
+          <p className="text-muted-foreground text-md">
             History could not be read from Horizon right now. The current
             version above is read directly from the contract.
           </p>
@@ -506,10 +506,10 @@ function Anchored({
       </section>
 
       <section className="grid gap-3">
-        <h2 className="text-xl font-extrabold tracking-[-0.03em]">Build status</h2>
+        <h2 className="text-[20px]/[calc(28/20)] font-extrabold tracking-[-0.03em]">Build status</h2>
         {history && history.nodes.length > 0 ? (
           <>
-            <ul className="glass divide-y divide-[var(--glass-lo)] rounded-2xl text-[13px]">
+            <ul className="glass divide-y divide-glass-lo rounded-2xl text-base">
               {history.nodes.map((node) => (
                 <li
                   key={node.nodeId}
@@ -521,7 +521,7 @@ function Anchored({
                         <span className="font-mono">{node.nodeId}</span>
                       )}
                     </span>
-                    <span className="text-muted-foreground block truncate text-[12px]">
+                    <span className="text-muted-foreground block truncate text-sm">
                       {node.tool || "—"}
                       {node.artifactRef ? ` · ${node.artifactRef}` : ""}
                     </span>
@@ -536,7 +536,7 @@ function Anchored({
                       <span
                         key={event.txHash}
                         data-testid="replaced-after-removal"
-                        className="text-muted-foreground mt-1 block text-[12px]"
+                        className="text-muted-foreground mt-1 block text-sm"
                       >
                         Earlier: {event.status} on {formatDate(event.closedAt)} ·{" "}
                         <a
@@ -556,7 +556,7 @@ function Anchored({
                       </span>
                     ))}
                   </span>
-                  <span className="text-muted-foreground inline-flex items-center gap-2 text-[12px]">
+                  <span className="text-muted-foreground inline-flex items-center gap-2 text-sm">
                     <StatusTag tone={statusTone(node.status)}>{node.status}</StatusTag>
                     as of v{node.docVersion}
                   </span>
@@ -572,7 +572,7 @@ function Anchored({
               ))}
             </ul>
             {labels ? null : (
-              <p className="text-muted-foreground text-[12px]">
+              <p className="text-muted-foreground text-sm">
                 Nodes are identified by position in the plan (root, h0, h1, …).
                 Heading names are private unless the owner chooses to publish
                 them.
@@ -580,12 +580,12 @@ function Anchored({
             )}
           </>
         ) : history ? (
-          <p className="text-muted-foreground text-[14px]">
+          <p className="text-muted-foreground text-md">
             No node statuses have been recorded for this document.
           </p>
         ) : (
           // Not "none recorded": the statuses are in the history that could not be read.
-          <p data-testid="build-status-unread" className="text-muted-foreground text-[14px]">
+          <p data-testid="build-status-unread" className="text-muted-foreground text-md">
             Node statuses could not be read from Horizon right now. Each heading&apos;s current
             status is still on the contract.
           </p>
@@ -598,7 +598,7 @@ function Anchored({
         <QditReceiptsSection receipts={receipts} labels={labels} chain={{ docId, doc, history, removals }} />
       ) : null}
 
-      <section className="glass grid gap-5 rounded-2xl px-6 py-5 text-[13px] sm:grid-cols-2">
+      <section className="glass grid gap-5 rounded-2xl px-6 py-5 text-base sm:grid-cols-2">
         <div className="grid content-start gap-1.5">
           <h2 className="eyebrow text-foreground/80">What this proves</h2>
           <ul className="text-muted-foreground list-disc space-y-1 pl-4">
@@ -653,7 +653,7 @@ function Signer({
 }) {
   const removal = signer ? removalInEffect(signer, closedAt, removals) : null;
   return (
-    <span className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]">
+    <span className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
       <span className="inline-flex items-center gap-1">
         {signer ? (
           <>
@@ -680,7 +680,7 @@ function Signer({
 function AutoVerified({ label }: { label: BotLabel | null }) {
   if (!label) return null;
   return (
-    <span className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-[12px]" data-testid="auto-verified">
+    <span className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-sm" data-testid="auto-verified">
       <StatusTag tone="info">{label.text}</StatusTag>
       <a className="text-primary underline-offset-2 hover:underline" href={label.prUrl} target="_blank" rel="noreferrer">
         PR →
@@ -695,7 +695,7 @@ function AutoVerified({ label }: { label: BotLabel | null }) {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <>
-      <dt className="eyebrow text-[10px]">{label}</dt>
+      <dt className="eyebrow text-2xs">{label}</dt>
       <dd className="min-w-0">{children}</dd>
     </>
   );

@@ -89,19 +89,19 @@ export default async function DiffPage(props: PageProps<"/d/[docId]/diff">) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-10 sm:px-6 [--mark-fill:var(--brand-elevated)]">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/" className="inline-flex items-center gap-2 text-[17px] font-extrabold tracking-[-0.045em]">
+        <Link href="/" className="inline-flex items-center gap-2 text-xl font-extrabold tracking-[-0.045em]">
           <DoqtriMark className="h-auto w-7" glow={false} title="" />
-          Doqtri <span className="eyebrow ml-1 text-[10px]">plan vs shipped</span>
+          Doqtri <span className="eyebrow ml-1 text-2xs">plan vs shipped</span>
         </Link>
         <StatusTag tone="onchain">Stellar {network}</StatusTag>
       </header>
 
       <div className="grid gap-2">
-        <Link href={`/d/${encodeURIComponent(docId)}`} className="text-primary text-[13px] underline-offset-2 hover:underline">
+        <Link href={`/d/${encodeURIComponent(docId)}`} className="text-primary text-base underline-offset-2 hover:underline">
           ← Audit page
         </Link>
         <h1 className="display text-3xl sm:text-4xl">{loaded.state === "anchored" && loaded.title ? loaded.title : "Plan vs shipped"}</h1>
-        <p className="text-muted-foreground font-mono text-[12px] break-all">{docId}</p>
+        <p className="text-muted-foreground font-mono text-sm break-all">{docId}</p>
       </div>
 
       {loaded.state === "anchored" ? (
@@ -126,7 +126,7 @@ function Empty({ title, body }: { title: string; body: string }) {
   return (
     <section className="glass grid gap-2 rounded-2xl px-6 py-7" data-testid="diff-empty">
       <h2 className="display text-2xl">{title}</h2>
-      <p className="text-muted-foreground text-[14px]">{body}</p>
+      <p className="text-muted-foreground text-md">{body}</p>
     </section>
   );
 }
@@ -217,12 +217,12 @@ function Compare({
 
   return (
     <>
-      <form method="get" action={`/d/${encodeURIComponent(docId)}/diff`} className="flex flex-wrap items-end gap-3 text-[13px]" data-testid="diff-picker">
+      <form method="get" action={`/d/${encodeURIComponent(docId)}/diff`} className="flex flex-wrap items-end gap-3 text-base" data-testid="diff-picker">
         <VersionSelect name="from" label="From" versions={versions} value={range.from} />
         <VersionSelect name="to" label="To" versions={versions} value={range.to} />
         <button
           type="submit"
-          className="h-9 rounded-[10px] border border-[var(--glass-lo)] bg-[var(--glass-strong)] px-3 font-medium hover:border-[var(--glass-hi)]"
+          className="h-9 rounded-[10px] border border-glass-lo bg-glass-strong px-3 font-medium hover:border-glass-hi"
         >
           Compare
         </button>
@@ -231,7 +231,7 @@ function Compare({
         </Link>
       </form>
       {range.notice ? (
-        <p className="text-warning text-[13px]" data-testid="diff-notice">
+        <p className="text-warning text-base" data-testid="diff-notice">
           {range.notice}
         </p>
       ) : null}
@@ -243,7 +243,7 @@ function Compare({
 
       <PlanDiffView key={`${range.from}-${range.to}`} from={from} to={to} title={title} bot={botAddress()} />
 
-      <section className="glass grid gap-5 rounded-2xl px-6 py-5 text-[13px] sm:grid-cols-2">
+      <section className="glass grid gap-5 rounded-2xl px-6 py-5 text-base sm:grid-cols-2">
         <div className="grid content-start gap-1.5">
           <h2 className="eyebrow text-foreground/80">Proven on-chain</h2>
           <ul className="text-muted-foreground list-disc space-y-1 pl-4">
@@ -270,11 +270,11 @@ function Compare({
 function VersionSelect({ name, label, versions, value }: { name: string; label: string; versions: ChainVersion[]; value: number }) {
   return (
     <label className="grid gap-1">
-      <span className="eyebrow text-[10px]">{label}</span>
+      <span className="eyebrow text-2xs">{label}</span>
       <select
         name={name}
         defaultValue={`v${value}`}
-        className="h-9 rounded-[10px] border border-[var(--glass-lo)] bg-[var(--glass)] px-2 font-mono"
+        className="h-9 rounded-[10px] border border-glass-lo bg-glass px-2 font-mono"
       >
         {[...versions].reverse().map((v) => (
           <option key={v.version} value={`v${v.version}`}>
@@ -289,9 +289,9 @@ function VersionSelect({ name, label, versions, value }: { name: string; label: 
 function VersionCard({ label, version, signedBy }: { label: string; version: ChainVersion; signedBy: string[] }) {
   const signedLabel = signedOffByLabel(signedBy.length);
   return (
-    <div className="glass grid gap-1 rounded-2xl px-4 py-3 text-[13px]" data-testid={`diff-version-${label.toLowerCase()}`}>
+    <div className="glass grid gap-1 rounded-2xl px-4 py-3 text-base" data-testid={`diff-version-${label.toLowerCase()}`}>
       <span className="flex items-center justify-between gap-2">
-        <span className="eyebrow text-[10px]">{label}</span>
+        <span className="eyebrow text-2xs">{label}</span>
         {signedLabel ? (
           <StatusTag tone="verified" title={`Reviewers on DoqtriSignoff: ${signedBy.join(", ")}`} data-testid="diff-version-signed">
             {signedLabel}
@@ -299,12 +299,12 @@ function VersionCard({ label, version, signedBy }: { label: string; version: Cha
         ) : null}
       </span>
       <span className="flex items-baseline justify-between gap-2">
-        <span className="font-mono text-[15px] font-semibold">v{version.version}</span>
+        <span className="font-mono text-lg font-semibold">v{version.version}</span>
         <a className="text-primary underline-offset-2 hover:underline" href={expertTxUrl(version.txHash)} target="_blank" rel="noreferrer">
           Stellar Expert →
         </a>
       </span>
-      <span className="text-muted-foreground font-mono text-[12px]" title={version.contentHash}>
+      <span className="text-muted-foreground font-mono text-sm" title={version.contentHash}>
         {shortHash(version.contentHash, 8)} · {formatDate(version.closedAt)}
       </span>
     </div>

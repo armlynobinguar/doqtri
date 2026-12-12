@@ -26,7 +26,7 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "text-foreground focus-visible:border-ring focus-visible:ring-ring/50 inline-flex w-full min-w-0 items-center gap-2 rounded-[10px] border border-[var(--glass-lo)] bg-[var(--glass)] px-2.5 text-left shadow-[inset_0_1px_0_0_var(--glass-hi)] outline-none select-none focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-50 data-[size=default]:h-9 data-[size=default]:text-[13px] data-[size=sm]:h-7 data-[size=sm]:text-[12px] max-lg:data-[size=default]:h-10 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        "text-foreground focus-visible:border-ring focus-visible:ring-ring/50 inline-flex w-full min-w-0 items-center gap-2 rounded-[10px] border border-input-border bg-glass px-2.5 text-left shadow-[inset_0_1px_0_0_var(--glass-hi)] outline-none select-none focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-50 data-[size=default]:h-9 data-[size=default]:text-base data-[size=sm]:h-7 data-[size=sm]:text-sm max-lg:data-[size=default]:h-10 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className
       )}
       {...props}
@@ -82,7 +82,7 @@ function SelectItem({ className, children, ...props }: SelectPrimitive.Item.Prop
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "data-highlighted:text-foreground relative flex cursor-default items-center gap-2 rounded-lg py-1.5 pr-8 pl-2 text-[13px] outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-[var(--glass-strong)] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "data-highlighted:text-foreground relative flex cursor-default items-center gap-2 rounded-lg py-1.5 pr-8 pl-2 text-base outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-glass-strong [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
       )}
       {...props}

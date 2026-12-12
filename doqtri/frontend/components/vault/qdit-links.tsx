@@ -290,7 +290,7 @@ export function QditLinks({
             type="button"
             size="sm"
             variant="ghost"
-            className="h-6 px-1.5 text-[11px] max-lg:h-9 max-lg:px-2.5"
+            className="h-6 px-1.5 text-xs max-lg:h-9 max-lg:px-2.5"
             disabled={busy != null}
             onClick={() => void retry()}
           >
@@ -302,7 +302,7 @@ export function QditLinks({
             type="button"
             size="sm"
             variant="ghost"
-            className="h-6 px-1.5 text-[11px] max-lg:h-9 max-lg:px-2.5"
+            className="h-6 px-1.5 text-xs max-lg:h-9 max-lg:px-2.5"
             disabled={status.checking || status.signing}
             title="Read the milestones again from Stellar and qdit"
             onClick={() => void status.check()}
@@ -315,7 +315,7 @@ export function QditLinks({
     >
       {connection !== "loading" && !connected ? (
         <div className="grid grid-cols-1 gap-1.5">
-          <p className="text-muted-foreground text-[11px] leading-snug">
+          <p className="text-muted-foreground text-xs leading-snug">
             {connection === "needs_reconnect"
               ? "Your qdit connection has expired or was revoked. Reconnect to link headings to milestones."
               : "Connect your qdit account to link this note to a project and its headings to milestones."}
@@ -334,7 +334,7 @@ export function QditLinks({
       ) : null}
 
       {project ? (
-        <div className="flex flex-wrap items-center justify-between gap-1.5 text-[12px]">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 text-sm">
           <span className="text-muted-foreground min-w-0 truncate">
             Project{" "}
             {project.project_url ? (
@@ -355,7 +355,7 @@ export function QditLinks({
               type="button"
               size="sm"
               variant={confirmUnlink ? "destructive" : "ghost"}
-              className="h-6 px-1.5 text-[11px] max-lg:h-9 max-lg:px-2.5"
+              className="h-6 px-1.5 text-xs max-lg:h-9 max-lg:px-2.5"
               disabled={busy != null}
               onClick={() => (confirmUnlink ? void unlinkProject() : setConfirmUnlink(true))}
             >
@@ -365,7 +365,7 @@ export function QditLinks({
           ) : null}
           {role.admin && connected && forgettable ? (
             <div className="flex w-full flex-wrap items-center justify-between gap-1.5">
-              <span className="text-muted-foreground min-w-0 flex-1 text-[11px]">
+              <span className="text-muted-foreground min-w-0 flex-1 text-xs">
                 qdit no longer shows you this project. Forgetting removes the link from Doqtri only; qdit may
                 still list this note and its milestone links, and linking the note to another project stays
                 blocked until qdit removes them.
@@ -374,7 +374,7 @@ export function QditLinks({
                 type="button"
                 size="sm"
                 variant={confirmForget ? "destructive" : "ghost"}
-                className="h-6 px-1.5 text-[11px] max-lg:h-9 max-lg:px-2.5"
+                className="h-6 px-1.5 text-xs max-lg:h-9 max-lg:px-2.5"
                 disabled={busy != null}
                 onClick={() => (confirmForget ? void forgetProject() : setConfirmForget(true))}
               >
@@ -419,12 +419,12 @@ export function QditLinks({
             </Button>
           </div>
         ) : (
-          <p className="text-muted-foreground text-[11px] leading-snug">
+          <p className="text-muted-foreground text-xs leading-snug">
             You aren&apos;t an admin or owner of any qdit project, so there is none to link this note to.
           </p>
         )
       ) : (
-        <p className="text-muted-foreground text-[11px] leading-snug">
+        <p className="text-muted-foreground text-xs leading-snug">
           An admin of this workspace links the note to a qdit project. Then its headings can become milestones.
         </p>
       )}
@@ -464,7 +464,7 @@ export function QditLinks({
                   fallbackUrl={link.qdit_url}
                 />
                 {text.note ? (
-                  <p className={problem ? "text-warning text-[11px] leading-snug" : "text-muted-foreground text-[11px] leading-snug"}>
+                  <p className={problem ? "text-warning text-xs leading-snug" : "text-muted-foreground text-xs leading-snug"}>
                     {text.note}
                   </p>
                 ) : null}
@@ -517,12 +517,12 @@ export function QditLinks({
           {status.progress ?? `Sign ${status.ready.length} status updates`}
         </Button>
       ) : status.progress ? (
-        <p className="text-muted-foreground text-[11px]" role="status">
+        <p className="text-muted-foreground text-xs" role="status">
           {status.progress}
         </p>
       ) : null}
       {canSign && status.ready.length > 0 ? (
-        <p className="text-muted-foreground text-[11px]">
+        <p className="text-muted-foreground text-xs">
           Parent headings that roll up from these are signed in the same transaction.
         </p>
       ) : null}
@@ -564,7 +564,7 @@ export function QditLinks({
           ) : (
             <button
               type="button"
-              className="text-muted-foreground justify-self-start text-[11px] hover:underline"
+              className="text-muted-foreground justify-self-start text-xs hover:underline"
               onClick={() => setShowExisting(true)}
             >
               Link an existing milestone instead

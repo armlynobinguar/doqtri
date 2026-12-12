@@ -85,16 +85,16 @@ export function EarningsView() {
   return (
     <div data-testid="earnings-view">
       {load.kind === "loading" ? (
-        <p className="text-muted-foreground mt-6 flex items-center gap-2 text-[13px]">
+        <p className="text-muted-foreground mt-6 flex items-center gap-2 text-base">
           <Loader2Icon className="size-4 animate-spin" /> Reading your templates from the ledger…
         </p>
       ) : load.kind === "unavailable" ? (
-        <p className="text-muted-foreground mt-6 text-[14px]">
+        <p className="text-muted-foreground mt-6 text-md">
           The template marketplace isn&apos;t available on this network.
         </p>
       ) : load.kind === "error" ? (
         <div className="mt-6 grid justify-items-start gap-3">
-          <p role="alert" className="text-destructive text-[14px]">
+          <p role="alert" className="text-destructive text-md">
             {load.message}
           </p>
           <Button size="sm" variant="outline" onClick={() => void refetch()}>
@@ -112,7 +112,7 @@ export function EarningsView() {
 function Summary({ summary, onChanged }: { summary: EarningsSummary; onChanged: () => Promise<void> }) {
   if (summary.templates.length === 0 && summary.royalties.length === 0) {
     return (
-      <div className="glass mt-8 rounded-2xl p-6 text-[14px]" data-testid="earnings-empty">
+      <div className="glass mt-8 rounded-2xl p-6 text-md" data-testid="earnings-empty">
         <p className="text-foreground font-medium">You haven&apos;t published a template yet.</p>
         <p className="text-muted-foreground mt-2">
           Open a note, go to its <span className="text-foreground">Stellar proof</span> panel and choose{" "}
@@ -136,12 +136,12 @@ function Summary({ summary, onChanged }: { summary: EarningsSummary; onChanged: 
               <div className="flex items-center gap-5">
                 <TokenIcon code={t.tokenCode} className="size-11 shrink-0 opacity-90" />
                 <div className="min-w-0">
-                  <p className="text-label text-[12px]">Total earned</p>
+                  <p className="text-label text-sm">Total earned</p>
                   <p className="display text-foreground mt-1 flex items-baseline gap-2 tabular-nums">
                     <span className="text-4xl lg:text-[44px]">
                       {formatAmount(BigInt(t.earned) + BigInt(t.tips) + BigInt(t.royalties))}
                     </span>
-                    <span className="text-label text-base font-medium">{t.tokenCode}</span>
+                    <span className="text-label text-[16px]/[calc(24/16)] font-medium">{t.tokenCode}</span>
                   </p>
                 </div>
               </div>
@@ -171,12 +171,12 @@ function Summary({ summary, onChanged }: { summary: EarningsSummary; onChanged: 
 
       {summary.royalties.length ? (
         <section className="mt-8" aria-label="Royalties">
-          <h2 className="text-foreground text-[15px] font-semibold">Royalties from derivatives</h2>
-          <p className="text-muted-foreground mt-1 text-[12px]">
+          <h2 className="text-foreground text-lg font-semibold">Royalties from derivatives</h2>
+          <p className="text-muted-foreground mt-1 text-sm">
             Other creators&apos; templates based on yours. You earn the parent share of each of their sales.
           </p>
           <div className="glass mt-3 overflow-x-auto rounded-2xl">
-            <table className="w-full text-left text-[12px]">
+            <table className="w-full text-left text-sm">
               <thead className="text-label">
                 <tr>
                   <th className="px-4 py-2 font-medium">Derivative</th>
@@ -187,7 +187,7 @@ function Summary({ summary, onChanged }: { summary: EarningsSummary; onChanged: 
               </thead>
               <tbody>
                 {summary.royalties.map((r) => (
-                  <tr key={r.templateId} className="border-t border-[var(--glass-lo)]">
+                  <tr key={r.templateId} className="border-t border-glass-lo">
                     <td className="text-foreground px-4 py-2">{r.title}</td>
                     <td className="text-muted-foreground px-4 py-2">{r.parentTitle}</td>
                     <td className="px-4 py-2 tabular-nums">{r.sales}</td>
@@ -262,8 +262,8 @@ function TemplateCard({ template: t, onChanged }: { template: EarningsTemplate; 
     <li className="glass rounded-3xl p-6 lg:p-7" data-testid={`earnings-template-${t.id}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-foreground truncate text-lg font-semibold tracking-tight">{t.title}</p>
-          <p className="text-label mt-1 text-[12px]">
+          <p className="text-foreground truncate text-[18px]/[calc(28/18)] font-semibold tracking-tight">{t.title}</p>
+          <p className="text-label mt-1 text-sm">
             {!t.listed ? <span className="text-foreground">Delisted · </span> : null}
             {t.hidden ? <span className="text-destructive">Hidden from the gallery · </span> : null}
             Listed {formatDate(t.listedAt)}
@@ -292,7 +292,7 @@ function TemplateCard({ template: t, onChanged }: { template: EarningsTemplate; 
       </dl>
 
       <div className="mt-4 flex flex-wrap items-end gap-2">
-        <label className="text-muted-foreground grid gap-1 text-[11px]">
+        <label className="text-muted-foreground grid gap-1 text-xs">
           New price in {t.tokenCode} (0 = free)
           <Input
             value={price}
@@ -300,7 +300,7 @@ function TemplateCard({ template: t, onChanged }: { template: EarningsTemplate; 
             inputMode="decimal"
             disabled={busy}
             aria-invalid={priceError !== null}
-            className="h-8 w-36 text-[12px]"
+            className="h-8 w-36 text-sm"
           />
         </label>
         <Button
@@ -329,23 +329,23 @@ function TemplateCard({ template: t, onChanged }: { template: EarningsTemplate; 
           {t.listed ? "Delist" : "Relist"}
         </Button>
         {busy ? (
-          <span className="text-muted-foreground flex items-center gap-1.5 text-[11px]">
+          <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
             <Loader2Icon className="size-3.5 animate-spin" />
             {step === "signing" ? "Sign in wallet…" : "Updating the gallery…"}
           </span>
         ) : null}
       </div>
-      {priceError && price !== "" ? <p className="text-warning mt-1 text-[11px]">{priceError}</p> : null}
+      {priceError && price !== "" ? <p className="text-warning mt-1 text-xs">{priceError}</p> : null}
       {error ? (
-        <p role="alert" className="text-destructive mt-2 text-[12px]">
+        <p role="alert" className="text-destructive mt-2 text-sm">
           {error}
         </p>
       ) : null}
 
       {t.derived.length ? (
         <div className="mt-4">
-          <p className="text-label text-[11px]">Derived templates</p>
-          <ul className="mt-1 grid gap-1 text-[12px]">
+          <p className="text-label text-xs">Derived templates</p>
+          <ul className="mt-1 grid gap-1 text-sm">
             {t.derived.map((d) => (
               <li key={d.id} className="flex flex-wrap gap-x-2">
                 <span className="text-foreground">{d.title}</span>
@@ -361,8 +361,8 @@ function TemplateCard({ template: t, onChanged }: { template: EarningsTemplate; 
 
       {t.recentSales.length ? (
         <div className="mt-4 overflow-x-auto">
-          <p className="text-label text-[11px]">Recent sales</p>
-          <table className="mt-1 w-full text-left text-[12px]">
+          <p className="text-label text-xs">Recent sales</p>
+          <table className="mt-1 w-full text-left text-sm">
             <thead className="text-label">
               <tr>
                 <th className="py-1 pr-3 font-medium">Buyer</th>
@@ -374,7 +374,7 @@ function TemplateCard({ template: t, onChanged }: { template: EarningsTemplate; 
             </thead>
             <tbody>
               {t.recentSales.map((s, i) => (
-                <tr key={`${s.buyerWallet}-${i}`} className="border-t border-[var(--glass-lo)]">
+                <tr key={`${s.buyerWallet}-${i}`} className="border-t border-glass-lo">
                   <td className="py-1 pr-3 font-mono">{shortAddress(s.buyerWallet)}</td>
                   <td className="py-1 pr-3 tabular-nums">
                     {formatAmount(BigInt(s.amount))} {t.tokenCode}
@@ -451,7 +451,7 @@ function storedPageSize(): number {
 }
 
 const chip =
-  "rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors focus-visible:ring-ring focus-visible:ring-1 focus-visible:outline-hidden";
+  "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:focus-ring";
 
 /** "Your templates": search, filter and page through the creator's templates. */
 function TemplateList({ templates, onChanged }: { templates: EarningsTemplate[]; onChanged: () => Promise<void> }) {
@@ -485,9 +485,9 @@ function TemplateList({ templates, onChanged }: { templates: EarningsTemplate[];
   return (
     <section className="mt-8" aria-label="Your templates">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-foreground text-[15px] font-semibold">
+        <h2 className="text-foreground text-lg font-semibold">
           Your templates{" "}
-          <span className="text-label ml-1 text-[12px] font-normal tabular-nums">{templates.length}</span>
+          <span className="text-label ml-1 text-sm font-normal tabular-nums">{templates.length}</span>
         </h2>
       </div>
 
@@ -503,7 +503,7 @@ function TemplateList({ templates, onChanged }: { templates: EarningsTemplate[];
               setPage(1);
             }}
             placeholder="Search by title"
-            className="h-8 pl-8 text-[13px]"
+            className="h-8 pl-8 text-base"
             data-testid="earnings-search"
           />
         </label>
@@ -525,8 +525,8 @@ function TemplateList({ templates, onChanged }: { templates: EarningsTemplate[];
                   chip,
                   "inline-flex items-center gap-1.5",
                   filter === f
-                    ? "border-[var(--glass-hi)] bg-[var(--glass-strong)] text-foreground"
-                    : "text-muted-foreground border-[var(--glass-lo)] hover:text-foreground",
+                    ? "border-glass-hi bg-glass-strong text-foreground"
+                    : "text-muted-foreground border-glass-lo hover:text-foreground",
                 )}
               >
                 <Icon className="size-3" strokeWidth={1.75} aria-hidden />
@@ -544,14 +544,14 @@ function TemplateList({ templates, onChanged }: { templates: EarningsTemplate[];
           ))}
         </ul>
       ) : (
-        <p className="text-muted-foreground glass mt-3 rounded-2xl p-5 text-[13px]" data-testid="earnings-no-match">
+        <p className="text-muted-foreground glass mt-3 rounded-2xl p-5 text-base" data-testid="earnings-no-match">
           No templates match{query.trim() ? ` “${query.trim()}”` : ""}
           {filter !== "All" ? ` in ${filter.toLowerCase()}` : ""}.
         </p>
       )}
 
       <nav
-        className="text-muted-foreground mt-3 flex flex-wrap items-center justify-between gap-3 text-[12px]"
+        className="text-muted-foreground mt-3 flex flex-wrap items-center justify-between gap-3 text-sm"
         aria-label="Pagination"
       >
         <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Templates per page">
@@ -568,8 +568,8 @@ function TemplateList({ templates, onChanged }: { templates: EarningsTemplate[];
                 chip,
                 "tabular-nums",
                 pageSize === n
-                  ? "border-[var(--glass-hi)] bg-[var(--glass-strong)] text-foreground"
-                  : "border-[var(--glass-lo)] hover:text-foreground",
+                  ? "border-glass-hi bg-glass-strong text-foreground"
+                  : "border-glass-lo hover:text-foreground",
               )}
             >
               {n}
@@ -629,8 +629,8 @@ function Stat({
   large?: boolean;
 }) {
   return (
-    <div className={cn("min-w-0", large && "rounded-2xl border border-[var(--glass-lo)] px-4 py-3")}>
-      <dt className="text-label flex items-center gap-1.5 text-[12px]">
+    <div className={cn("min-w-0", large && "rounded-2xl border border-glass-lo px-4 py-3")}>
+      <dt className="text-label flex items-center gap-1.5 text-sm">
         {token ? (
           <TokenIcon code={token} className="size-3.5 opacity-80" />
         ) : (
@@ -639,8 +639,8 @@ function Stat({
         {label}
       </dt>
       <dd className="text-foreground/90 mt-1 flex flex-wrap items-baseline gap-x-1 tabular-nums">
-        <span className={cn("tracking-tight", large ? "text-2xl font-medium" : "text-lg")}>{value}</span>
-        {unit ? <span className="text-label text-[12px]">{unit}</span> : null}
+        <span className={cn("tracking-tight", large ? "text-2xl font-medium" : "text-[18px]/[calc(28/18)]")}>{value}</span>
+        {unit ? <span className="text-label text-sm">{unit}</span> : null}
       </dd>
     </div>
   );

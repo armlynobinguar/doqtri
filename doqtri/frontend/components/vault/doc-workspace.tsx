@@ -552,7 +552,7 @@ export function DocWorkspace({
           <div
             role="tablist"
             aria-label="Note views"
-            className="grid h-9 flex-1 grid-cols-3 rounded-xl border border-[var(--glass-lo)] bg-black/30 p-[3px] sm:max-w-sm"
+            className="grid h-9 flex-1 grid-cols-3 rounded-xl border border-glass-lo bg-well p-[3px] sm:max-w-sm"
           >
             {MOBILE_VIEWS.map(({ id, label }) => (
               <button
@@ -562,9 +562,9 @@ export function DocWorkspace({
                 aria-selected={mobileView === id}
                 onClick={() => setMobileView(id)}
                 className={cn(
-                  "focus-visible:ring-ring rounded-[9px] border text-[13px] font-medium transition-colors focus-visible:ring-1 focus-visible:outline-hidden",
+                  " rounded-[9px] border text-base font-medium transition-colors focus-visible:focus-ring",
                   mobileView === id
-                    ? "text-foreground border-[var(--glass-lo)] bg-[var(--glass-strong)] shadow-[inset_0_1px_0_0_var(--glass-hi)]"
+                    ? "text-foreground border-glass-lo bg-glass-strong shadow-[inset_0_1px_0_0_var(--glass-hi)]"
                     : "text-muted-foreground border-transparent active:text-foreground",
                 )}
               >
@@ -577,7 +577,7 @@ export function DocWorkspace({
             aria-label="Regenerate with AI"
             onClick={() => setRegenerateOpen(true)}
             // The muted lavender is reserved for AI-driven affordances.
-            className="icon-tile text-accent focus-visible:ring-ring ml-auto size-9 transition-colors active:bg-[var(--glass-strong)] focus-visible:ring-1 focus-visible:outline-hidden"
+            className="icon-tile text-accent ml-auto size-9 transition-colors active:bg-glass-strong focus-visible:focus-ring"
           >
             <SparklesIcon className="size-[18px]" strokeWidth={1.5} />
           </button>

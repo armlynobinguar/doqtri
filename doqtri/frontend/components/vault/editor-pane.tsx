@@ -154,7 +154,7 @@ export function EditorPane({
             <TabsList className="h-8">
               <TabsTrigger
                 value="active"
-                className="text-muted-foreground max-w-[280px] gap-1.5 px-3 text-[13px]"
+                className="text-muted-foreground max-w-[280px] gap-1.5 px-3 text-base"
               >
                 <FileTextIcon className="size-3.5 shrink-0 opacity-70" strokeWidth={1.5} />
                 <span className="truncate">{title}</span>
@@ -172,10 +172,10 @@ export function EditorPane({
                     aria-pressed={mindmapShown}
                     onClick={() => setMindmapShown(!mindmapShown)}
                     className={cn(
-                      "focus-visible:ring-ring flex size-7 items-center justify-center rounded-md transition-colors duration-150 focus-visible:ring-1 focus-visible:outline-hidden pointer-coarse:size-11",
+                      " flex size-7 items-center justify-center rounded-md transition-colors duration-150 focus-visible:focus-ring pointer-coarse:size-11",
                       mindmapShown
-                        ? "text-foreground bg-[var(--glass-strong)] shadow-[inset_0_1px_0_0_var(--glass-hi)]"
-                        : "text-muted-foreground hover:text-foreground hover:bg-[var(--glass-strong)]",
+                        ? "text-foreground bg-glass-strong shadow-[inset_0_1px_0_0_var(--glass-hi)]"
+                        : "text-muted-foreground hover:text-foreground hover:bg-glass-strong",
                     )}
                   />
                 }
@@ -197,7 +197,7 @@ export function EditorPane({
                     disabled={readOnly}
                     // The muted lavender is reserved for AI-driven affordances,
                     // and only tints the icon.
-                    className="h-7 gap-1.5 px-2.5 text-[12px]"
+                    className="h-7 gap-1.5 px-2.5 text-sm"
                   >
                     <SparklesIcon className="text-accent size-3.5" strokeWidth={1.5} />
                     Regenerate

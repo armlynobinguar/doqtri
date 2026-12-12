@@ -73,10 +73,10 @@ export function MarketReportList({ reports }: { reports: ReportItem[] }) {
             aria-selected={filter === f}
             onClick={() => setFilter(f)}
             className={cn(
-              "rounded-full border px-3 py-1 text-[12px] capitalize transition-colors",
+              "rounded-full border px-3 py-1 text-sm capitalize transition-colors",
               filter === f
-                ? "text-foreground border-[var(--glass-hi)] bg-[var(--glass-strong)] shadow-[inset_0_1px_0_0_var(--glass-hi)]"
-                : "text-muted-foreground border-[var(--glass-lo)] hover:text-foreground",
+                ? "text-foreground border-glass-hi bg-glass-strong shadow-[inset_0_1px_0_0_var(--glass-hi)]"
+                : "text-muted-foreground border-glass-lo hover:text-foreground",
             )}
           >
             {f} <span className="text-label">{count(f)}</span>
@@ -85,7 +85,7 @@ export function MarketReportList({ reports }: { reports: ReportItem[] }) {
       </div>
 
       {shown.length === 0 ? (
-        <p className="text-muted-foreground mt-10 text-center text-[14px]">
+        <p className="text-muted-foreground mt-10 text-center text-md">
           {reports.length === 0 ? "No reports yet." : "Nothing in this filter."}
         </p>
       ) : (
@@ -96,8 +96,8 @@ export function MarketReportList({ reports }: { reports: ReportItem[] }) {
               <li key={r.id} className="glass rounded-2xl p-5" data-testid={`report-${r.id}`}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-label text-[11px]">Reported {formatDate(r.createdAt)}</p>
-                    <p className="text-foreground mt-1 text-[13px] whitespace-pre-wrap">
+                    <p className="text-label text-xs">Reported {formatDate(r.createdAt)}</p>
+                    <p className="text-foreground mt-1 text-base whitespace-pre-wrap">
                       {r.reason || <span className="text-muted-foreground">No reason given.</span>}
                     </p>
                   </div>
@@ -106,7 +106,7 @@ export function MarketReportList({ reports }: { reports: ReportItem[] }) {
                   </StatusTag>
                 </div>
 
-                <div className="mt-3 flex flex-wrap gap-1.5 text-[11px]">
+                <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
                   {r.sameHash ? <StatusTag tone="danger">Same content hash</StatusTag> : null}
                   <StatusTag tone={r.similarity >= 0.6 ? "warning" : "planned"}>
                     {Math.round(r.similarity * 100)}% of headings shared
@@ -206,14 +206,14 @@ function Side({
   onToggle: () => void;
 }) {
   return (
-    <section className="rounded-xl border border-[var(--glass-lo)] bg-[var(--glass)] p-3 text-[12px]" aria-label={label}>
+    <section className="rounded-xl border border-glass-lo bg-glass p-3 text-sm" aria-label={label}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="eyebrow text-label text-[10px]">
+          <p className="eyebrow text-label text-2xs">
             {label}
             {first ? " · listed first" : ""}
           </p>
-          <p className="text-foreground mt-0.5 truncate text-[13px] font-semibold">{side.title}</p>
+          <p className="text-foreground mt-0.5 truncate text-base font-semibold">{side.title}</p>
         </div>
         {side.hidden ? <StatusTag tone="danger">Hidden</StatusTag> : null}
       </div>
@@ -240,12 +240,12 @@ function Side({
         </div>
       </dl>
       <details className="mt-2">
-        <summary className="text-muted-foreground hover:text-foreground cursor-pointer text-[11px]">Show body</summary>
-        <pre className="text-muted-foreground mt-2 max-h-72 overflow-auto font-mono text-[11px] leading-relaxed whitespace-pre-wrap">
+        <summary className="text-muted-foreground hover:text-foreground cursor-pointer text-xs">Show body</summary>
+        <pre className="text-muted-foreground mt-2 max-h-72 overflow-auto font-mono text-xs leading-relaxed whitespace-pre-wrap">
           {side.body}
         </pre>
       </details>
-      <Button size="sm" variant="outline" className="mt-2 h-7 text-[11px]" disabled={busy} onClick={onToggle}>
+      <Button size="sm" variant="outline" className="mt-2 h-7 text-xs" disabled={busy} onClick={onToggle}>
         {side.hidden ? <EyeIcon /> : <EyeOffIcon />}
         {side.hidden ? "Unhide" : "Hide"} in gallery
       </Button>

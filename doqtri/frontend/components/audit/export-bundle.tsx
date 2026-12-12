@@ -31,7 +31,7 @@ export function ExportBundleButton({ bundle }: { bundle: ExportBundle }) {
         <DownloadIcon />
         Export bundle
       </Button>
-      <span className="text-muted-foreground text-[12px]">
+      <span className="text-muted-foreground text-sm">
         Check it without this site:{" "}
         <code className="font-mono">npx @usedoqtri/stellar-verify bundle {exportBundleFilename(bundle)}</code>
       </span>

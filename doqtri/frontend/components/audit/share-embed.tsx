@@ -55,10 +55,10 @@ export function ShareEmbed({
   }
 
   return (
-    <div className="grid gap-4 text-[13px]" data-testid="share-embed">
+    <div className="grid gap-4 text-base" data-testid="share-embed">
       <div className="grid gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="eyebrow text-[10px]">Preview</span>
+          <span className="eyebrow text-2xs">Preview</span>
           <div className="flex gap-1" role="group" aria-label="Card theme">
             {(["dark", "light"] as const).map((t) => (
               <Button
@@ -66,7 +66,7 @@ export function ShareEmbed({
                 type="button"
                 size="sm"
                 variant={theme === t ? "secondary" : "ghost"}
-                className="h-7 px-2.5 text-[12px] capitalize"
+                className="h-7 px-2.5 text-sm capitalize"
                 aria-pressed={theme === t}
                 onClick={() => setTheme(t)}
               >
@@ -92,13 +92,13 @@ export function ShareEmbed({
             <div className="flex items-center justify-between gap-2">
               <span>
                 <span className="font-semibold">{row.label}</span>
-                <span className="text-muted-foreground block text-[11px]">{row.hint}</span>
+                <span className="text-muted-foreground block text-xs">{row.hint}</span>
               </span>
               <Button
                 type="button"
                 size="sm"
                 variant="outline"
-                className="h-7 shrink-0 px-2 text-[11px]"
+                className="h-7 shrink-0 px-2 text-xs"
                 data-testid={`copy-${row.key}`}
                 onClick={() => void copy(row.key)}
               >
@@ -112,7 +112,7 @@ export function ShareEmbed({
               rows={row.key === "iframe" ? 3 : 2}
               aria-label={`${row.label} snippet`}
               onFocus={(e) => e.currentTarget.select()}
-              className="text-muted-foreground w-full resize-none rounded-xl border border-[var(--glass-lo)] bg-[var(--glass)] px-3 py-2 font-mono text-[11px] break-all"
+              className="text-muted-foreground w-full resize-none rounded-xl border border-glass-lo bg-glass px-3 py-2 font-mono text-xs break-all"
             />
           </li>
         ))}

@@ -39,7 +39,7 @@ export function MindmapPromoBanner() {
   }
 
   return (
-    <div className="flex shrink-0 items-center gap-2 border-b border-[var(--glass-lo)] bg-[var(--glass)] px-3 py-1.5 text-[12px] shadow-[inset_0_1px_0_0_var(--glass-hi)]">
+    <div className="flex shrink-0 items-center gap-2 border-b border-glass-lo bg-glass px-3 py-1.5 text-sm shadow-[inset_0_1px_0_0_var(--glass-hi)]">
       <GiftIcon className="text-foreground size-3.5 shrink-0" strokeWidth={1.5} />
       <p className="min-w-0 flex-1 truncate">
         <span className="text-foreground font-medium">

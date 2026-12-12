@@ -4,6 +4,26 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * The app's type scale, in px. Font size only: line height comes from the
+ * element (leading-*) or its parent, as with the arbitrary sizes it replaced.
+ * Sizes from 2xl up are Tailwind's defaults.
+ */
+@theme {
+  --text-2xs: 10px;
+  --text-xs: 11px;
+  --text-xs--line-height: initial;
+  --text-sm: 12px;
+  --text-sm--line-height: initial;
+  --text-base: 13px;
+  --text-base--line-height: initial;
+  --text-md: 14px;
+  --text-lg: 15px;
+  --text-lg--line-height: initial;
+  --text-xl: 17px;
+  --text-xl--line-height: initial;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -49,6 +69,12 @@
   --color-info: var(--info);
   --color-warning: var(--warning);
   --color-connector: var(--brand-connector);
+  --color-input-border: var(--input-border);
+  --color-well: var(--well);
+  --color-glass: var(--glass);
+  --color-glass-strong: var(--glass-strong);
+  --color-glass-hi: var(--glass-hi);
+  --color-glass-lo: var(--glass-lo);
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -83,7 +109,7 @@
   --brand-connector: #4a4e58;
   --brand-text: #f4f5f7;
   --brand-body: #a4a8b3;
-  --brand-label: #7c808a;
+  --brand-label: #858994;
   --brand-pearl: #dcdcf2; /* the one bright fill: primary pill */
   --brand-purple: #a9a3dc;
   --brand-green: #7cc4a0;
@@ -115,7 +141,9 @@
   --warning: #d9b878;
 
   --label: var(--brand-label); /* section labels */
-  --ghost: var(--brand-connector); /* unresolved-link stroke */
+  --ghost: #5f636c; /* unresolved-link stroke, 3:1 on the page */
+  --input-border: #6a6e78; /* field outlines, 3:1 on glass */
+  --well: color-mix(in oklab, black 30%, transparent); /* inset tracks and fields */
 
   /* Glass: translucent graphite lit from above. */
   --glass: color-mix(in oklch, white 4%, transparent);
@@ -162,10 +190,10 @@ html.light {
   --brand-connector: #a3a8b2;
   --brand-text: #16171a;
   --brand-body: #5f636a;
-  --brand-label: #6b6f76;
+  --brand-label: #62666d;
   --brand-pearl: #16171a;
   --brand-purple: #5b54a6;
-  --brand-green: #1f8a4c;
+  --brand-green: #187040;
   --brand-blue: #3b5f91;
 
   --primary-foreground: #ffffff;
@@ -174,7 +202,10 @@ html.light {
   --destructive: #c23b3b;
   --border: #e2e0da;
   --ring: #3b3e44;
-  --warning: #9a6a12;
+  --warning: #855a0c;
+  --ghost: #82868f;
+  --input-border: #868b95;
+  --well: #eceae4;
 
   --glass: color-mix(in oklch, white 72%, transparent);
   --glass-strong: #ffffff;
@@ -296,12 +327,17 @@ html[data-reduce-motion] *::after {
 
 /* The wide-tracked uppercase label: "HOW TO JOIN", "PLANNED / SHIPPED". */
 @utility eyebrow {
-  font-size: 11px;
+  font-size: var(--text-xs);
   line-height: 1;
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: var(--label-tracking);
   color: var(--label);
+}
+
+/* The one keyboard focus ring. Add ring-inset where the ring would be clipped. */
+@utility focus-ring {
+  @apply ring-2 ring-ring outline-hidden;
 }
 
 /* A display headline: heavy, tight. Pair with a text-* size. */

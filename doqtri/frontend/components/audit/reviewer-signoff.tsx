@@ -136,7 +136,7 @@ export function ReviewerSignoff({
   }
 
   return (
-    <div data-testid="reviewer-signoff" className="glass grid gap-2.5 rounded-2xl px-5 py-4 text-[13px]">
+    <div data-testid="reviewer-signoff" className="glass grid gap-2.5 rounded-2xl px-5 py-4 text-base">
       <FeeConfirmHost />
       <p className="font-medium">You&apos;re a reviewer of this document.</p>
       {receipt ? (
@@ -151,16 +151,16 @@ export function ReviewerSignoff({
       ) : null}
       {signed ? null : (
         <>
-          <label className="text-muted-foreground grid gap-1 text-[12px]">
+          <label className="text-muted-foreground grid gap-1 text-sm">
             Note (optional)
             <Textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="What you checked, or anything to add"
-              className="text-[13px]"
+              className="text-base"
             />
           </label>
-          <p className="text-muted-foreground text-[12px]">
+          <p className="text-muted-foreground text-sm">
             Only the note&apos;s SHA-256 hash goes on-chain, and Doqtri doesn&apos;t keep the note. Keep a copy if
             you want to show what it said.
           </p>

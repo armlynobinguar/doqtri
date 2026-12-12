@@ -165,10 +165,10 @@ export function PromoReviewList({ entries: initial }: { entries: PromoEntry[] })
             aria-selected={filter === f}
             onClick={() => setFilter(f)}
             className={cn(
-              "rounded-full border px-3 py-1 text-[12px] capitalize transition-colors",
+              "rounded-full border px-3 py-1 text-sm capitalize transition-colors",
               filter === f
-                ? "text-foreground border-[var(--glass-hi)] bg-[var(--glass-strong)] shadow-[inset_0_1px_0_0_var(--glass-hi)]"
-                : "text-muted-foreground border-[var(--glass-lo)] hover:text-foreground",
+                ? "text-foreground border-glass-hi bg-glass-strong shadow-[inset_0_1px_0_0_var(--glass-hi)]"
+                : "text-muted-foreground border-glass-lo hover:text-foreground",
             )}
           >
             {f} <span className="text-label">{f === "all" ? entries.length : counts[f]}</span>
@@ -200,13 +200,13 @@ export function PromoReviewList({ entries: initial }: { entries: PromoEntry[] })
             Rate unrated <span className="text-label">{unrated.length}</span>
           </Button>
         )}
-        <p className="text-label text-[11px]">
+        <p className="text-label text-xs">
           AI scores order the queue only. Check the screenshots before choosing a winner.
         </p>
       </div>
 
       {shown.length === 0 ? (
-        <p className="text-muted-foreground mt-10 text-center text-[14px]">
+        <p className="text-muted-foreground mt-10 text-center text-md">
           {entries.length === 0 ? "No entries yet." : "Nothing in this filter."}
         </p>
       ) : (
@@ -215,10 +215,10 @@ export function PromoReviewList({ entries: initial }: { entries: PromoEntry[] })
             <li key={entry.id} className="glass rounded-2xl p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="truncate font-mono text-[12px]" title={entry.owner}>
+                  <p className="truncate font-mono text-sm" title={entry.owner}>
                     {entry.owner}
                   </p>
-                  <p className="text-label mt-0.5 text-[11px]">
+                  <p className="text-label mt-0.5 text-xs">
                     Submitted {formatDate(entry.createdAt)}
                     {entry.updatedAt !== entry.createdAt &&
                       ` · replaced ${formatDate(entry.updatedAt)}`}
@@ -238,7 +238,7 @@ export function PromoReviewList({ entries: initial }: { entries: PromoEntry[] })
                       src={url}
                       alt={`Screenshot ${i + 1}`}
                       loading="lazy"
-                      className="aspect-video w-full rounded-lg border border-[var(--glass-lo)] object-cover transition-opacity hover:opacity-85"
+                      className="aspect-video w-full rounded-lg border border-glass-lo object-cover transition-opacity hover:opacity-85"
                     />
                   </a>
                 ))}
@@ -251,8 +251,8 @@ export function PromoReviewList({ entries: initial }: { entries: PromoEntry[] })
                 onRate={() => rate(entry)}
               />
 
-              {entry.caption && <p className="mt-3 text-[13px] whitespace-pre-wrap">{entry.caption}</p>}
-              <p className="text-muted-foreground mt-2 text-[12px]">
+              {entry.caption && <p className="mt-3 text-base whitespace-pre-wrap">{entry.caption}</p>}
+              <p className="text-muted-foreground mt-2 text-sm">
                 Contact: {entry.contact || <span className="text-label">none given</span>}
               </p>
 
@@ -291,17 +291,17 @@ function RatingPanel({
   const { ai, aiError } = entry;
 
   return (
-    <div className="mt-4 border-t border-[var(--glass-lo)] pt-3">
+    <div className="mt-4 border-t border-glass-lo pt-3">
       <div className="flex items-center justify-between gap-3">
         {ai ? (
-          <p className="text-[13px]">
+          <p className="text-base">
             <GaugeIcon strokeWidth={1.5} className="text-muted-foreground mr-1.5 inline size-3.5 align-[-2px]" />
-            <span className="text-[17px] tabular-nums">{ai.score}</span>
-            <span className="text-label text-[11px]"> /100</span>
+            <span className="text-xl tabular-nums">{ai.score}</span>
+            <span className="text-label text-xs"> /100</span>
             {rank !== undefined && <span className="text-muted-foreground"> · rank {rank}</span>}
           </p>
         ) : (
-          <p className="text-muted-foreground text-[13px]">{busy ? "Rating…" : "Not rated yet"}</p>
+          <p className="text-muted-foreground text-base">{busy ? "Rating…" : "Not rated yet"}</p>
         )}
         <Button variant="ghost" size="sm" disabled={busy} onClick={onRate}>
           {busy ? (
@@ -316,15 +316,15 @@ function RatingPanel({
       {ai && (
         <>
           {ai.rating.flags.length > 0 && (
-            <p className="mt-1.5 text-[12px] text-[var(--warning)]">
+            <p className="mt-1.5 text-sm text-[var(--warning)]">
               <TriangleAlertIcon strokeWidth={1.5} className="mr-1 inline size-3.5 align-[-2px]" />
               {ai.rating.flags.map((f) => RATING_FLAGS[f]).join(" · ")}
             </p>
           )}
           {ai.rating.summary && (
-            <p className="text-muted-foreground mt-1.5 text-[12px]">{ai.rating.summary}</p>
+            <p className="text-muted-foreground mt-1.5 text-sm">{ai.rating.summary}</p>
           )}
-          <details className="mt-2 text-[12px]">
+          <details className="mt-2 text-sm">
             <summary className="text-label cursor-pointer select-none">Breakdown</summary>
             <dl className="mt-2 grid gap-1.5">
               {RATING_CRITERIA.map((c) => (
@@ -345,7 +345,7 @@ function RatingPanel({
         </>
       )}
 
-      {aiError && !busy && <p className="text-label mt-1.5 text-[11px]">Last attempt: {aiError}</p>}
+      {aiError && !busy && <p className="text-label mt-1.5 text-xs">Last attempt: {aiError}</p>}
     </div>
   );
 }

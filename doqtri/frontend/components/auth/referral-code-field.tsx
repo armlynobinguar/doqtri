@@ -50,7 +50,7 @@ export function ReferralCodeField({ initialCode }: { initialCode: string | null 
 
   if (applied) {
     return (
-      <p className="text-muted-foreground mt-1 flex items-center justify-center gap-2 text-[12px]" data-testid="referral-applied">
+      <p className="text-muted-foreground mt-1 flex items-center justify-center gap-2 text-sm" data-testid="referral-applied">
         <GiftIcon className="size-3.5" strokeWidth={1.5} />
         Invited with code <span className="text-foreground font-mono">{applied}</span>
         <Button type="button" variant="ghost" size="xs" disabled={busy} onClick={() => void remove()}>
@@ -78,9 +78,9 @@ export function ReferralCodeField({ initialCode }: { initialCode: string | null 
   }
 
   return (
-    <form className="mt-1 flex flex-col gap-2 text-[12px]" onSubmit={(e) => void apply(e)} noValidate>
+    <form className="mt-1 flex flex-col gap-2 text-sm" onSubmit={(e) => void apply(e)} noValidate>
       <label className="flex flex-col gap-2">
-        <span className="eyebrow text-[10px]">Referral code</span>
+        <span className="eyebrow text-2xs">Referral code</span>
         <div className="flex gap-2">
           <Input
             name="referral-code"
@@ -103,7 +103,7 @@ export function ReferralCodeField({ initialCode }: { initialCode: string | null 
         </div>
       </label>
       {error ? (
-        <p role="alert" className="text-destructive text-[12px]">
+        <p role="alert" className="text-destructive text-sm">
           {error}
         </p>
       ) : null}
