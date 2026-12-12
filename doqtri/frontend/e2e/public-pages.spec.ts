@@ -61,7 +61,7 @@ test.describe("public pages, signed out", () => {
     const res = await page.goto("/promo");
     expect(res?.status()).toBe(404);
     await expect(page).toHaveURL((url) => url.pathname === "/promo");
-    await expect(page.getByText("This page could not be found.")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
     await expect(page.getByText("Sign in to submit your mindmaps.")).toHaveCount(0);
   });
 
@@ -83,7 +83,7 @@ test.describe("the ended promo, signed in", () => {
     const res = await page.goto("/promo");
     expect(res?.status()).toBe(404);
     await expect(page).toHaveURL((url) => url.pathname === "/promo");
-    await expect(page.getByText("This page could not be found.")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
     // The portal's header link for signed-in users.
     await expect(page.getByRole("link", { name: "Open your mindmap" })).toHaveCount(0);
   });
