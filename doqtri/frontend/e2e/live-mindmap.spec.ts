@@ -142,4 +142,57 @@ test.describe("live mindmap", () => {
     await expect(pane(page)).toBeVisible();
     await expect(pane(page).getByRole("tab", { name: "Concept map" })).toHaveCount(0);
   });
+
+  test("a pinch over the map zooms the map, never the page, even past its zoom limit", async ({ page }) => {
+    const id = await seedNote(uniqueTitle("Pinch map"), "# Pinch\n\n## One\n\n## Two\n\n## Three\n");
+    ids.push(id);
+    await page.goto(`/vault/${id}`);
+    await editableEditor(page);
+    const canvas = pane(page).locator("canvas");
+    await expect(canvas).toBeVisible();
+    // Let the first layout settle and be framed, which sets the zoom-out floor.
+    await page.waitForTimeout(3_000);
+
+    // A trackpad pinch reaches the page as a ctrl+wheel. Count the ones the
+    // map let through to the browser, which would zoom the whole page. The
+    // pinches are counted on the way down: d3-zoom stops the ones it handles
+    // from bubbling, so only a pinch it let go reaches the bubbling listener.
+    type Counts = { pinches: number; leaked: number };
+    await page.evaluate(() => {
+      const w = window as unknown as Counts;
+      w.pinches = 0;
+      w.leaked = 0;
+      window.addEventListener(
+        "wheel",
+        (event) => {
+          if (event.ctrlKey) w.pinches += 1;
+        },
+        { capture: true },
+      );
+      window.addEventListener("wheel", (event) => {
+        if (event.ctrlKey && !event.defaultPrevented) w.leaked += 1;
+      });
+    });
+    const box = (await canvas.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.keyboard.down("Control");
+    // Pinch out far past the floor. d3-zoom claims the rest of a pinch that
+    // reaches the limit; the one that leaked was the NEXT pinch, started at
+    // the limit (a new wheel gesture begins after 150ms without one).
+    for (let i = 0; i < 40; i++) await page.mouse.wheel(0, 120);
+    await page.waitForTimeout(300);
+    await page.mouse.wheel(0, 120);
+    await page.waitForTimeout(300);
+    // And the map still zooms back in.
+    for (let i = 0; i < 10; i++) await page.mouse.wheel(0, -120);
+    await page.keyboard.up("Control");
+
+    const counts = await page.evaluate(() => {
+      const { pinches, leaked } = window as unknown as Counts;
+      return { pinches, leaked };
+    });
+    // Chromium may coalesce wheel events, so only the leak count is exact.
+    expect(counts.pinches).toBeGreaterThan(10);
+    expect(counts.leaked).toBe(0);
+  });
 });

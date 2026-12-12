@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import dynamic from "next/dynamic";
 import type {
   MindmapForceGraphProps,
@@ -76,6 +77,12 @@ const ForceGraph2D = dynamic(
 
 /** How far out the view may zoom, as a share of the zoom that fits the whole map. */
 const MIN_ZOOM_OF_FIT = 0.5;
+
+/** The margin, in CSS pixels, left around the map when it is framed. */
+const FIT_PADDING = 40;
+
+/** Safari's pinch, which arrives as gesture events rather than ctrl+wheel. */
+type GestureLike = Event & { scale: number; clientX: number; clientY: number };
 
 /** How large a searched-for node's label is drawn once the view lands on it, in CSS pixels. */
 const FOCUS_LABEL_PX = 18;
@@ -195,8 +202,16 @@ export function MindmapCanvas({
   const containerRef = useRef<HTMLDivElement>(null);
   const graphRef = useRef<GraphInstance | undefined>(undefined);
   const [size, setSize] = useState({ width: 0, height: 0 });
-  /** The furthest the view may zoom out, set once the map has been framed. */
+  /**
+   * The furthest the view may zoom out: a share of the zoom that frames the
+   * whole map, set when the map is framed and kept current as it grows and
+   * the canvas resizes (see floorFor).
+   */
   const [minZoom, setMinZoom] = useState<number | undefined>(undefined);
+  const minZoomRef = useRef(minZoom);
+  useEffect(() => {
+    minZoomRef.current = minZoom;
+  }, [minZoom]);
   const layout = look.layout;
 
   /**
@@ -282,16 +297,114 @@ export function MindmapCanvas({
     resizedRef.current = true;
   }, [painter]);
 
+  /**
+   * The zoom-out floor for the map as it is now, at a canvas of this size.
+   *
+   * The floor clamps zoomToFit as well as the user, so it cannot be fixed at
+   * the first framing: a live map that has grown since, or a pane that has
+   * been narrowed, would leave it above the zoom that shows every node, and
+   * neither a pinch nor a refit could get the whole map on screen. Once the
+   * map is framed it never sits above the current zoom, so a resize does not
+   * snap the view in, and it is not scaled off the current zoom, so repeated
+   * re-floors while zoomed out do not ratchet it toward 0. Before the first
+   * framing the current zoom is force-graph's arbitrary initial one, ignored.
+   */
+  const floorFor = useCallback((width: number, height: number): number | undefined => {
+    const instance = graphRef.current;
+    const bbox = instance?.getGraphBbox();
+    if (!instance || !bbox) return undefined;
+    const fit = Math.min(
+      (width - 2 * FIT_PADDING) / Math.max(1, bbox.x[1] - bbox.x[0]),
+      (height - 2 * FIT_PADDING) / Math.max(1, bbox.y[1] - bbox.y[0]),
+    );
+    const floor = framedRef.current
+      ? Math.min(fit * MIN_ZOOM_OF_FIT, instance.zoom())
+      : fit * MIN_ZOOM_OF_FIT;
+    return Number.isFinite(floor) && floor > 0 ? floor : undefined;
+  }, []);
+
   useEffect(() => {
     const element = containerRef.current;
     if (!element) return;
 
     const observer = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect;
-      setSize({ width: Math.floor(width), height: Math.floor(height) });
+      const width = Math.floor(entry.contentRect.width);
+      const height = Math.floor(entry.contentRect.height);
+      setSize({ width, height });
+      if (framedRef.current) {
+        const floor = floorFor(width, height);
+        if (floor) setMinZoom(floor);
+      }
     });
     observer.observe(element);
     return () => observer.disconnect();
+  }, [floorFor]);
+
+  /*
+   * Pinch-to-zoom belongs to the map, not the page.
+   *
+   * A trackpad pinch arrives as a ctrl+wheel (Chrome, Firefox, Edge). d3-zoom
+   * turns it into a zoom, but once the zoom is at its limit it lets the event
+   * through, and the browser zooms the whole page instead — so every ctrl+wheel
+   * over the canvas is claimed here, at the limit too. Safari sends the pinch
+   * as gesture events, which d3-zoom does not read at all: those zoom the map
+   * here, about the point between the fingers. On a touch screen d3-zoom
+   * already zooms from the touches themselves, so the gestures that come with
+   * them are only claimed, not acted on twice.
+   */
+  useEffect(() => {
+    const element = containerRef.current;
+    if (!element) return;
+
+    let lastWheelPinch = -Infinity;
+    let touching = false;
+    let startZoom = 1;
+
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey) return;
+      lastWheelPinch = event.timeStamp;
+      event.preventDefault();
+    };
+    const onTouch = (event: TouchEvent) => {
+      touching = event.touches.length > 0;
+    };
+    const onGestureStart = (event: Event) => {
+      event.preventDefault();
+      startZoom = graphRef.current?.zoom() ?? 1;
+    };
+    const onGestureChange = (event: Event) => {
+      event.preventDefault();
+      const instance = graphRef.current;
+      // A ctrl+wheel within 200 ms means d3-zoom is already handling this pinch.
+      if (!instance || event.timeStamp - lastWheelPinch < 200 || touching) return;
+      const { scale, clientX, clientY } = event as GestureLike;
+      const rect = element.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      const anchor = instance.screen2GraphCoords(x, y);
+      instance.zoom(Math.max(minZoomRef.current ?? 0, startZoom * scale));
+      // Keep the graph point under the fingers where it was.
+      const k = instance.zoom();
+      instance.centerAt(anchor.x - (x - rect.width / 2) / k, anchor.y - (y - rect.height / 2) / k);
+    };
+    const onGestureEnd = (event: Event) => event.preventDefault();
+
+    element.addEventListener("wheel", onWheel, { passive: false });
+    element.addEventListener("touchstart", onTouch, { capture: true, passive: true });
+    element.addEventListener("touchend", onTouch, { capture: true, passive: true });
+    element.addEventListener("touchcancel", onTouch, { capture: true, passive: true });
+    element.addEventListener("gesturestart", onGestureStart);
+    element.addEventListener("gesturechange", onGestureChange);
+    element.addEventListener("gestureend", onGestureEnd);
+    return () => {
+      element.removeEventListener("wheel", onWheel);
+      element.removeEventListener("touchstart", onTouch, { capture: true });
+      element.removeEventListener("touchend", onTouch, { capture: true });
+      element.removeEventListener("touchcancel", onTouch, { capture: true });
+      element.removeEventListener("gesturestart", onGestureStart);
+      element.removeEventListener("gesturechange", onGestureChange);
+      element.removeEventListener("gestureend", onGestureEnd);
+    };
   }, []);
 
   // force-graph mutates the objects it is given with simulation state, so it
@@ -636,7 +749,7 @@ export function MindmapCanvas({
   return (
     <div
       ref={containerRef}
-      className="relative min-h-0 flex-1 overflow-hidden select-none [-webkit-touch-callout:none]"
+      className="relative min-h-0 flex-1 touch-none overflow-hidden select-none [-webkit-touch-callout:none]"
       style={{ backgroundColor: look.palette.background }}
     >
       <FocusLockButton
@@ -781,6 +894,11 @@ export function MindmapCanvas({
             // overlap. Resolve what is left outright, then frame the result.
             settle(() => {
               releaseCarriedPins();
+              // The map may have grown or moved: re-floor the zoom before any
+              // framing below, which the old floor would clamp. Synchronous, so
+              // force-graph has the new floor before zoomToFit runs.
+              const floor = floorFor(size.width, size.height);
+              if (floor) flushSync(() => setMinZoom(floor));
               if (framedRef.current) {
                 // A heading added to a framed map may have grown out of view.
                 const instance = graphRef.current;
@@ -792,21 +910,14 @@ export function MindmapCanvas({
                   const at = instance.graph2ScreenCoords(node.x ?? 0, node.y ?? 0);
                   return at.x < 20 || at.y < 20 || at.x > size.width - 20 || at.y > size.height - 20;
                 });
-                if (outside) instance?.zoomToFit(instant ? 0 : 400, 40);
+                if (outside) instance?.zoomToFit(instant ? 0 : 400, FIT_PADDING);
                 else requestRedraw();
                 return;
               }
               framedRef.current = true;
               resizedRef.current = false;
-              graphRef.current?.zoomToFit(instant ? 0 : 400, 40);
+              graphRef.current?.zoomToFit(instant ? 0 : 400, FIT_PADDING);
               onSettledRef.current?.();
-              // Once framed, stop zooming out far past the whole map — there is
-              // nothing out there, and it only shrinks the map to a speck.
-              // Read after the framing animation has landed.
-              setTimeout(() => {
-                const zoom = graphRef.current?.zoom();
-                if (zoom) setMinZoom(zoom * MIN_ZOOM_OF_FIT);
-              }, 450);
             });
           }}
           nodeCanvasObject={(node: GraphNode, ctx: CanvasRenderingContext2D) => {
