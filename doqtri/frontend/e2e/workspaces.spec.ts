@@ -48,7 +48,7 @@ test.afterAll(async () => {
  */
 async function expectNoteNotFound(page: Page, noteId: string, title: string) {
   await page.goto(`/vault/${noteId}`);
-  await expect(page.getByText("This page could not be found.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Note not found" })).toBeVisible();
   await expect(page.getByText(title)).toHaveCount(0);
   await expect(noteEditor(page)).toHaveCount(0);
 }

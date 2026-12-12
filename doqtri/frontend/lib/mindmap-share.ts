@@ -28,6 +28,12 @@ export const SHARE_PATH_PREFIX = "/m/";
  */
 export const SHARE_NOT_FOUND_REWRITE = "/_mindmap-share-not-found";
 
+/**
+ * Request header proxy.ts sets on that rewrite, so app/not-found.tsx can say
+ * the link expired or was revoked instead of showing the generic 404 (DOQ-73).
+ */
+export const SHARE_GONE_HEADER = "x-doqtri-share-gone";
+
 /** The token in a /m/<token> path, or null when the path is not one. */
 export function shareTokenFromPath(pathname: string): string | null {
   if (!pathname.startsWith(SHARE_PATH_PREFIX)) return null;

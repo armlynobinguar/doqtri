@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { safeNextPath, withNext } from "@/lib/email-auth";
 import { ENDED_PROMO_REWRITE, MINDMAP_PROMO, PROMO_PATH } from "@/lib/promo";
-import { SHARE_NOT_FOUND_REWRITE, SHARE_PATH_PREFIX, shareTokenFromPath } from "@/lib/mindmap-share";
+import { SHARE_GONE_HEADER, SHARE_NOT_FOUND_REWRITE, SHARE_PATH_PREFIX, shareTokenFromPath } from "@/lib/mindmap-share";
 
 /**
  * Next 16 renamed `middleware` to `proxy`; the behavior is unchanged.
@@ -87,7 +87,9 @@ export async function proxy(request: NextRequest) {
     if (!live) {
       const url = request.nextUrl.clone();
       url.pathname = SHARE_NOT_FOUND_REWRITE;
-      shared = NextResponse.rewrite(url, { request });
+      const headers = new Headers(request.headers);
+      headers.set(SHARE_GONE_HEADER, "1");
+      shared = NextResponse.rewrite(url, { request: { headers } });
       for (const cookie of response.cookies.getAll()) shared.cookies.set(cookie);
     }
     shared.headers.set("X-Robots-Tag", "noindex, nofollow");
