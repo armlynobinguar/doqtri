@@ -27,6 +27,9 @@ import {
 import { toast } from "sonner";
 import {
   MindmapCanvas,
+  themedLook,
+  useMindmapColors,
+  useThemedLook,
   type MindmapCanvasHandle,
   type MindmapCanvasProps,
 } from "@/components/vault/mindmap-canvas";
@@ -152,7 +155,7 @@ export function ReadOnlyMindmapStudio({
 }
 
 function StudioView({
-  style,
+  style: storedStyle,
   setStoredStyle,
   fallback,
   readOnly,
@@ -168,6 +171,8 @@ function StudioView({
   title: string;
   graph: MindmapGraph;
 }) {
+  // What is on screen: the Monochrome preset follows the light/dark theme.
+  const style = useThemedLook(storedStyle);
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("theme");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -1126,11 +1131,14 @@ function StudioPanel({
     update((s) => ({ ...s, three: { ...s.three, [key]: value } }));
   const setCaption = <K extends keyof MindmapStyle["caption"]>(key: K, value: MindmapStyle["caption"][K]) =>
     update((s) => ({ ...s, caption: { ...s.caption, [key]: value } }));
+  // Editing a colour leaves the theme-following preset, so start from the colours on screen.
+  const colors = useMindmapColors();
   const setPalette = (patch: Partial<MindmapStyle["palette"]>) =>
-    update((s) => ({ ...s, preset: "custom", palette: { ...s.palette, ...patch } }));
+    update((s) => ({ ...s, preset: "custom", palette: { ...themedLook(s, colors).palette, ...patch } }));
 
   const setKindAccent = (kind: MapNodeKind, accent: string) =>
-    update((s) => {
+    update((current) => {
+      const s = themedLook(current, colors);
       const ink = isLight(s.palette.background) ? "#111111" : "#ffffff";
       return {
         ...s,

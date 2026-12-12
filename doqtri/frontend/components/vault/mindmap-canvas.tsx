@@ -176,11 +176,20 @@ export function useLookup(graph: MindmapGraph, look: MindmapStyle) {
  * theme on screen; every other preset is a look of its own and stays as saved.
  */
 export function useThemedLook(look: MindmapStyle): MindmapStyle {
+  const colors = useMindmapColors();
+  return useMemo(() => themedLook(look, colors), [look, colors]);
+}
+
+export function themedLook(look: MindmapStyle, colors: MindmapColors | null): MindmapStyle {
+  return colors && look.preset === "monochrome" ? { ...look, palette: { ...look.palette, ...colors } } : look;
+}
+
+type MindmapColors = ReturnType<typeof readMindmapColors>;
+
+/** The theme's Monochrome colours, read once per theme; null until the theme can be read. */
+export function useMindmapColors(): MindmapColors | null {
   const colorMode = useColorMode();
-  return useMemo(() => {
-    if (!colorMode || look.preset !== "monochrome") return look;
-    return { ...look, palette: { ...look.palette, ...readMindmapColors() } };
-  }, [look, colorMode]);
+  return useMemo(() => (colorMode ? readMindmapColors() : null), [colorMode]);
 }
 
 /** The font a style asks for, once it has actually loaded. */
