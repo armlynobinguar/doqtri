@@ -67,6 +67,60 @@ test.describe("editor", () => {
     await expectEditorText(page, /## New Section/);
   });
 
+  test("a failed save retries, offers Retry and guards the tab until saved (DOQ-72)", async ({ page }) => {
+    // Saves fail while `failing` is above 0, counting down per failed save.
+    let failing = Infinity;
+    await page.route(`**/api/notes/${noteId}`, (route) => {
+      if (route.request().method() !== "PUT" || failing <= 0) return route.fallback();
+      failing -= 1;
+      return route.abort("internetdisconnected");
+    });
+    await page.goto(`/vault/${noteId}`);
+    await editableEditor(page);
+    // Typed, not dispatched: Chrome only asks before unload after a user gesture.
+    await placeCaretAfter(page, "Original body.");
+    await page.keyboard.type(" First try.");
+
+    const retry = page.getByRole("button", { name: "Retry" });
+    await expect(page.getByText("Save failed", { exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(retry).toBeVisible();
+
+    // Unsaved text: closing the tab asks first. Dismissed, the page stays.
+    const asked = page.waitForEvent("dialog");
+    await page.close({ runBeforeUnload: true });
+    const dialog = await asked;
+    expect(dialog.type()).toBe("beforeunload");
+    await dialog.dismiss();
+
+    // Newer text while failing: the retry stores it, not the text that failed.
+    await placeCaretAfter(page, "First try.");
+    await page.keyboard.type(" Second try.");
+    await expect(retry).toBeVisible({ timeout: 15_000 });
+    failing = 0;
+    await retry.click();
+    await expect(page.getByText("Saved", { exact: true })).toBeVisible({ timeout: 15_000 });
+    expect((await readNote(noteId)).markdown).toContain("First try. Second try.");
+
+    // One more failure is retried on its own, with no typing and no click.
+    failing = 1;
+    await placeCaretAfter(page, "Second try.");
+    await page.keyboard.type(" Third try.");
+    await expect.poll(() => failing, { timeout: 15_000 }).toBe(0);
+    await expect(page.getByText("Saved", { exact: true })).toBeVisible({ timeout: 15_000 });
+    expect((await readNote(noteId)).markdown).toContain("Second try. Third try.");
+
+    // Nothing unsaved: the tab closes without asking.
+    let askedAgain = false;
+    page.on("dialog", (d) => {
+      askedAgain = true;
+      void d.dismiss();
+    });
+    const closed = page.waitForEvent("close");
+    await page.close({ runBeforeUnload: true });
+    await closed;
+    expect(askedAgain).toBe(false);
+  });
+
   test("selecting a note in the explorer opens it", async ({ page }) => {
     const otherTitle = uniqueTitle("Other Note");
     const otherId = await seedNote(otherTitle, "# Other Note\n");
