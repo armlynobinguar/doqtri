@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useMemo, useState, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useMemo, useState, useSyncExternalStore } from "react";
 import type { SaveState } from "@/components/vault/status-bar";
 import type { EditorStats } from "@/lib/text-stats";
 
@@ -18,6 +18,9 @@ type VaultStatus = {
   rightTab: RightTab;
   setWordCount: (count: number | undefined) => void;
   setSaveState: (state: SaveState) => void;
+  /** Saves the open note now, while its save is failing; null otherwise (DOQ-72). */
+  retrySave: (() => void) | null;
+  setRetrySave: (retry: (() => void) | null) => void;
   setRightTab: (tab: RightTab) => void;
   /** The editor's caret and selection counts; see useEditorStats. */
   setEditorStats: (stats: EditorStats | undefined) => void;
@@ -57,6 +60,9 @@ export function VaultStatusProvider({ children }: { children: React.ReactNode })
   const [wordCount, setWordCount] = useState<number | undefined>(undefined);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [rightTab, setRightTab] = useState<RightTab>("graph");
+  const [retrySave, setRetry] = useState<(() => void) | null>(null);
+  // A function given to a state setter is an updater, so it is wrapped.
+  const setRetrySave = useCallback((retry: (() => void) | null) => setRetry(() => retry), []);
   const [editorStats] = useState(createStatsStore);
 
   const value = useMemo(
@@ -66,11 +72,13 @@ export function VaultStatusProvider({ children }: { children: React.ReactNode })
       rightTab,
       setWordCount,
       setSaveState,
+      retrySave,
+      setRetrySave,
       setRightTab,
       editorStats,
       setEditorStats: editorStats.set,
     }),
-    [wordCount, saveState, rightTab, editorStats],
+    [wordCount, saveState, retrySave, setRetrySave, rightTab, editorStats],
   );
 
   return (

@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { MAX_USER_FEE_STROOPS, USER_PAYS_FEES } from "@/lib/stellar/smart-wallet-config";
 import { formatXlm } from "@/lib/stellar/wallet-balance";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatusTag } from "@/components/ui/status-tag";
 import {
@@ -169,6 +170,8 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
     paysOwnFees && !preparing && wallet.walletXlm !== null && wallet.walletXlm < MAX_USER_FEE_STROOPS;
   const [toppingUp, setToppingUp] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
+  // Turning a public toggle on waits for this confirm; turning it off does not.
+  const [confirmPublic, setConfirmPublic] = useState<"headings" | "snapshots" | null>(null);
 
   async function topUp() {
     setToppingUp(true);
@@ -673,7 +676,9 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
           ? "Only an admin of this workspace can change this"
           : "Could not update public page setting",
       );
+      return;
     }
+    toast.success(next ? "Headings now show on the public page." : "Headings are hidden from the public page.");
   }
 
   async function togglePublishSnapshots(next: boolean) {
@@ -684,7 +689,9 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
     if (error) {
       setPublishSnapshots(previous);
       toast.error(error.code === "42501" ? "Only an admin of this workspace can change this" : "Could not update public page setting");
+      return;
     }
+    toast.success(next ? "The text of anchored versions is public now." : "The text of anchored versions is hidden from public pages.");
   }
 
   return (
@@ -959,7 +966,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
             className="accent-primary"
             checked={publishHeadings === true}
             disabled={publishHeadings === null || !canPublishHeadings}
-            onChange={(e) => void togglePublishHeadings(e.target.checked)}
+            onChange={(e) => (e.target.checked ? setConfirmPublic("headings") : void togglePublishHeadings(false))}
           />
           Show headings on public page
         </label>
@@ -978,12 +985,26 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
             className="accent-primary"
             checked={publishSnapshots === true}
             disabled={publishSnapshots === null || !canPublishHeadings}
-            onChange={(e) => void togglePublishSnapshots(e.target.checked)}
+            onChange={(e) => (e.target.checked ? setConfirmPublic("snapshots") : void togglePublishSnapshots(false))}
             data-testid="publish-snapshots"
           />
           Publish anchored versions&apos; text
         </label>
       ) : null}
+      <ConfirmDialog
+        open={confirmPublic !== null}
+        onOpenChange={(open) => !open && setConfirmPublic(null)}
+        title={confirmPublic === "snapshots" ? "Publish the text of anchored versions?" : "Show headings on the public page?"}
+        description={
+          confirmPublic === "snapshots"
+            ? "Anyone who opens this note's public pages can read the full text of each anchored version. You can turn it off later, but anyone could have copied the text by then."
+            : "Anyone who opens this note's public page can read its title and headings. The rest of the text stays private."
+        }
+        confirmLabel={confirmPublic === "snapshots" ? "Publish text" : "Show headings"}
+        onConfirm={() =>
+          void (confirmPublic === "snapshots" ? togglePublishSnapshots(true) : togglePublishHeadings(true))
+        }
+      />
 
       {/* The version number lives with its history rather than in the header,
           where it crowded the status and wrapped the "Stellar proof" label. */}

@@ -179,8 +179,11 @@ test.describe("members screen", () => {
       await expect(page.getByText(new RegExp(`${B_SHORT} is now editor`, "i"))).toBeVisible();
       await expect.poll(() => memberRole(team, bId)).toBe("editor");
 
-      // A removes B. No confirmation step: the button removes.
+      // A removes B, after a confirm that names B and the workspace (DOQ-74).
       await page.getByRole("button", { name: `Remove ${B_SHORT}` }).click();
+      const confirm = page.getByTestId("confirm-dialog");
+      await expect(confirm).toContainText(`Remove ${B_SHORT} from`);
+      await confirm.getByRole("button", { name: "Remove" }).click();
       await expect(page.getByText(`${B_SHORT} was removed.`)).toBeVisible();
       await expect.poll(() => memberRole(team, bId)).toBeNull();
       await expect(page.getByTestId("member-row").filter({ hasText: B_SHORT })).toHaveCount(0);
@@ -263,6 +266,7 @@ test.describe("members screen", () => {
       });
     });
     await page.getByRole("button", { name: `Remove ${B_SHORT}` }).click();
+    await page.getByTestId("confirm-dialog").getByRole("button", { name: "Remove" }).click();
     await expect(row).toHaveCount(0);
     expect(await memberRole(team, bId)).toBe("viewer");
     release();
@@ -394,6 +398,10 @@ test.describe("roles in the editor", () => {
       await bPage.goto(`/vault/${noteId}`);
       const banner = bPage.getByTestId("edit-lock-banner");
       await banner.getByRole("button", { name: "Take over" }).click();
+      // The warning is a confirm, so it shows on touch too (DOQ-74).
+      const confirm = bPage.getByTestId("confirm-dialog");
+      await expect(confirm).toContainText("did not save is lost");
+      await confirm.getByRole("button", { name: "Take over" }).click();
       await expect(bPage.getByText("You are editing this note now")).toBeVisible();
       await expect(banner).toHaveCount(0);
       await expect(noteEditor(bPage)).toHaveAttribute("contenteditable", "true");

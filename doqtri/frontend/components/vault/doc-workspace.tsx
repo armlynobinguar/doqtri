@@ -21,6 +21,7 @@ import { useNavigate } from "@/components/vault/navigation";
 import { resolveLinkTitle } from "@/lib/wikilinks";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { createNoteSaver } from "@/lib/note-saver";
+import { autoRetries, guardUnload, scheduleRetry } from "@/lib/save-retry";
 import { useDocLock } from "@/hooks/use-doc-lock";
 import { EditLockBanner } from "@/components/vault/edit-lock-banner";
 import { EDITING_ELSEWHERE, editingMessage } from "@/lib/doc-lock";
@@ -84,7 +85,7 @@ export function DocWorkspace({
     stored: active.mindmap ?? null,
     stale: active.mindmapStale ?? false,
   });
-  const { setWordCount, setSaveState, setEditorStats } = useVaultStatus();
+  const { setWordCount, setSaveState, setRetrySave, setEditorStats } = useVaultStatus();
 
   const [markdown, setMarkdown] = useState(active.markdown);
   const [regenerateOpen, setRegenerateOpen] = useState(false);
@@ -113,6 +114,17 @@ export function DocWorkspace({
     }),
   );
   const saves = saver.queue;
+  // Saves failed in a row; while above 0 the latest text is retried (DOQ-72).
+  const [failures, setFailures] = useState(0);
+  // The last failure's HTTP status, absent when the request got no answer.
+  const failedStatus = useRef<number | undefined>(undefined);
+  const noteFailure = useCallback((e: unknown) => {
+    failedStatus.current = (e as { status?: number } | null)?.status;
+    setFailures((n) => n + 1);
+  }, []);
+  // False once this note is left: a save still in flight must not write the
+  // vault-wide status, which by then belongs to the next note.
+  const alive = useRef(true);
 
   /** Replaces the editor's text with the stored note and its version. */
   const reloadLatest = useCallback(async () => {
@@ -131,6 +143,7 @@ export function DocWorkspace({
     markdownRef.current = data.markdown;
     setMarkdown(data.markdown);
     setConflict(false);
+    setFailures(0);
     setSaveState("saved");
   }, [active.id, saver, saves, setSaveState]);
 
@@ -193,6 +206,7 @@ export function DocWorkspace({
     <EditLockBanner
       lock={lock}
       conflict={conflict}
+      markdown={markdown}
       onTakeOver={() => void handleTakeOver()}
       onReload={() => void reloadLatest()}
     />
@@ -219,7 +233,9 @@ export function DocWorkspace({
 
   // Clear the shared status when leaving the note.
   useEffect(() => {
+    alive.current = true;
     return () => {
+      alive.current = false;
       setWordCount(undefined);
       setSaveState("idle");
       setEditorStats(undefined);
@@ -236,10 +252,13 @@ export function DocWorkspace({
 
     saves.save(settled).then(
       () => {
-        if (!cancelled) setSaveState("saved");
+        if (cancelled) return;
+        setFailures(0);
+        setSaveState("saved");
       },
       (e: unknown) => {
         if (cancelled) return;
+        noteFailure(e);
         setSaveState("error");
         toast.error(e instanceof Error ? e.message : "Could not save");
       },
@@ -248,7 +267,7 @@ export function DocWorkspace({
     return () => {
       cancelled = true;
     };
-  }, [settled, saves, setSaveState, readOnly]);
+  }, [settled, saves, setSaveState, readOnly, noteFailure]);
 
   /**
    * Writes the editor's text now instead of waiting for the debounce, and
@@ -260,12 +279,35 @@ export function DocWorkspace({
     try {
       await saves.save(text);
     } catch (e) {
-      setSaveState("error");
+      if (alive.current) {
+        noteFailure(e);
+        setSaveState("error");
+      }
       throw e;
     }
+    if (!alive.current) return text;
+    setFailures(0);
     setSaveState(markdownRef.current === text ? "saved" : "saving");
     return text;
-  }, [saves, setSaveState]);
+  }, [saves, setSaveState, noteFailure]);
+
+  // A failed save is retried with backoff and when the browser is back
+  // online, and the status bar offers Retry. saveNow writes the latest text,
+  // never the text that failed. A read-only copy never saves; a refusal
+  // such as 401 is not retried on its own, but Retry stays offered.
+  useEffect(() => {
+    if (failures === 0 || readOnly) return;
+    const retry = () => void saveNow().catch(() => {});
+    setRetrySave(retry);
+    const cancel = autoRetries(readOnly, failedStatus.current) ? scheduleRetry(failures, retry) : undefined;
+    return () => {
+      cancel?.();
+      setRetrySave(null);
+    };
+  }, [failures, readOnly, saveNow, setRetrySave]);
+
+  // Closing or reloading the tab with text not yet stored asks first.
+  useEffect(() => guardUnload(() => markdownRef.current !== saves.saved), [saves]);
 
   /** The title bar's rename: the explorer's, for this note (D-121). */
   const renameHere = useCallback(
@@ -303,6 +345,17 @@ export function DocWorkspace({
     [docs, active.id],
   );
 
+  // The regenerate toast's Undo acts on this note's lock and saver, so it
+  // goes when the note does, and is never made after it has gone.
+  // `alive` is the save path's unmount flag, declared above.
+  const undoToast = useRef<string | number | undefined>(undefined);
+  useEffect(
+    () => () => {
+      if (undoToast.current !== undefined) toast.dismiss(undoToast.current);
+    },
+    [],
+  );
+
   const handleRegenerate = useCallback(async () => {
     // Regenerating rewrites the note: it needs the lock, and the model must
     // see what the editor shows, so pending edits are saved first. ensure()
@@ -313,8 +366,9 @@ export function DocWorkspace({
       toast.error(phase === "elsewhere" ? EDITING_ELSEWHERE : editingMessage(holderName));
       return;
     }
+    let previous: string;
     try {
-      await saveNow();
+      previous = await saveNow();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not save before regenerating");
       return;
@@ -358,9 +412,41 @@ export function DocWorkspace({
     markdownRef.current = next;
     setMarkdown(next);
     setSaveState("saved");
-    toast.success("Note regenerated");
+    if (!alive.current) return;
+    // Undo puts the previous text back as an edit and saves it at once: an
+    // Undo inside the debounce leaves the settled text unchanged, so the
+    // debounced save would never fire. A copy that can no longer edit says so.
+    undoToast.current = toast.success("Note regenerated", {
+      duration: 10_000,
+      action: {
+        label: "Undo",
+        onClick: async () => {
+          undoToast.current = undefined;
+          // Any text since the regenerate (an edit, or another tab's save
+          // loaded here) is newer than `previous`; Undo must not overwrite it.
+          const changed = () => markdownRef.current !== next;
+          const refuseChanged = () => toast.error("The note changed after the regenerate, so it can't be undone.");
+          if (changed()) return void refuseChanged();
+          if (conflictRef.current || !(await controller.ensure())) {
+            const { phase, holderName } = controller.getState();
+            toast.error(
+              conflictRef.current
+                ? "This note changed elsewhere, so the regenerate can't be undone here."
+                : phase === "elsewhere"
+                  ? EDITING_ELSEWHERE
+                  : editingMessage(holderName),
+            );
+            return;
+          }
+          // Taking the lock may have loaded someone else's save.
+          if (changed()) return void refuseChanged();
+          handleChange(previous);
+          saveNow().catch((e: unknown) => toast.error(e instanceof Error ? e.message : "Could not save"));
+        },
+      },
+    });
     router.refresh();
-  }, [active.id, controller, router, saveNow, saver, saves, setSaveState]);
+  }, [active.id, controller, handleChange, router, saveNow, saver, saves, setSaveState]);
 
   const regenerateDialog = (
     <RegenerateDialog

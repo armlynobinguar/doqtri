@@ -55,7 +55,10 @@ export function createNoteSaver(params: {
     }
     if (res.status === 409) onConflict();
     if (res.status === 423) void lock.refresh();
-    throw new Error(typeof body.error === "string" ? body.error : `Could not save (${res.status})`);
+    // The status lets the editor tell a refusal from a blip (lib/save-retry.ts).
+    throw Object.assign(new Error(typeof body.error === "string" ? body.error : `Could not save (${res.status})`), {
+      status: res.status,
+    });
   });
 
   return {

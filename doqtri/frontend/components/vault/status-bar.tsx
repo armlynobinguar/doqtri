@@ -2,6 +2,7 @@
 
 import { CheckIcon, Loader2Icon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { useEditorStats } from "@/components/vault/vault-status";
 
 export type SaveState = "idle" | "saving" | "saved" | "error";
@@ -18,6 +19,7 @@ export function StatusBar({
   workspaceName,
   wordCount,
   saveState = "idle",
+  onRetrySave,
   trailing,
   className,
 }: {
@@ -26,6 +28,8 @@ export function StatusBar({
   workspaceName?: string;
   wordCount?: number;
   saveState?: SaveState;
+  /** Offered beside "Save failed" as a Retry button that saves at once. */
+  onRetrySave?: (() => void) | null;
   trailing?: React.ReactNode;
   className?: string;
 }) {
@@ -47,18 +51,37 @@ export function StatusBar({
       {wordCount !== undefined && <EditorCounts wordCount={wordCount} />}
       {saveState !== "idle" && (
         <span
-          className={
+          className={cn(
+            "flex items-center gap-1 outline-none",
             saveState === "error"
               ? "text-destructive"
               : saveState === "saved"
-                ? "text-muted-foreground flex items-center gap-1 [&_svg]:text-success"
-                : "flex items-center gap-1"
-          }
+                ? "text-muted-foreground [&_svg]:text-success"
+                : undefined,
+          )}
           role="status"
+          // Takes focus from Retry, whose button goes once the save lands.
+          tabIndex={-1}
         >
           {saveState === "saved" ? <CheckIcon className="size-3" strokeWidth={2.25} aria-hidden /> : null}
           {saveState === "saving" ? <Loader2Icon className="size-3 animate-spin" aria-hidden /> : null}
           {SAVE_LABEL[saveState]}
+          {saveState === "error" && onRetrySave ? (
+            <>
+              <span aria-hidden>·</span>
+              <Button
+                variant="link"
+                aria-label="Retry saving"
+                className="text-destructive h-auto p-0 text-[11px] underline"
+                onClick={(e) => {
+                  e.currentTarget.closest<HTMLElement>('[role="status"]')?.focus();
+                  onRetrySave();
+                }}
+              >
+                Retry
+              </Button>
+            </>
+          ) : null}
         </span>
       )}
       <span className="ml-auto">Doqtri Dark</span>

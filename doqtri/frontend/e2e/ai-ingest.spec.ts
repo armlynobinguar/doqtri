@@ -10,7 +10,17 @@ import {
   OPENAI_STUB_REGENERATE_MARK,
 } from "./openai-stub/config";
 import { assertNotProduction } from "./guard";
-import { deleteNote, editableEditor, readNote, seedNote, serviceRest, testUserId, uniqueTitle, userIdForWallet } from "./helpers";
+import {
+  deleteNote,
+  editableEditor,
+  readNote,
+  seedNote,
+  serviceRest,
+  setEditorSelection,
+  testUserId,
+  uniqueTitle,
+  userIdForWallet,
+} from "./helpers";
 import { e2eKeypair, signedInContext } from "./wallet-session";
 
 /**
@@ -156,7 +166,7 @@ test.describe("upload and AI through the OpenAI stub", () => {
     await expect(dialog.getByRole("alert")).toContainText("Unsupported file type. Use PDF, DOCX, PPTX, or text.");
   });
 
-  test("Regenerate replaces the note with the model's version", async ({ page }) => {
+  test("Regenerate replaces the note with the model's version, and Undo brings the old one back", async ({ page }) => {
     const id = await seedNote(uniqueTitle("Regenerate Note"), "# Regenerate Note\n\nA paragraph to restructure.\n");
     created.push(id);
     await page.goto(`/vault/${id}`);
@@ -164,13 +174,36 @@ test.describe("upload and AI through the OpenAI stub", () => {
     await editableEditor(page);
     await page.getByRole("button", { name: "Regenerate", exact: true }).click();
     const dialog = page.getByRole("dialog");
-    await expect(dialog).toContainText("cannot be undone");
+    await expect(dialog).toContainText("choose Undo");
     await dialog.getByRole("button", { name: "Replace my version" }).click();
     await expect(page.getByText("Note regenerated")).toBeVisible({ timeout: 30_000 });
 
     const note = await readNote(id);
     expect(note.markdown).toContain(OPENAI_STUB_REGENERATE_MARK);
     expect(note.markdown).toContain("A paragraph to restructure.");
+
+    // Undo (DOQ-74) saves the previous text through the editor's own save.
+    await page.locator("[data-sonner-toast]").getByRole("button", { name: "Undo" }).click();
+    await expect.poll(async () => (await readNote(id)).markdown, { timeout: 15_000 }).not.toContain(OPENAI_STUB_REGENERATE_MARK);
+    expect((await readNote(id)).markdown).toContain("A paragraph to restructure.");
+  });
+
+  test("Undo refuses once the note has changed since the regenerate", async ({ page }) => {
+    const id = await seedNote(uniqueTitle("Regenerate Edit"), "# Regenerate Edit\n\nA paragraph to restructure.\n");
+    created.push(id);
+    await page.goto(`/vault/${id}`);
+    await editableEditor(page);
+    await page.getByRole("button", { name: "Regenerate", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Replace my version" }).click();
+    await expect(page.getByText("Note regenerated")).toBeVisible({ timeout: 30_000 });
+
+    // An edit after the regenerate is newer than the text Undo would restore.
+    await setEditorSelection(page, -1);
+    await page.keyboard.type(" Kept after regenerate.");
+    await page.locator("[data-sonner-toast]").getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByText("The note changed after the regenerate, so it can't be undone.")).toBeVisible();
+    await expect.poll(async () => (await readNote(id)).markdown, { timeout: 15_000 }).toContain("Kept after regenerate.");
+    expect((await readNote(id)).markdown).toContain(OPENAI_STUB_REGENERATE_MARK);
   });
 
   test("Build mindmap turns the heading tree into a concept map", async ({ page }) => {

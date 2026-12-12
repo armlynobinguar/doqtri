@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatusTag } from "@/components/ui/status-tag";
@@ -203,6 +204,8 @@ export function MembersView({
   const [transferTo, setTransferTo] = useState<string>("");
   const [newName, setNewName] = useState("");
   const [followUp, setFollowUp] = useState<FollowUp | null>(null);
+  // The member whose removal (or your own leave) waits on the confirm.
+  const [confirmRemove, setConfirmRemove] = useState<RosterMember | null>(null);
 
   const chainShown = REGISTRY_EDITORS && !personal;
 
@@ -655,7 +658,7 @@ export function MembersView({
                         className="text-destructive"
                         aria-label={self ? "Leave this workspace" : `Remove ${nameOf(member.label)}`}
                         disabled={busy !== null}
-                        onClick={() => void remove(member)}
+                        onClick={() => setConfirmRemove(member)}
                       >
                         {self ? <LogOutIcon /> : <UserMinusIcon />}
                       </Button>
@@ -842,6 +845,23 @@ export function MembersView({
           </form>
         </Section>
       </main>
+      <ConfirmDialog
+        open={confirmRemove !== null}
+        onOpenChange={(open) => !open && setConfirmRemove(null)}
+        destructive
+        title={
+          confirmRemove?.userId === userId
+            ? `Leave ${workspace?.name ?? "this workspace"}?`
+            : `Remove ${confirmRemove ? nameOf(confirmRemove.label, confirmRemove.address) : "them"} from ${workspace?.name ?? "this workspace"}?`
+        }
+        description={
+          confirmRemove?.userId === userId
+            ? "You lose access to its notes. To come back, you need a new invite."
+            : "They lose access to its notes. To bring them back, invite them again."
+        }
+        confirmLabel={confirmRemove?.userId === userId ? "Leave" : "Remove"}
+        onConfirm={() => confirmRemove && void remove(confirmRemove)}
+      />
     </div>
   );
 }

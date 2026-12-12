@@ -197,6 +197,7 @@ test("removing B from the team reaches the chain", async () => {
   await page.goto("/vault/workspace/members");
   const rowB = page.getByTestId("member-row").filter({ hasNotText: "(you)" }).first();
   await rowB.getByRole("button", { name: /^Remove / }).click();
+  await page.getByTestId("confirm-dialog").getByRole("button", { name: "Remove" }).click();
   await toast(page, /was removed\./, "remove member");
   await expect(page.getByText("Removal pending on-chain").or(page.getByText("Removed on-chain")).first()).toBeVisible();
 

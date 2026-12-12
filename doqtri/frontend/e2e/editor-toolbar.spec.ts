@@ -622,6 +622,7 @@ test.describe("editor toolbar", () => {
     try {
       await other.goto(`/vault/${id}`);
       await other.getByTestId("edit-lock-elsewhere-banner").getByRole("button", { name: "Edit here" }).click();
+      await other.getByTestId("confirm-dialog").getByRole("button", { name: "Edit here" }).click();
       await editableEditor(other);
 
       // This copy learns on its next save, turns read-only, and leaves full screen.
