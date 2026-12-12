@@ -14,6 +14,7 @@ import { graphFromMindmap } from "@/lib/mindmap-graph";
 import { mindmapFromHeadings } from "@/lib/mindmap-types";
 import type { DemoNote } from "@/lib/demo-vault";
 import { cn } from "@/lib/utils";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 // The vault's own editor, read-only, so a demo note reads exactly like a
 // vault note: rendered, tables and images included, with nothing to edit.
@@ -97,22 +98,16 @@ export function DemoVault({ notes, active }: { notes: readonly DemoNote[]; activ
           ))}
         </nav>
 
-        <div className="border-border flex shrink-0 gap-1 border-b p-1.5 lg:hidden" role="tablist">
-          {(["note", "map"] as const).map((v) => (
-            <button
-              key={v}
-              role="tab"
-              aria-selected={view === v}
-              onClick={() => setView(v)}
-              className={cn(
-                "flex-1 rounded-lg py-1 text-sm/[calc(16/12)]",
-                view === v ? "bg-glass-strong font-medium" : "text-muted-foreground",
-              )}
-            >
-              {v === "note" ? "Note" : "Map"}
-            </button>
-          ))}
-        </div>
+        <Tabs
+          value={view}
+          onValueChange={(value) => setView(value as View)}
+          className="border-border shrink-0 border-b p-1.5 lg:hidden"
+        >
+          <TabsList aria-label="Demo views" className="w-full">
+            <TabsTrigger value="note">Note</TabsTrigger>
+            <TabsTrigger value="map">Map</TabsTrigger>
+          </TabsList>
+        </Tabs>
 
         <main className="flex min-h-0 min-w-0 flex-1">
           <article

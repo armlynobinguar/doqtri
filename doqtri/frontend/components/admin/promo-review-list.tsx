@@ -4,7 +4,6 @@ import { useState } from "react";
 import {
   ArrowDownWideNarrowIcon,
   GaugeIcon,
-  Loader2Icon,
   RefreshCwIcon,
   TriangleAlertIcon,
 } from "lucide-react";
@@ -14,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { StatusTag } from "@/components/ui/status-tag";
 import { PROMO_STATUSES, type PromoStatus } from "@/lib/promo";
 import { RATING_CRITERIA, RATING_FLAGS, type StoredRating } from "@/lib/promo-rating";
-import { cn } from "@/lib/utils";
+import { FilterChips } from "@/components/ui/filter-chips";
 
 export type PromoEntry = {
   id: string;
@@ -156,25 +155,21 @@ export function PromoReviewList({ entries: initial }: { entries: PromoEntry[] })
 
   return (
     <>
-      <div className="mt-6 flex flex-wrap gap-1.5" role="tablist" aria-label="Filter entries">
-        {(["all", ...PROMO_STATUSES] as Filter[]).map((f) => (
-          <button
-            key={f}
-            type="button"
-            role="tab"
-            aria-selected={filter === f}
-            onClick={() => setFilter(f)}
-            className={cn(
-              "rounded-full border px-3 py-1 text-sm capitalize transition-colors",
-              filter === f
-                ? "text-foreground border-glass-hi bg-glass-strong shadow-[inset_0_1px_0_0_var(--glass-hi)]"
-                : "text-muted-foreground border-glass-lo hover:text-foreground",
-            )}
-          >
-            {f} <span className="text-label">{f === "all" ? entries.length : counts[f]}</span>
-          </button>
-        ))}
-      </div>
+      <FilterChips
+        label="Filter entries"
+        value={filter}
+        onValueChange={setFilter}
+        className="mt-6"
+        options={(["all", ...PROMO_STATUSES] as Filter[]).map((f) => ({
+          value: f,
+          label: (
+            <>
+              <span className="capitalize">{f}</span>{" "}
+              <span className="text-label">{f === "all" ? entries.length : counts[f]}</span>
+            </>
+          ),
+        }))}
+      />
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <Select value={sort} onValueChange={(next) => next && setSort(next as Sort)} items={SORTS}>
@@ -191,12 +186,8 @@ export function PromoReviewList({ entries: initial }: { entries: PromoEntry[] })
           </SelectContent>
         </Select>
         {unrated.length > 0 && (
-          <Button variant="outline" size="sm" disabled={catchingUp} onClick={rateUnrated}>
-            {catchingUp ? (
-              <Loader2Icon strokeWidth={1.5} className="animate-spin" />
-            ) : (
-              <GaugeIcon strokeWidth={1.5} />
-            )}
+          <Button loading={catchingUp} variant="outline" size="sm" disabled={catchingUp} onClick={rateUnrated}>
+            <GaugeIcon strokeWidth={1.5} />
             Rate unrated <span className="text-label">{unrated.length}</span>
           </Button>
         )}
@@ -303,12 +294,8 @@ function RatingPanel({
         ) : (
           <p className="text-muted-foreground text-base">{busy ? "Rating…" : "Not rated yet"}</p>
         )}
-        <Button variant="ghost" size="sm" disabled={busy} onClick={onRate}>
-          {busy ? (
-            <Loader2Icon strokeWidth={1.5} className="animate-spin" />
-          ) : (
-            <RefreshCwIcon strokeWidth={1.5} />
-          )}
+        <Button loading={busy} variant="ghost" size="sm" disabled={busy} onClick={onRate}>
+          <RefreshCwIcon strokeWidth={1.5} />
           {ai ? "Re-rate" : "Rate"}
         </Button>
       </div>

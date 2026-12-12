@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2Icon, LogInIcon, MailCheckIcon, MailIcon, UserPlusIcon } from "lucide-react";
+import { LogInIcon, MailCheckIcon, MailIcon, UserPlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Turnstile, TURNSTILE_SITE_KEY, type TurnstileHandle } from "@/components/auth/turnstile";
@@ -187,14 +187,8 @@ export function EmailAuthForm({ mode, next = "/vault" }: { mode: Mode; next?: st
         </Button>
       ) : null}
 
-      <Button type="submit" size="lg" disabled={busy || waitingForCaptcha} className="mt-2 w-full rounded-full">
-        {busy ? (
-          <Loader2Icon className="animate-spin" />
-        ) : signUp ? (
-          <UserPlusIcon strokeWidth={1.5} />
-        ) : (
-          <LogInIcon strokeWidth={1.5} />
-        )}
+      <Button type="submit" size="lg" loading={busy} disabled={waitingForCaptcha} className="mt-2 w-full rounded-full">
+        {signUp ? <UserPlusIcon strokeWidth={1.5} /> : <LogInIcon strokeWidth={1.5} />}
         {signUp ? "Create account" : "Sign in"}
       </Button>
     </form>

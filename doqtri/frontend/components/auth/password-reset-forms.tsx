@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2Icon, MailCheckIcon } from "lucide-react";
+import { MailCheckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Turnstile, TURNSTILE_SITE_KEY, type TurnstileHandle } from "@/components/auth/turnstile";
@@ -68,12 +68,12 @@ export function ForgotPasswordForm() {
         </p>
       ) : null}
       <Button
+        loading={busy}
         type="submit"
         size="lg"
         disabled={busy || (Boolean(TURNSTILE_SITE_KEY) && !captchaToken)}
         className="mt-2 w-full rounded-full"
       >
-        {busy ? <Loader2Icon className="animate-spin" /> : null}
         Send reset link
       </Button>
       <p className="text-muted-foreground text-center text-sm">
@@ -129,8 +129,7 @@ export function ResetPasswordForm() {
           {error}
         </p>
       ) : null}
-      <Button type="submit" size="lg" disabled={busy} className="mt-2 w-full rounded-full">
-        {busy ? <Loader2Icon className="animate-spin" /> : null}
+      <Button loading={busy} type="submit" size="lg" disabled={busy} className="mt-2 w-full rounded-full">
         Save password
       </Button>
     </form>

@@ -14,6 +14,7 @@ import {
   createSupabaseServerClient,
 } from "@/lib/supabase/server";
 import { walletAddressFromEmail } from "@/lib/wallet-address";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = {
   title: "Promo entries · Doqtri admin",
@@ -122,11 +123,15 @@ export default async function PromoAdminPage() {
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-8">
-        <h1 className="display text-3xl">Beta launch promo entries</h1>
-        <p className="text-muted-foreground mt-3 text-md">
-          Promo <code className="font-mono text-base">{MINDMAP_PROMO.id}</code> ·{" "}
-          {MINDMAP_PROMO.active ? "open for entries" : "closed"} · prize pool {MINDMAP_PROMO.prizePool}
-        </p>
+        <PageHeader
+          title="Beta launch promo entries"
+          description={
+            <>
+              Promo <code className="font-mono text-base">{MINDMAP_PROMO.id}</code> ·{" "}
+              {MINDMAP_PROMO.active ? "open for entries" : "closed"} · prize pool {MINDMAP_PROMO.prizePool}
+            </>
+          }
+        />
         <PromoReviewList entries={entries} />
       </main>
     </div>

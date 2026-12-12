@@ -15,6 +15,8 @@ import { botAddress } from "@/lib/github/bot-address";
 import { DoqtriRegistry, type ChainDocument } from "@/lib/stellar/contract-client";
 import { IS_MAINNET, expertTxUrl } from "@/lib/stellar/config";
 import { getDocumentHistory, type ChainVersion, type DocumentHistory } from "@/lib/stellar/history";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 
 /*
  * Plan vs shipped between two anchored versions (WP-4.8, DOQ-73), at
@@ -100,8 +102,9 @@ export default async function DiffPage(props: PageProps<"/d/[docId]/diff">) {
         <Link href={`/d/${encodeURIComponent(docId)}`} className="text-primary text-base underline-offset-2 hover:underline">
           ← Audit page
         </Link>
-        <h1 className="display text-3xl sm:text-4xl">{loaded.state === "anchored" && loaded.title ? loaded.title : "Plan vs shipped"}</h1>
-        <p className="text-muted-foreground font-mono text-sm break-all">{docId}</p>
+        <PageHeader title={loaded.state === "anchored" && loaded.title ? loaded.title : "Plan vs shipped"}>
+          <p className="text-muted-foreground font-mono text-sm break-all">{docId}</p>
+        </PageHeader>
       </div>
 
       {loaded.state === "anchored" ? (
@@ -123,12 +126,7 @@ export default async function DiffPage(props: PageProps<"/d/[docId]/diff">) {
 }
 
 function Empty({ title, body }: { title: string; body: string }) {
-  return (
-    <section className="glass grid gap-2 rounded-2xl px-6 py-7" data-testid="diff-empty">
-      <h2 className="display text-2xl">{title}</h2>
-      <p className="text-muted-foreground text-md">{body}</p>
-    </section>
-  );
+  return <EmptyState title={title} line={body} data-testid="diff-empty" />;
 }
 
 /** The two versions this request compares, when it can compare any. */

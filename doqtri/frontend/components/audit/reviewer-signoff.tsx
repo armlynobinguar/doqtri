@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2Icon, StampIcon } from "lucide-react";
+import { StampIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -164,8 +164,8 @@ export function ReviewerSignoff({
             Only the note&apos;s SHA-256 hash goes on-chain, and Doqtri doesn&apos;t keep the note. Keep a copy if
             you want to show what it said.
           </p>
-          <Button type="button" className="justify-self-start" disabled={busy} onClick={() => void signOff()}>
-            {busy ? <Loader2Icon className="animate-spin" /> : <StampIcon />}
+          <Button loading={busy} type="button" className="justify-self-start" disabled={busy} onClick={() => void signOff()}>
+            <StampIcon />
             Sign off on version {version}
           </Button>
         </>

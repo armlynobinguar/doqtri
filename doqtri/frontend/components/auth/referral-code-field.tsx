@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CheckIcon, GiftIcon, Loader2Icon, XIcon } from "lucide-react";
+import { CheckIcon, GiftIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -53,8 +53,8 @@ export function ReferralCodeField({ initialCode }: { initialCode: string | null 
       <p className="text-muted-foreground mt-1 flex items-center justify-center gap-2 text-sm" data-testid="referral-applied">
         <GiftIcon className="size-3.5" strokeWidth={1.5} />
         Invited with code <span className="text-foreground font-mono">{applied}</span>
-        <Button type="button" variant="ghost" size="xs" disabled={busy} onClick={() => void remove()}>
-          {busy ? <Loader2Icon className="animate-spin" /> : <XIcon strokeWidth={1.5} />}
+        <Button loading={busy} type="button" variant="ghost" size="xs" disabled={busy} onClick={() => void remove()}>
+          <XIcon strokeWidth={1.5} />
           Remove
         </Button>
       </p>
@@ -96,8 +96,8 @@ export function ReferralCodeField({ initialCode }: { initialCode: string | null 
             onChange={(e) => setValue(e.target.value)}
             data-testid="referral-input"
           />
-          <Button type="submit" variant="outline" disabled={busy || !value.trim()}>
-            {busy ? <Loader2Icon className="animate-spin" /> : <CheckIcon strokeWidth={1.5} />}
+          <Button loading={busy} type="submit" variant="outline" disabled={busy || !value.trim()}>
+            <CheckIcon strokeWidth={1.5} />
             Apply
           </Button>
         </div>

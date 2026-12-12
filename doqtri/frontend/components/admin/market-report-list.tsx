@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { StatusTag } from "@/components/ui/status-tag";
 import { shortAddress } from "@/lib/market";
 import type { ReportedTemplate, ReportItem } from "@/lib/market-server";
-import { cn } from "@/lib/utils";
+import { FilterChips } from "@/components/ui/filter-chips";
 
 type Filter = ReportItem["status"] | "all";
 
@@ -64,25 +64,20 @@ export function MarketReportList({ reports }: { reports: ReportItem[] }) {
 
   return (
     <>
-      <div className="mt-6 flex flex-wrap gap-1.5" role="tablist" aria-label="Filter reports">
-        {FILTERS.map((f) => (
-          <button
-            key={f}
-            type="button"
-            role="tab"
-            aria-selected={filter === f}
-            onClick={() => setFilter(f)}
-            className={cn(
-              "rounded-full border px-3 py-1 text-sm capitalize transition-colors",
-              filter === f
-                ? "text-foreground border-glass-hi bg-glass-strong shadow-[inset_0_1px_0_0_var(--glass-hi)]"
-                : "text-muted-foreground border-glass-lo hover:text-foreground",
-            )}
-          >
-            {f} <span className="text-label">{count(f)}</span>
-          </button>
-        ))}
-      </div>
+      <FilterChips
+        label="Filter reports"
+        value={filter}
+        onValueChange={setFilter}
+        className="mt-6"
+        options={FILTERS.map((f) => ({
+          value: f,
+          label: (
+            <>
+              <span className="capitalize">{f}</span> <span className="text-label">{count(f)}</span>
+            </>
+          ),
+        }))}
+      />
 
       {shown.length === 0 ? (
         <p className="text-muted-foreground mt-10 text-center text-md">

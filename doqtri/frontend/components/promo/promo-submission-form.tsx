@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2Icon, ImagePlusIcon, Loader2Icon, XIcon } from "lucide-react";
+import { CheckCircle2Icon, ImagePlusIcon, XIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -249,8 +249,7 @@ export function PromoSubmissionForm({ submission }: { submission: PromoSubmissio
         {PROMO_AI_DISCLOSURE}
       </p>
 
-      <Button type="submit" size="lg" disabled={busy || picked.length === 0} className="self-start rounded-full">
-        {busy && <Loader2Icon className="animate-spin" />}
+      <Button type="submit" size="lg" loading={busy} disabled={picked.length === 0} className="self-start rounded-full">
         {submission ? "Replace entry" : "Submit entry"}
       </Button>
     </form>

@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import type { ReferralSource } from "@/lib/referral";
 import type { ReferrerStat, SourceCounts } from "@/lib/referral-report";
 import { cn } from "@/lib/utils";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export type ReferrerEntry = ReferrerStat & {
   /** Email, wallet address, or user id when neither is known. */
@@ -118,32 +119,21 @@ export function ReferralReport({
       </section>
 
       <div className="mt-6 flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Referral view">
-          {(
-            [
-              { id: "referrers", label: "Top referrers", Icon: TrophyIcon, count: referrerCount },
-              { id: "recent", label: "Recent sign-ups", Icon: HistoryIcon, count: total },
-            ] as const
-          ).map(({ id, label, Icon, count }) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={view === id}
-              onClick={() => setView(id)}
-              data-testid={`referral-view-${id}`}
-              className={cn(
-                "flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors",
-                view === id
-                  ? "text-foreground border-glass-hi bg-glass-strong shadow-[inset_0_1px_0_0_var(--glass-hi)]"
-                  : "text-muted-foreground hover:text-foreground border-glass-lo",
-              )}
-            >
-              <Icon className="size-3.5" strokeWidth={1.5} />
-              {label} <span className="text-label">{count}</span>
-            </button>
-          ))}
-        </div>
+        <Tabs value={view} onValueChange={(value) => setView(value as View)}>
+          <TabsList aria-label="Referral view">
+            {(
+              [
+                { id: "referrers", label: "Top referrers", Icon: TrophyIcon, count: referrerCount },
+                { id: "recent", label: "Recent sign-ups", Icon: HistoryIcon, count: total },
+              ] as const
+            ).map(({ id, label, Icon, count }) => (
+              <TabsTrigger key={id} value={id} data-testid={`referral-view-${id}`}>
+                <Icon className="size-3.5" strokeWidth={1.5} />
+                {label} <span className="text-label">{count}</span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
 
         <div className="ml-auto flex flex-wrap items-center gap-2 max-sm:ml-0 max-sm:w-full">
           {view === "recent" ? (

@@ -7,6 +7,7 @@ import { isAdmin } from "@/lib/admin";
 import { loadReportQueue } from "@/lib/market-server";
 import { NETWORK } from "@/lib/stellar/smart-wallet-config";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = {
   title: "Template reports · Doqtri admin",
@@ -42,11 +43,15 @@ export default async function ReportsAdminPage() {
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-8">
-        <h1 className="display text-3xl">Template copy reports</h1>
-        <p className="text-muted-foreground mt-3 text-md">
-          Network <code className="font-mono text-base">{NETWORK}</code> · the earlier on-chain listing wins.
-          Upholding hides the reported template from the gallery; its contract listing stays.
-        </p>
+        <PageHeader
+          title="Template copy reports"
+          description={
+            <>
+              Network <code className="font-mono text-base">{NETWORK}</code> · the earlier on-chain listing wins.
+              Upholding hides the reported template from the gallery; its contract listing stays.
+            </>
+          }
+        />
         <MarketReportList reports={reports} />
       </main>
     </div>

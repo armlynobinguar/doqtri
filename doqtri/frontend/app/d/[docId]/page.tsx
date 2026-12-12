@@ -40,6 +40,8 @@ import { supabaseApprovalStore } from "@/lib/integrations/qdit-approvals";
 import { isProjectChain, readMilestoneRecord } from "@/lib/integrations/qdit-chain";
 import { qditIntegrationEnabled, qditPublicOrigin } from "@/lib/integrations/qdit-config";
 import { loadQditReceipts, type LinkedProject, type QditReceipts } from "@/lib/integrations/qdit-receipts";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 
 /*
  * Public, read-only audit page. Everything shown comes from the ledger through
@@ -247,7 +249,7 @@ export default async function AuditPage(props: PageProps<"/d/[docId]">) {
       {audit.state === "anchored" ? (
         <Anchored docId={docId} {...audit} />
       ) : (
-        <EmptyState docId={docId} state={audit.state} />
+        <Unanchored docId={docId} state={audit.state} />
       )}
 
       <footer className="text-muted-foreground border-t border-glass-lo pt-5 text-sm">
@@ -266,7 +268,7 @@ export default async function AuditPage(props: PageProps<"/d/[docId]">) {
   );
 }
 
-function EmptyState({
+function Unanchored({
   docId,
   state,
 }: {
@@ -289,11 +291,9 @@ function EmptyState({
   }[state];
 
   return (
-    <section className="glass grid gap-2 rounded-2xl px-6 py-7">
-      <h1 className="display text-2xl">{copy.title}</h1>
-      <p className="text-muted-foreground text-md">{copy.body}</p>
+    <EmptyState titleAs="h1" title={copy.title} line={copy.body}>
       <p className="text-muted-foreground font-mono text-sm break-all">{docId}</p>
-    </section>
+    </EmptyState>
   );
 }
 
@@ -343,14 +343,14 @@ function Anchored({
   return (
     <>
       <section className="grid gap-4">
-        <div className="flex flex-wrap items-baseline gap-3">
-          <h1 className="display text-3xl sm:text-4xl">
-            Anchored document
-          </h1>
-          <StatusTag tone="verified" className="font-mono">
-            v{doc.version}
-          </StatusTag>
-        </div>
+        <PageHeader
+          title="Anchored document"
+          aside={
+            <StatusTag tone="verified" className="font-mono">
+              v{doc.version}
+            </StatusTag>
+          }
+        />
         <dl className="glass grid gap-x-6 gap-y-3.5 rounded-2xl px-6 py-5 text-base sm:grid-cols-[max-content_1fr] sm:items-baseline">
           <Field label="Document id">
             <span className="font-mono break-all">{docId}</span>
