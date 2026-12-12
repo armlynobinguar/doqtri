@@ -225,7 +225,7 @@ test.describe("referral dashboard", () => {
     // The user's own wallet is a testnet one, and isn't offered.
     await expect(field("address")).toHaveValue("");
     await expect(dialog.getByTestId("payout-xlm-notes")).toContainText("rewards are real XLM on mainnet");
-    await expect(dialog.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy");
+    await expect(dialog.getByTestId("payout-privacy").getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy");
     await expect(dialog.getByRole("radio", { name: "Text" })).toBeChecked();
 
     // A passkey address, then a text memo one byte over: both refused, in the form's words.
