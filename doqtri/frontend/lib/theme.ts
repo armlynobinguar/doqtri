@@ -1,31 +1,39 @@
-/**
- * Canvas-side mirrors of the brand palette in app/globals.css.
- *
- * `react-force-graph-2d` paints into a <canvas>, so it needs concrete color
- * strings rather than CSS custom properties. These values must stay in sync
- * with the tokens in globals.css — they are the same colors from the brand
- * system.
- */
-export const GRAPH_COLORS = {
-  /** Resolved note nodes — the pale pearl primary. */
-  node: "#c9cadf",
-  /** Unresolved [[link]] targets: stroke only, no fill, dimmed. */
-  ghostStroke: "#4a4e58",
-  /**
-   * The active note, drawn with a halo ring in full white so it outranks the
-   * pearl of every other resolved node.
-   */
-  activeRing: "#f4f5f7",
-  link: "#24272d",
-  linkHighlight: "#c9cadf",
-  label: "#7d828d",
-  labelActive: "#f4f5f7",
-  background: "#08090b",
-} as const;
+import type { KindColors } from "@/lib/mindmap-style";
+import type { MapNodeKind } from "@/lib/mindmap-graph";
 
 /**
- * The mindmap canvas draws labelled pills rather than dots, so it needs a fill
- * and a text color per node kind instead of the single accent the graph uses.
+ * Canvas colours. The graph and the mindmap paint into a <canvas>, which
+ * cannot use CSS custom properties, so they read the `--graph-*` and
+ * `--mindmap-*` variables in app/globals.css at draw time and again when the
+ * theme changes (useColorMode). Those variables carry the light variants.
+ */
+
+/** A colour variable off <html>, as written there (plain hex); empty on the server. */
+function cssVar(name: string): string {
+  if (typeof document === "undefined") return "";
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+export function readGraphColors() {
+  return {
+    /** Resolved note nodes. */
+    node: cssVar("--graph-node"),
+    /** Unresolved [[link]] targets: stroke only, no fill. */
+    ghostStroke: cssVar("--ghost"),
+    /** The halo ring on the active note. */
+    activeRing: cssVar("--graph-active-ring"),
+    link: cssVar("--graph-link"),
+    label: cssVar("--graph-label"),
+    labelActive: cssVar("--graph-label-active"),
+    background: cssVar("--graph-background"),
+  };
+}
+
+/**
+ * The Monochrome mindmap preset in dark mode. It is stored with each map and
+ * pasted between maps as a style code, so it needs concrete colours; they
+ * equal the dark `--mindmap-*` variables in app/globals.css, which
+ * readMindmapColors swaps in on screen.
  *
  * The ramp runs from white at the root to dim graphite at the leaves, which is what
  * carries the hierarchy once the radial layout has spread the tree out. Muted
@@ -42,4 +50,25 @@ export const MINDMAP_COLORS = {
   hub: { fill: "#18172a", stroke: "#827cb8", text: "#d3d0ee" },
   link: "#34373f",
   background: "#08090b",
+  backgroundAlt: "#16171c",
 } as const;
+
+const KINDS: MapNodeKind[] = ["root", "theme", "concept", "detail", "document", "hub"];
+
+/** The Monochrome palette for the current theme, from the `--mindmap-*` variables. */
+export function readMindmapColors() {
+  const kind = (k: MapNodeKind): KindColors => ({
+    fill: cssVar(`--mindmap-${k}-fill`),
+    stroke: cssVar(`--mindmap-${k}-stroke`),
+    text: cssVar(`--mindmap-${k}-text`),
+  });
+  const kinds = Object.fromEntries(KINDS.map((k) => [k, kind(k)])) as Record<MapNodeKind, KindColors>;
+  return {
+    background: cssVar("--mindmap-background"),
+    backgroundAlt: cssVar("--mindmap-background-alt"),
+    link: cssVar("--mindmap-link"),
+    kinds,
+    depthFrom: kinds.root.stroke,
+    depthTo: kinds.concept.stroke,
+  };
+}

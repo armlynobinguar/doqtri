@@ -9,7 +9,8 @@ import type {
 } from "@/components/vault/force-graph-2d";
 import { useNodePointer } from "@/components/vault/use-node-pointer";
 import { buildGraph, type GraphNode } from "@/lib/wikilinks";
-import { GRAPH_COLORS } from "@/lib/theme";
+import { readGraphColors } from "@/lib/theme";
+import { useColorMode } from "@/hooks/use-color-mode";
 import type { Doc } from "@/lib/types";
 import { useOpenNote } from "@/components/vault/note-store";
 
@@ -98,6 +99,10 @@ export function GraphPanel({
   activeId?: string;
 }) {
   const openNote = useOpenNote();
+  const colorMode = useColorMode();
+  // Read again when the theme flips: the canvas cannot follow CSS variables.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const colors = useMemo(() => readGraphColors(), [colorMode]);
   const containerRef = useRef<HTMLDivElement>(null);
   const graphRef = useRef<GraphInstance<SimNode> | undefined>(undefined);
   const nodesRef = useRef<SimNode[]>([]);
@@ -226,7 +231,7 @@ export function GraphPanel({
   return (
     <div ref={containerRef} className="relative min-h-0 flex-1 overflow-hidden">
       {graphData.nodes.length === 0 ? (
-        <p className="text-label absolute inset-0 flex items-center justify-center px-4 text-center text-[12px]">
+        <p className="text-label absolute inset-0 flex items-center justify-center px-4 text-center text-sm">
           The graph appears once you have a note.
         </p>
       ) : (
@@ -239,12 +244,12 @@ export function GraphPanel({
             width={size.width}
             height={size.height}
             graphData={graphData}
-            backgroundColor={GRAPH_COLORS.background}
+            backgroundColor={colors.background}
             nodeRelSize={NODE_RADIUS}
             cooldownTicks={frozen ? 0 : 80}
             d3AlphaDecay={0.035}
             d3VelocityDecay={0.35}
-            linkColor={() => GRAPH_COLORS.link}
+            linkColor={() => colors.link}
             linkWidth={1}
             // Hover, click and drag come from useNodePointer, by geometry.
             enablePointerInteraction={false}
@@ -273,18 +278,18 @@ export function GraphPanel({
 
               if (node.ghost) {
                 // Hollow and dimmed, like Obsidian's unresolved links.
-                ctx.strokeStyle = GRAPH_COLORS.ghostStroke;
+                ctx.strokeStyle = colors.ghostStroke;
                 ctx.lineWidth = 0.8;
                 ctx.stroke();
               } else {
-                ctx.fillStyle = GRAPH_COLORS.node;
+                ctx.fillStyle = colors.node;
                 ctx.fill();
               }
 
               if (isActive) {
                 ctx.beginPath();
                 ctx.arc(x, y, NODE_RADIUS + 2.5, 0, 2 * Math.PI);
-                ctx.strokeStyle = GRAPH_COLORS.activeRing;
+                ctx.strokeStyle = colors.activeRing;
                 ctx.lineWidth = 0.9;
                 ctx.stroke();
               }
@@ -295,10 +300,10 @@ export function GraphPanel({
               ctx.textAlign = "center";
               ctx.textBaseline = "top";
               ctx.fillStyle = isActive
-                ? GRAPH_COLORS.labelActive
+                ? colors.labelActive
                 : node.ghost
-                  ? GRAPH_COLORS.ghostStroke
-                  : GRAPH_COLORS.label;
+                  ? colors.ghostStroke
+                  : colors.label;
               ctx.fillText(node.label, x, y + LABEL_OFFSET);
             }}
           />

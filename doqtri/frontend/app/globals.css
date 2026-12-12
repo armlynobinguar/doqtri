@@ -173,6 +173,38 @@
 
   /* The soft top light behind the page. */
   --vignette: color-mix(in oklch, white 5%, transparent);
+
+  /*
+   * Canvas colours (graph, mindmap): lib/theme.ts reads these at draw time.
+   * Plain hex only, since the canvases mix them in JS.
+   */
+  --graph-node: #c9cadf;
+  --graph-active-ring: #f4f5f7;
+  --graph-link: #24272d;
+  --graph-label: #7d828d;
+  --graph-label-active: #f4f5f7;
+  --graph-background: #08090b;
+  --mindmap-background: #08090b;
+  --mindmap-background-alt: #16171c;
+  --mindmap-link: #34373f;
+  --mindmap-root-fill: #24252c;
+  --mindmap-root-stroke: #f4f5f7;
+  --mindmap-root-text: #f4f5f7;
+  --mindmap-theme-fill: #1a1b20;
+  --mindmap-theme-stroke: #8a8d97;
+  --mindmap-theme-text: #dfe1e6;
+  --mindmap-concept-fill: #141519;
+  --mindmap-concept-stroke: #3a3d45;
+  --mindmap-concept-text: #b0b4bd;
+  --mindmap-detail-fill: #0f1013;
+  --mindmap-detail-stroke: #26282e;
+  --mindmap-detail-text: #7d828d;
+  --mindmap-document-fill: #1d1c2a;
+  --mindmap-document-stroke: #a9a3dc;
+  --mindmap-document-text: #e6e4f6;
+  --mindmap-hub-fill: #18172a;
+  --mindmap-hub-stroke: #827cb8;
+  --mindmap-hub-text: #d3d0ee;
 }
 
 /*
@@ -216,6 +248,34 @@ html.light {
 
   --sidebar-primary-foreground: #ffffff;
   --vignette: color-mix(in oklch, white 60%, transparent);
+
+  --graph-node: #4a4d55;
+  --graph-active-ring: #16171a;
+  --graph-link: #d6d4cd;
+  --graph-label: #62666d;
+  --graph-label-active: #16171a;
+  --graph-background: #f3f2ee;
+  --mindmap-background: #f3f2ee;
+  --mindmap-background-alt: #e9e7e1;
+  --mindmap-link: #cfcdc6;
+  --mindmap-root-fill: #ffffff;
+  --mindmap-root-stroke: #16171a;
+  --mindmap-root-text: #16171a;
+  --mindmap-theme-fill: #ffffff;
+  --mindmap-theme-stroke: #6b6f76;
+  --mindmap-theme-text: #26282e;
+  --mindmap-concept-fill: #fbfaf7;
+  --mindmap-concept-stroke: #c4c2bb;
+  --mindmap-concept-text: #4a4e56;
+  --mindmap-detail-fill: #f7f6f2;
+  --mindmap-detail-stroke: #dcdad3;
+  --mindmap-detail-text: #62666d;
+  --mindmap-document-fill: #eeedf7;
+  --mindmap-document-stroke: #5b54a6;
+  --mindmap-document-text: #2e2a5c;
+  --mindmap-hub-fill: #f1f0f8;
+  --mindmap-hub-stroke: #7d77b5;
+  --mindmap-hub-text: #3a3670;
 
   color-scheme: light;
 }

@@ -3,7 +3,6 @@
 import { useMemo } from "react";
 import { MindmapStudio } from "@/components/vault/mindmap-studio";
 import { buildGlobalMindmap } from "@/lib/global-mindmap";
-import { MINDMAP_COLORS } from "@/lib/theme";
 import type { Doc } from "@/lib/types";
 import type { SavedStyle } from "@/lib/mindmap-style-sync";
 import { useNavigate } from "@/components/vault/navigation";
@@ -55,9 +54,9 @@ export function GlobalMindmap({
           <span>
             {conceptCount} {conceptCount === 1 ? "concept" : "concepts"}
           </span>
-          <Legend color={MINDMAP_COLORS.document.stroke} label="Note" />
+          <Legend color="var(--mindmap-document-stroke)" label="Note" />
           <Legend
-            color={MINDMAP_COLORS.hub.stroke}
+            color="var(--mindmap-hub-stroke)"
             label={`Shared (${hubCount})`}
           />
           <SendToHackathonButton setup={hackathon} noteCount={documentCount} />

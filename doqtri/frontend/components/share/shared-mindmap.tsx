@@ -7,7 +7,6 @@ import { DoqtriMark } from "@/components/brand/doqtri-mark";
 import { ReadOnlyMindmapStudio } from "@/components/vault/mindmap-studio";
 import { sharedMindmapStyle } from "@/lib/mindmap-share-view";
 import type { MindmapGraph } from "@/lib/mindmap-graph";
-import { MINDMAP_COLORS } from "@/lib/theme";
 
 /**
  * The shared mindmap (/m/<token>, WP-4.7, DOQ-53): a workspace's global
@@ -49,8 +48,8 @@ export function SharedMindmap({
           <span>
             {conceptCount} {conceptCount === 1 ? "concept" : "concepts"}
           </span>
-          <Legend color={MINDMAP_COLORS.document.stroke} label="Note" />
-          <Legend color={MINDMAP_COLORS.hub.stroke} label="Shared" />
+          <Legend color="var(--mindmap-document-stroke)" label="Note" />
+          <Legend color="var(--mindmap-hub-stroke)" label="Shared" />
         </div>
       </header>
 

@@ -57,6 +57,8 @@ import {
 } from "@/lib/mindmap-style";
 import { carryLayout, type PlacedNode } from "@/lib/mindmap-live";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
+import { useColorMode } from "@/hooks/use-color-mode";
+import { readMindmapColors } from "@/lib/theme";
 import {
   LARGE_MAP_NODES,
   ZOOM_REVEAL_MIN_NODES,
@@ -169,6 +171,18 @@ export function useLookup(graph: MindmapGraph, look: MindmapStyle) {
   }, [graph, look, branches]);
 }
 
+/**
+ * The Monochrome preset is the app's own look, so it follows the light/dark
+ * theme on screen; every other preset is a look of its own and stays as saved.
+ */
+export function useThemedLook(look: MindmapStyle): MindmapStyle {
+  const colorMode = useColorMode();
+  return useMemo(() => {
+    if (!colorMode || look.preset !== "monochrome") return look;
+    return { ...look, palette: { ...look.palette, ...readMindmapColors() } };
+  }, [look, colorMode]);
+}
+
 /** The font a style asks for, once it has actually loaded. */
 export function useLoadedFont(key: FontKey): FontKey {
   const [loaded, setLoaded] = useState<FontKey>("sans");
@@ -189,7 +203,7 @@ export function MindmapCanvas({
   onNodeClick,
   isClickable = () => onNodeClick !== undefined,
   emptyMessage = "Nothing to map yet.",
-  look = DEFAULT_STYLE,
+  look: savedLook = DEFAULT_STYLE,
   editing = false,
   selectedId = null,
   onSelect,
@@ -199,6 +213,7 @@ export function MindmapCanvas({
   onLockChange,
   stableLayout = false,
 }: MindmapCanvasProps) {
+  const look = useThemedLook(savedLook);
   const containerRef = useRef<HTMLDivElement>(null);
   const graphRef = useRef<GraphInstance | undefined>(undefined);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -737,7 +752,7 @@ export function MindmapCanvas({
   if (graph.nodes.length === 0) {
     return (
       <div ref={containerRef} className="relative min-h-0 flex-1 overflow-hidden">
-        <p className="text-label absolute inset-0 flex items-center justify-center px-4 text-center text-[12px]">
+        <p className="text-label absolute inset-0 flex items-center justify-center px-4 text-center text-sm">
           {emptyMessage}
         </p>
       </div>
