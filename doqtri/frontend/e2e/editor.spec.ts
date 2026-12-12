@@ -68,11 +68,22 @@ test.describe("editor", () => {
   });
 
   test("a failed save retries, offers Retry and guards the tab until saved (DOQ-72)", async ({ page }) => {
-    // Saves fail while `failing` is above 0, counting down per failed save.
+    // Saves fail while `failing` is above 0, counting down per failed save;
+    // a failing save waits for `gate` first. `landed` is every PUT let through.
     let failing = Infinity;
-    await page.route(`**/api/notes/${noteId}`, (route) => {
-      if (route.request().method() !== "PUT" || failing <= 0) return route.fallback();
+    let gate = Promise.resolve();
+    const sent: string[] = [];
+    const landed: string[] = [];
+    await page.route(`**/api/notes/${noteId}`, async (route) => {
+      if (route.request().method() !== "PUT") return route.fallback();
+      const { markdown } = route.request().postDataJSON() as { markdown: string };
+      sent.push(markdown);
+      if (failing <= 0) {
+        landed.push(markdown);
+        return route.fallback();
+      }
       failing -= 1;
+      await gate;
       return route.abort("internetdisconnected");
     });
     await page.goto(`/vault/${noteId}`);
@@ -81,9 +92,9 @@ test.describe("editor", () => {
     await placeCaretAfter(page, "Original body.");
     await page.keyboard.type(" First try.");
 
-    const retry = page.getByRole("button", { name: "Retry" });
-    await expect(page.getByText("Save failed", { exact: true })).toBeVisible({ timeout: 15_000 });
-    await expect(retry).toBeVisible();
+    const retry = page.getByRole("button", { name: "Retry saving" });
+    // "Save failed · Retry", the button inside the status region.
+    await expect(page.getByRole("status").filter({ has: retry })).toContainText("Save failed", { timeout: 15_000 });
 
     // Unsaved text: closing the tab asks first. Dismissed, the page stays.
     const asked = page.waitForEvent("dialog");
@@ -92,28 +103,42 @@ test.describe("editor", () => {
     expect(dialog.type()).toBe("beforeunload");
     await dialog.dismiss();
 
-    // Newer text while failing: the retry stores it, not the text that failed.
-    await placeCaretAfter(page, "First try.");
-    await page.keyboard.type(" Second try.");
-    await expect(retry).toBeVisible({ timeout: 15_000 });
+    // Retry saves at once and leaves focus in the status bar, not on <body>.
     failing = 0;
     await retry.click();
     await expect(page.getByText("Saved", { exact: true })).toBeVisible({ timeout: 15_000 });
-    expect((await readNote(noteId)).markdown).toContain("First try. Second try.");
+    await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeFocused();
+    expect((await readNote(noteId)).markdown).toContain("First try.");
+
+    // Older text never lands after newer: A's save is held, B is typed, then
+    // A fails. Only text holding B may reach the server from then on.
+    let release!: () => void;
+    gate = new Promise((resolve) => (release = resolve));
+    failing = 1;
+    const from = landed.length;
+    await placeCaretAfter(page, "First try.");
+    await page.keyboard.type(" Text A.");
+    await expect.poll(() => sent.some((m) => m.includes("Text A."))).toBe(true);
+    await page.keyboard.type(" Text B.");
+    release();
+    await expect(page.getByText("Saved", { exact: true })).toBeVisible({ timeout: 15_000 });
+    expect(landed.length).toBeGreaterThan(from);
+    for (const markdown of landed.slice(from)) expect(markdown).toContain("Text A. Text B.");
+    expect((await readNote(noteId)).markdown).toContain("Text A. Text B.");
 
     // One more failure is retried on its own, with no typing and no click.
     failing = 1;
-    await placeCaretAfter(page, "Second try.");
     await page.keyboard.type(" Third try.");
     await expect.poll(() => failing, { timeout: 15_000 }).toBe(0);
     await expect(page.getByText("Saved", { exact: true })).toBeVisible({ timeout: 15_000 });
-    expect((await readNote(noteId)).markdown).toContain("Second try. Third try.");
+    expect((await readNote(noteId)).markdown).toContain("Text B. Third try.");
 
-    // Nothing unsaved: the tab closes without asking.
+    // Nothing unsaved: the tab closes without asking. A dialog here is
+    // accepted so the failure shows on the flag, not as a timeout.
     let askedAgain = false;
     page.on("dialog", (d) => {
       askedAgain = true;
-      void d.dismiss();
+      void d.accept();
     });
     const closed = page.waitForEvent("close");
     await page.close({ runBeforeUnload: true });
