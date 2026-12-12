@@ -346,14 +346,17 @@ export function DocWorkspace({
   );
 
   // The regenerate toast's Undo acts on this note's lock and saver, so it
-  // goes when the note does.
+  // goes when the note does, and is never made after it has gone.
   const undoToast = useRef<string | number | undefined>(undefined);
-  useEffect(
-    () => () => {
+  const alive = useRef(true);
+  useEffect(() => {
+    // Set here too: Strict Mode runs this cleanup once on mount.
+    alive.current = true;
+    return () => {
+      alive.current = false;
       if (undoToast.current !== undefined) toast.dismiss(undoToast.current);
-    },
-    [],
-  );
+    };
+  }, []);
 
   const handleRegenerate = useCallback(async () => {
     // Regenerating rewrites the note: it needs the lock, and the model must
@@ -411,6 +414,7 @@ export function DocWorkspace({
     markdownRef.current = next;
     setMarkdown(next);
     setSaveState("saved");
+    if (!alive.current) return;
     // Undo puts the previous text back as an edit and saves it at once: an
     // Undo inside the debounce leaves the settled text unchanged, so the
     // debounced save would never fire. A copy that can no longer edit says so.
@@ -420,6 +424,11 @@ export function DocWorkspace({
         label: "Undo",
         onClick: async () => {
           undoToast.current = undefined;
+          // Any text since the regenerate (an edit, or another tab's save
+          // loaded here) is newer than `previous`; Undo must not overwrite it.
+          const changed = () => markdownRef.current !== next;
+          const refuseChanged = () => toast.error("The note changed after the regenerate, so it can't be undone.");
+          if (changed()) return void refuseChanged();
           if (conflictRef.current || !(await controller.ensure())) {
             const { phase, holderName } = controller.getState();
             toast.error(
@@ -431,6 +440,8 @@ export function DocWorkspace({
             );
             return;
           }
+          // Taking the lock may have loaded someone else's save.
+          if (changed()) return void refuseChanged();
           handleChange(previous);
           saveNow().catch((e: unknown) => toast.error(e instanceof Error ? e.message : "Could not save"));
         },

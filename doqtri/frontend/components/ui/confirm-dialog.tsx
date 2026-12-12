@@ -1,9 +1,9 @@
 "use client";
 
 import { useRef, type ReactNode } from "react";
+import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -15,7 +15,8 @@ import {
  * A yes or no step before an action that cannot be taken back or that makes
  * something public. Confirm closes the dialog and runs the action, which
  * reports its own outcome. Cancel takes focus, so Enter never confirms by
- * default.
+ * default. An alert dialog (role="alertdialog"): a click outside does not
+ * dismiss it. Its parts are the Dialog parts, so the house DialogContent fits.
  */
 export function ConfirmDialog({
   open,
@@ -36,7 +37,7 @@ export function ConfirmDialog({
 }) {
   const cancel = useRef<HTMLButtonElement | null>(null);
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[440px]" initialFocus={cancel} data-testid="confirm-dialog">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
@@ -50,6 +51,8 @@ export function ConfirmDialog({
             data-testid="confirm-dialog-confirm"
             className={destructive ? "bg-destructive hover:bg-destructive/90 text-white" : undefined}
             onClick={() => {
+              // A second click during the exit animation must not run it twice.
+              if (!open) return;
               onOpenChange(false);
               onConfirm();
             }}
@@ -58,6 +61,6 @@ export function ConfirmDialog({
           </Button>
         </DialogFooter>
       </DialogContent>
-    </Dialog>
+    </AlertDialog.Root>
   );
 }

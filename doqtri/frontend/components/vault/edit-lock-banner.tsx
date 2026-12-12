@@ -33,6 +33,13 @@ export function EditLockBanner({
   onReload: () => void;
 }) {
   const [confirmTakeOver, setConfirmTakeOver] = useState(false);
+  // A confirm left open when its strip goes must not come back with the next one.
+  const branch = conflict ? "conflict" : lock.phase;
+  const [shownBranch, setShownBranch] = useState(branch);
+  if (branch !== shownBranch) {
+    setShownBranch(branch);
+    setConfirmTakeOver(false);
+  }
 
   if (conflict) {
     return (
@@ -52,10 +59,13 @@ export function EditLockBanner({
           variant="ghost"
           className="h-7 px-2.5 text-[12px]"
           onClick={() =>
-            navigator.clipboard.writeText(markdown).then(
-              () => toast.success("Your text is copied."),
-              () => toast.error("Couldn't copy. Select the text in the editor and copy it."),
-            )
+            // navigator.clipboard is missing outside a secure context; that throws here.
+            Promise.resolve()
+              .then(() => navigator.clipboard.writeText(markdown))
+              .then(
+                () => toast.success("Your text is copied."),
+                () => toast.error("Couldn't copy. Select the text in the editor and copy it."),
+              )
           }
         >
           <CopyIcon />
