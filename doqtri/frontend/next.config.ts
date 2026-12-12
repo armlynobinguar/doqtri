@@ -3,6 +3,9 @@ import path from "path";
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@creit.tech/stellar-wallets-kit"],
+  experimental: {
+    agentUpgrade: "security",
+  },
   turbopack: {
     root: path.resolve(__dirname),
   },
