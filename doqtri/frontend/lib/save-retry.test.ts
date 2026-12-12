@@ -1,11 +1,26 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { guardUnload, retryDelay, scheduleRetry } from "@/lib/save-retry";
+import { autoRetries, guardUnload, retryDelay, scheduleRetry } from "@/lib/save-retry";
 
 describe("retryDelay", () => {
   it("doubles from 1 s and caps at 30 s", () => {
     expect([1, 2, 3, 4, 5, 6, 7, 20].map(retryDelay)).toEqual([
       1000, 2000, 4000, 8000, 16000, 30000, 30000, 30000,
     ]);
+  });
+});
+
+describe("autoRetries", () => {
+  it("retries blips and server errors, never from a read-only copy", () => {
+    for (const status of [undefined, 408, 429, 500, 502, 503]) {
+      expect(autoRetries(false, status), String(status)).toBe(true);
+      expect(autoRetries(true, status), String(status)).toBe(false);
+    }
+  });
+
+  it("does not retry a refusal a retry cannot change", () => {
+    for (const status of [400, 401, 403, 404, 409, 413, 423]) {
+      expect(autoRetries(false, status), String(status)).toBe(false);
+    }
   });
 });
 

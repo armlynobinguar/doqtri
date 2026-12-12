@@ -80,7 +80,9 @@ describe("createNoteSaver", () => {
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
     await expect(saver.queue.save("# b")).rejects.toThrow("This note was changed elsewhere");
-    expect(onConflict).toHaveBeenCalledTimes(1);
+    // The status tells the editor not to retry this on its own.
+    await expect(saver.queue.save("# b")).rejects.toMatchObject({ status: 409 });
+    expect(onConflict).toHaveBeenCalledTimes(2);
     expect(saver.version).toBe(3);
     expect(saver.queue.saved).toBe("# a");
   });
