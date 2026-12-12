@@ -7,7 +7,7 @@ import "./globals.css";
 // document, the stylesheet and the dark theme (without the layout's fonts).
 export default function GlobalError(props: { error: unknown; retry: () => void }) {
   return (
-    <html lang="en" className="dark h-full antialiased">
+    <html lang="en" className="dark h-full antialiased [--font-sans:system-ui,sans-serif]">
       <body className="bg-background text-foreground min-h-full">
         <title>Something went wrong · Doqtri</title>
         <RootError {...props} />
