@@ -21,7 +21,7 @@ import { useNavigate } from "@/components/vault/navigation";
 import { resolveLinkTitle } from "@/lib/wikilinks";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { createNoteSaver } from "@/lib/note-saver";
-import { guardUnload, scheduleRetry } from "@/lib/save-retry";
+import { autoRetries, guardUnload, scheduleRetry } from "@/lib/save-retry";
 import { useDocLock } from "@/hooks/use-doc-lock";
 import { EditLockBanner } from "@/components/vault/edit-lock-banner";
 import { EDITING_ELSEWHERE, editingMessage } from "@/lib/doc-lock";
@@ -116,6 +116,15 @@ export function DocWorkspace({
   const saves = saver.queue;
   // Saves failed in a row; while above 0 the latest text is retried (DOQ-72).
   const [failures, setFailures] = useState(0);
+  // The last failure's HTTP status, absent when the request got no answer.
+  const failedStatus = useRef<number | undefined>(undefined);
+  const noteFailure = useCallback((e: unknown) => {
+    failedStatus.current = (e as { status?: number } | null)?.status;
+    setFailures((n) => n + 1);
+  }, []);
+  // False once this note is left: a save still in flight must not write the
+  // vault-wide status, which by then belongs to the next note.
+  const alive = useRef(true);
 
   /** Replaces the editor's text with the stored note and its version. */
   const reloadLatest = useCallback(async () => {
@@ -134,6 +143,7 @@ export function DocWorkspace({
     markdownRef.current = data.markdown;
     setMarkdown(data.markdown);
     setConflict(false);
+    setFailures(0);
     setSaveState("saved");
   }, [active.id, saver, saves, setSaveState]);
 
@@ -222,7 +232,9 @@ export function DocWorkspace({
 
   // Clear the shared status when leaving the note.
   useEffect(() => {
+    alive.current = true;
     return () => {
+      alive.current = false;
       setWordCount(undefined);
       setSaveState("idle");
       setEditorStats(undefined);
@@ -245,7 +257,7 @@ export function DocWorkspace({
       },
       (e: unknown) => {
         if (cancelled) return;
-        setFailures((n) => n + 1);
+        noteFailure(e);
         setSaveState("error");
         toast.error(e instanceof Error ? e.message : "Could not save");
       },
@@ -254,7 +266,7 @@ export function DocWorkspace({
     return () => {
       cancelled = true;
     };
-  }, [settled, saves, setSaveState, readOnly]);
+  }, [settled, saves, setSaveState, readOnly, noteFailure]);
 
   /**
    * Writes the editor's text now instead of waiting for the debounce, and
@@ -266,25 +278,29 @@ export function DocWorkspace({
     try {
       await saves.save(text);
     } catch (e) {
-      setFailures((n) => n + 1);
-      setSaveState("error");
+      if (alive.current) {
+        noteFailure(e);
+        setSaveState("error");
+      }
       throw e;
     }
+    if (!alive.current) return text;
     setFailures(0);
     setSaveState(markdownRef.current === text ? "saved" : "saving");
     return text;
-  }, [saves, setSaveState]);
+  }, [saves, setSaveState, noteFailure]);
 
   // A failed save is retried with backoff and when the browser is back
   // online, and the status bar offers Retry. saveNow writes the latest text,
-  // never the text that failed. A read-only copy never saves.
+  // never the text that failed. A read-only copy never saves; a refusal
+  // such as 401 is not retried on its own, but Retry stays offered.
   useEffect(() => {
     if (failures === 0 || readOnly) return;
     const retry = () => void saveNow().catch(() => {});
     setRetrySave(retry);
-    const cancel = scheduleRetry(failures, retry);
+    const cancel = autoRetries(readOnly, failedStatus.current) ? scheduleRetry(failures, retry) : undefined;
     return () => {
-      cancel();
+      cancel?.();
       setRetrySave(null);
     };
   }, [failures, readOnly, saveNow, setRetrySave]);
