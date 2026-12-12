@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { DoqtriMark } from "@/components/brand/doqtri-mark";
-import { PageHeader } from "@/components/ui/page-header";
 
 /** The card every auth screen sits in: wordmark, display title, one line of context. */
 export function AuthCard({
@@ -18,7 +17,10 @@ export function AuthCard({
         <DoqtriMark className="text-foreground h-auto w-7 [--mark-fill:var(--brand-elevated)]" glow={false} title="" />
         <span className="text-xl font-extrabold tracking-[-0.045em]">doqtri</span>
       </div>
-      <PageHeader title={title} description={description} className="mb-3" />
+      <div className="mb-3 flex flex-col gap-2">
+        <h1 className="display text-[28px] leading-[1.05]">{title}</h1>
+        <p className="text-muted-foreground text-base leading-relaxed">{description}</p>
+      </div>
       {children}
     </div>
   );

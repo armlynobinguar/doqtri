@@ -28,7 +28,9 @@ describe("Button", () => {
   it("is busy and disabled, with a spinner, while loading", () => {
     const html = renderToStaticMarkup(createElement(Button, { loading: true }, "Save"));
     expect(html).toMatch(/aria-busy="true"/);
-    expect(html).toMatch(/\sdisabled=""/);
+    // Focusable while busy: aria-disabled, not the native attribute that drops focus.
+    expect(html).toMatch(/aria-disabled="true"/);
+    expect(html).not.toMatch(/\sdisabled=""/);
     expect(html).toContain('data-spinner=""');
     expect(html).toContain("animate-spin");
   });

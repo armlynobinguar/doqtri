@@ -456,7 +456,11 @@ test.describe("focus on hover", () => {
     const point = await settledThemePoint(page);
     await page.getByRole("button", { name: "Customize" }).click();
     await page.getByRole("button", { name: "Scene", exact: true }).click();
-    await page.getByRole("switch").first().click();
+    // The switch sits inside its <label>: one click flips it once, not twice.
+    const toggle = page.getByRole("switch").first();
+    const was = await toggle.getAttribute("aria-checked");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-checked", was === "true" ? "false" : "true");
     await page.getByRole("button", { name: "Close" }).click();
 
     const before = await canvasBrightness(page);
