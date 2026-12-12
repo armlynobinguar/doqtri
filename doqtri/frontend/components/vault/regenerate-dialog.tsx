@@ -13,9 +13,8 @@ import {
 } from "@/components/ui/dialog";
 
 /**
- * v1 regenerate is a full overwrite, so the confirm dialog is the only thing
- * standing between the user and losing their current version. It must be
- * explicit about that.
+ * v1 regenerate is a full overwrite, so the dialog says so. The success
+ * toast offers Undo, which puts the previous text back (DocWorkspace).
  */
 export function RegenerateDialog({
   open,
@@ -59,9 +58,9 @@ export function RegenerateDialog({
             </code>{" "}
             to your other notes.{" "}
             <strong className="text-foreground font-medium">
-              This replaces your current version
+              This replaces your current version.
             </strong>{" "}
-            and cannot be undone.
+            To get it back, choose Undo in the message that shows when it&apos;s done.
           </DialogDescription>
         </DialogHeader>
 

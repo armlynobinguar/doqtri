@@ -1,7 +1,10 @@
 "use client";
 
-import { LockIcon, RefreshCwIcon } from "lucide-react";
+import { useState } from "react";
+import { CopyIcon, LockIcon, RefreshCwIcon } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EDITING_ELSEWHERE, editingMessage } from "@/lib/doc-lock";
 import type { DocLockState } from "@/lib/doc-lock-client";
 
@@ -11,18 +14,33 @@ import type { DocLockState } from "@/lib/doc-lock-client";
  * one just closed or reloaded whose release never arrived), the caller is a
  * viewer, or a save was refused because the note changed
  * elsewhere. Renders nothing while the caller can edit.
+ *
+ * Taking the lock throws away the other editor's unsaved typing, so it asks
+ * first; the conflict strip copies this copy's text, which reload replaces.
  */
 export function EditLockBanner({
   lock,
   conflict,
+  markdown,
   onTakeOver,
   onReload,
 }: {
   lock: DocLockState;
   conflict: boolean;
+  /** This copy's text, unsaved after a conflict. */
+  markdown: string;
   onTakeOver: () => void;
   onReload: () => void;
 }) {
+  const [confirmTakeOver, setConfirmTakeOver] = useState(false);
+  // A confirm left open when its strip goes must not come back with the next one.
+  const branch = conflict ? "conflict" : lock.phase;
+  const [shownBranch, setShownBranch] = useState(branch);
+  if (branch !== shownBranch) {
+    setShownBranch(branch);
+    setConfirmTakeOver(false);
+  }
+
   if (conflict) {
     return (
       <div
@@ -35,6 +53,24 @@ export function EditLockBanner({
           This note was changed elsewhere since you loaded it, so your last edit was not saved.
           Copy anything you want to keep, then reload.
         </span>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="h-7 px-2.5 text-[12px]"
+          onClick={() =>
+            // navigator.clipboard is missing outside a secure context; that throws here.
+            Promise.resolve()
+              .then(() => navigator.clipboard.writeText(markdown))
+              .then(
+                () => toast.success("Your text is copied."),
+                () => toast.error("Couldn't copy. Select the text in the editor and copy it."),
+              )
+          }
+        >
+          <CopyIcon />
+          Copy my text
+        </Button>
         <Button type="button" size="sm" variant="ghost" className="h-7 px-2.5 text-[12px]" onClick={onReload}>
           Reload
         </Button>
@@ -60,12 +96,19 @@ export function EditLockBanner({
             size="sm"
             variant="ghost"
             className="h-7 px-2.5 text-[12px]"
-            title="Edit here instead. The other tab becomes read-only, and anything it has not saved yet is lost."
-            onClick={onTakeOver}
+            onClick={() => setConfirmTakeOver(true)}
           >
             Edit here
           </Button>
         ) : null}
+        <ConfirmDialog
+          open={confirmTakeOver}
+          onOpenChange={setConfirmTakeOver}
+          title="Edit in this tab?"
+          description="Edit here instead. The other tab becomes read-only, and anything it has not saved yet is lost."
+          confirmLabel="Edit here"
+          onConfirm={onTakeOver}
+        />
       </div>
     );
   }
@@ -88,12 +131,19 @@ export function EditLockBanner({
             size="sm"
             variant="ghost"
             className="h-7 px-2.5 text-[12px]"
-            title="Take the edit lock from them. Anything they typed in the last moment and did not save is lost."
-            onClick={onTakeOver}
+            onClick={() => setConfirmTakeOver(true)}
           >
             Take over
           </Button>
         ) : null}
+        <ConfirmDialog
+          open={confirmTakeOver}
+          onOpenChange={setConfirmTakeOver}
+          title={`Take over from ${lock.holderName ?? "them"}?`}
+          description="Take the edit lock from them. Anything they typed in the last moment and did not save is lost."
+          confirmLabel="Take over"
+          onConfirm={onTakeOver}
+        />
       </div>
     );
   }

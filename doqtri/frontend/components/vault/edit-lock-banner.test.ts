@@ -18,8 +18,10 @@ const elsewhere: DocLockState = {
   error: null,
 };
 
-function render(lock: DocLockState): string {
-  return renderToStaticMarkup(createElement(EditLockBanner, { lock, conflict: false, onTakeOver: () => {}, onReload: () => {} }));
+function render(lock: DocLockState, conflict = false): string {
+  return renderToStaticMarkup(
+    createElement(EditLockBanner, { lock, conflict, markdown: "", onTakeOver: () => {}, onReload: () => {} }),
+  );
 }
 
 describe("EditLockBanner", () => {
@@ -28,6 +30,12 @@ describe("EditLockBanner", () => {
     expect(html).toContain('data-testid="edit-lock-elsewhere-banner"');
     expect(html).toContain("You are editing this note in another tab or window (or one you just closed).");
     expect(html).toContain("Edit here");
+  });
+
+  it("offers to copy the unsaved text after a conflict (DOQ-74)", () => {
+    const html = render(elsewhere, true);
+    expect(html).toContain('data-testid="edit-conflict-banner"');
+    expect(html).toContain("Copy my text");
   });
 
   it("offers no Edit here to a caller who cannot edit", () => {

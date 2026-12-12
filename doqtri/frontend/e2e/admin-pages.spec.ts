@@ -99,7 +99,7 @@ test.describe("admin pages", () => {
         // The root loading.tsx streams the page before notFound() runs, so
         // the status is 200; what the visitor gets is the 404 page.
         await page.goto(path);
-        await expect(page.getByText("This page could not be found."), `${path} should be a 404 for a non-admin`).toBeVisible();
+        await expect(page.getByRole("heading", { level: 1, name: "Page not found" }), `${path} should be a 404 for a non-admin`).toBeVisible();
         await expect(page.getByRole("heading", { level: 1, name: heading })).toHaveCount(0);
       }
     } finally {

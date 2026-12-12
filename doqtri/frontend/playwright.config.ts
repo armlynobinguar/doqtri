@@ -184,6 +184,10 @@ export default defineConfig({
         // referral dashboard and questionnaire, for e2e/legal-pages.spec.ts and
         // e2e/referral-dashboard.spec.ts.
         LEGAL_OPERATOR_NAME: E2E_LEGAL_OPERATOR,
+        // Cloudflare's public always-pass Turnstile test key, so the auth forms
+        // run with the widget as in production, and e2e/email-auth.spec.ts can
+        // block its script (DOQ-75). Staging's CAPTCHA protection stays off.
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
       },
     },
   ],

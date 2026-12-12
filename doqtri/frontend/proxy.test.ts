@@ -33,7 +33,7 @@ vi.mock("@/lib/promo", async (original) => {
 });
 
 const { ENDED_PROMO_REWRITE, MINDMAP_PROMO } = await import("@/lib/promo");
-const { SHARE_NOT_FOUND_REWRITE } = await import("@/lib/mindmap-share");
+const { SHARE_GONE_HEADER, SHARE_NOT_FOUND_REWRITE } = await import("@/lib/mindmap-share");
 const { proxy, config } = await import("./proxy");
 
 const ORIGIN = "https://doqtri.test";
@@ -94,6 +94,7 @@ describe.each(VISITORS)("a visitor %s at /m/<token> (WP-4.7, DOQ-53)", (_label, 
     expect(isRewrite(res)).toBe(false);
     expect(getRedirectUrl(res)).toBeNull();
     expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(res.headers.get(`x-middleware-request-${SHARE_GONE_HEADER}`)).toBeNull();
     expect(state.rpcCalls).toEqual([["mindmap_share_live", { p_token: LIVE }]]);
   });
 
@@ -102,6 +103,8 @@ describe.each(VISITORS)("a visitor %s at /m/<token> (WP-4.7, DOQ-53)", (_label, 
     expect(isRewrite(res)).toBe(true);
     expect(getRewrittenUrl(res)).toBe(`${ORIGIN}${SHARE_NOT_FOUND_REWRITE}`);
     expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    // app/not-found.tsx reads it to say the link expired (DOQ-73).
+    expect(res.headers.get(`x-middleware-request-${SHARE_GONE_HEADER}`)).toBe("1");
   });
 
   it.each(["/m/short", `/m/${LIVE}/extra`, `/m/${LIVE}%3F`, "/m/has%20spaces-in-it_0123456789"])("is rewritten without asking for %s", async (path) => {
@@ -201,8 +204,9 @@ describe("a signed-out visitor at a vault page (WP-1.7, DOQ-69)", () => {
     expect(getRedirectUrl(await visit("/admin/referrals/payouts"))).toBe(`${ORIGIN}/`);
   });
 
-  it("still goes to the landing from /reset-password", async () => {
-    expect(getRedirectUrl(await visit("/reset-password"))).toBe(`${ORIGIN}/`);
+  // The page itself explains an expired or used reset link (DOQ-75).
+  it("may open /reset-password", async () => {
+    expect(getRedirectUrl(await visit("/reset-password"))).toBeNull();
   });
 });
 

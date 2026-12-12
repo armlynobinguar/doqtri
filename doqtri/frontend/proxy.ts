@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { safeNextPath, withNext } from "@/lib/email-auth";
 import { ENDED_PROMO_REWRITE, MINDMAP_PROMO, PROMO_PATH } from "@/lib/promo";
-import { SHARE_NOT_FOUND_REWRITE, SHARE_PATH_PREFIX, shareTokenFromPath } from "@/lib/mindmap-share";
+import { SHARE_GONE_HEADER, SHARE_NOT_FOUND_REWRITE, SHARE_PATH_PREFIX, shareTokenFromPath } from "@/lib/mindmap-share";
 
 /**
  * Next 16 renamed `middleware` to `proxy`; the behavior is unchanged.
@@ -87,7 +87,9 @@ export async function proxy(request: NextRequest) {
     if (!live) {
       const url = request.nextUrl.clone();
       url.pathname = SHARE_NOT_FOUND_REWRITE;
-      shared = NextResponse.rewrite(url, { request });
+      const headers = new Headers(request.headers);
+      headers.set(SHARE_GONE_HEADER, "1");
+      shared = NextResponse.rewrite(url, { request: { headers } });
       for (const cookie of response.cookies.getAll()) shared.cookies.set(cookie);
     }
     shared.headers.set("X-Robots-Tag", "noindex, nofollow");
@@ -99,15 +101,26 @@ export async function proxy(request: NextRequest) {
   const isAuthCallback = pathname.startsWith("/auth/");
   // Shared referral links remember the code, then send the visitor to sign up.
   const isReferralLink = pathname.startsWith("/r/");
-  if (isAuditRoute || isDocsRoute || isLegalRoute || isPromoRoute || isDemoRoute || isAuthCallback || isReferralLink) {
+  // Opened signed out (an expired or used reset link), the page says so and
+  // links to a new one rather than dropping the visitor on the landing (DOQ-75).
+  const isPasswordReset = pathname === "/reset-password";
+  if (
+    isAuditRoute ||
+    isDocsRoute ||
+    isLegalRoute ||
+    isPromoRoute ||
+    isDemoRoute ||
+    isAuthCallback ||
+    isReferralLink ||
+    isPasswordReset
+  ) {
     return response;
   }
 
   // Unauthenticated users may view the landing and the sign-in screens.
   // A vault page (a shared note link, say) goes to sign-in with `?next=`, so
-  // the visitor lands back on it afterwards. Everything else (including
-  // /reset-password, which the emailed link reaches already signed in) goes
-  // to the landing.
+  // the visitor lands back on it afterwards. Everything else goes to the
+  // landing.
   if (!user && !isPublicRoute) {
     if (isSignInTarget(pathname)) {
       const next = safeNextPath(pathname + request.nextUrl.search);

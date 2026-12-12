@@ -394,6 +394,11 @@ test.describe("save conflict", () => {
 
     const banner = page.getByTestId("edit-conflict-banner");
     await expect(banner).toContainText("This note was changed elsewhere since you loaded it");
+    // Copy my text (DOQ-74) puts this copy's unsaved text on the clipboard.
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await banner.getByRole("button", { name: "Copy my text" }).click();
+    await expect(page.getByText("Your text is copied.")).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("My edit.");
     await banner.getByRole("button", { name: "Reload" }).click();
     await expectEditorText(page, /Saved elsewhere\./);
     // Nothing was overwritten.
