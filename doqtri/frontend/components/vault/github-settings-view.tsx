@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { GitBranchIcon, Loader2Icon, ShieldCheckIcon, ShieldOffIcon, XIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { StatusTag } from "@/components/ui/status-tag";
 import { SignerAddress } from "@/components/audit/signer-address";
@@ -52,6 +53,7 @@ export function GithubSettingsView({
   const [busy, setBusy] = useState<string | null>(null);
   const [autoState, setAutoState] = useState(state);
   const [shown, setShown] = useState<Record<string, boolean>>({});
+  const [confirmDisconnect, setConfirmDisconnect] = useState<Connection | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -175,7 +177,7 @@ export function GithubSettingsView({
                     <GitBranchIcon className="size-3.5" /> {c.repo}
                   </span>
                   {canManage ? (
-                    <Button type="button" size="sm" variant="ghost" disabled={busy !== null} onClick={() => void disconnect(c)} aria-label={`Disconnect ${c.repo}`}>
+                    <Button type="button" size="sm" variant="ghost" disabled={busy !== null} onClick={() => setConfirmDisconnect(c)} aria-label={`Disconnect ${c.repo}`}>
                       {busy === `disconnect:${c.id}` ? <Loader2Icon className="animate-spin" /> : <XIcon />}
                       Disconnect
                     </Button>
@@ -243,6 +245,16 @@ export function GithubSettingsView({
         <h2 className="text-[15px] font-extrabold">Recent deliveries</h2>
         {data && data.deliveries.length ? <DeliveryList deliveries={data.deliveries} /> : <p className="text-muted-foreground">None yet.</p>}
       </section>
+
+      <ConfirmDialog
+        open={confirmDisconnect !== null}
+        onOpenChange={(open) => !open && setConfirmDisconnect(null)}
+        destructive
+        title={`Disconnect ${confirmDisconnect?.repo ?? "this repository"} from ${workspaceName}?`}
+        description="Doqtri stops accepting its webhook, so merged pull requests no longer move nodes in this workspace. Nodes keep the status they have now."
+        confirmLabel="Disconnect"
+        onConfirm={() => confirmDisconnect && void disconnect(confirmDisconnect)}
+      />
     </main>
   );
 }
