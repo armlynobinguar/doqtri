@@ -100,6 +100,21 @@ export function keepEditorCopy(store: NoteStore, id: string, copy: EditorCopy): 
   return { ...store, docs, unsaved };
 }
 
+/**
+ * Whether closing the tab would lose text (DOQ-43, DOQ-72): text a failed
+ * last save left with a note other than the one shown (whose editor guards
+ * its own), or a last save still out that would not outlive the page.
+ */
+export function losesTextOnUnload(
+  store: Pick<NoteStore, "unsaved">,
+  shownId: string | null,
+  leaving: Iterable<() => boolean>,
+): boolean {
+  for (const id of store.unsaved.keys()) if (id !== shownId) return true;
+  for (const outlivesPage of leaving) if (!outlivesPage()) return true;
+  return false;
+}
+
 /** A note's row as read again on opening it from the store. */
 export type NoteRow = Required<Pick<Doc, "markdown" | "version" | "mindmap" | "mindmapStale">>;
 

@@ -12,10 +12,12 @@ import {
 } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { toast } from "sonner";
 import { DoqtriLoader } from "@/components/brand/doqtri-loader";
 import { useNavigate, useNavigationStatus } from "@/components/vault/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { isMindmapStaleWeb } from "@/lib/mindmap-hash-web";
+import { guardUnload } from "@/lib/save-retry";
 import { parseDocMindmap } from "@/lib/mindmap-types";
 import {
   dropNote,
@@ -24,6 +26,7 @@ import {
   hostShows,
   hostStep,
   keepEditorCopy,
+  losesTextOnUnload,
   notePathId,
   refreshVerdict,
   seedNotes,
@@ -92,7 +95,7 @@ type NoteStoreValue = {
    * An editor closed. A promise is a last save still out: the note stays
    * hidden until it settles, so it reopens on the text that save stored.
    */
-  leave: (id: string, copy: EditorCopy | Promise<EditorCopy>) => void;
+  leave: (id: string, copy: EditorCopy | Promise<EditorCopy>, outlivesPage?: () => boolean) => void;
   renamed: (id: string, renamed: { title: string; markdown?: string; version?: number }) => void;
   deleted: (id: string) => void;
 };
@@ -250,8 +253,12 @@ export function NoteStoreProvider({ workspaceId, children }: { workspaceId: stri
     [navigate, update, workspaceId],
   );
 
+  // The same notes for the unload guard, each with whether its request
+  // would survive the page unloading.
+  const pendingLeaves = useRef(new Map<string, () => boolean>());
+
   const leave = useCallback(
-    (id: string, copy: EditorCopy | Promise<EditorCopy>) => {
+    (id: string, copy: EditorCopy | Promise<EditorCopy>, outlivesPage: () => boolean = () => false) => {
       // Nothing was left to save (also React's development double mount):
       // the copy is current at once, and the note never hides.
       if (!(copy instanceof Promise)) {
@@ -262,8 +269,17 @@ export function NoteStoreProvider({ workspaceId, children }: { workspaceId: stri
       // LEAVE_TIMEOUT_MS: a save that times out counts as failed, and its
       // text comes back as unsaved.
       setLeaving((ids) => new Set(ids).add(id));
+      pendingLeaves.current.set(id, outlivesPage);
       void copy
-        .then((settled) => update((store) => keepEditorCopy(store, id, settled)))
+        .then((settled) => {
+          update((store) => keepEditorCopy(store, id, settled));
+          if (!settled.unsaved) return;
+          const title = storeRef.current.docs.find((doc) => doc.id === id)?.title ?? "a note";
+          toast.error(`Could not save “${title}”. Its text is kept in this tab and comes back when you reopen it.`);
+        })
+        .finally(() => {
+          if (pendingLeaves.current.get(id) === outlivesPage) pendingLeaves.current.delete(id);
+        })
         .finally(() =>
           setLeaving((ids) => {
             const next = new Set(ids);
@@ -273,6 +289,17 @@ export function NoteStoreProvider({ workspaceId, children }: { workspaceId: stri
         );
     },
     [update],
+  );
+
+  // The editor's own guard goes with it: text only the copy holds now, or a
+  // last save still out, asks before the tab closes.
+  const shownRef = useRef<string | null>(null);
+  useEffect(() => {
+    shownRef.current = shown?.id ?? null;
+  }, [shown]);
+  useEffect(
+    () => guardUnload(() => losesTextOnUnload(storeRef.current, shownRef.current, pendingLeaves.current.values())),
+    [],
   );
 
   const renamed = useCallback(

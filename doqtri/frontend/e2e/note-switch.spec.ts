@@ -274,6 +274,23 @@ test.describe("note switching", () => {
     await expect(page.getByTestId("edit-conflict-banner")).toHaveCount(0);
   });
 
+  test("text a failed last save left says so, and closing the tab asks first", async ({ page }) => {
+    await page.goto(`/vault/${a.id}`);
+    const failed = await failLastSave(page);
+    await typeWithLock(page, a.id, "kept words");
+    await explorerLink(page, b.id).click();
+    await expect.poll(failed).toBe(true);
+    await expect(page.getByText(`Could not save “${a.title}”`)).toBeVisible();
+    await expectEditorText(page, /bravo body/);
+
+    const dialog = page.waitForEvent("dialog");
+    await page.close({ runBeforeUnload: true });
+    const asked = await dialog;
+    expect(asked.type()).toBe("beforeunload");
+    await asked.dismiss();
+    expect(page.isClosed()).toBe(false);
+  });
+
   test("text a failed last save left comes back with the conflict banner when the note moved on", async ({ page }) => {
     await page.goto(`/vault/${a.id}`);
     const failed = await failLastSave(page);

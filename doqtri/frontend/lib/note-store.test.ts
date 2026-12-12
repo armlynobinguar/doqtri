@@ -6,6 +6,7 @@ import {
   hostShows,
   hostStep,
   keepEditorCopy,
+  losesTextOnUnload,
   notePathId,
   refreshVerdict,
   seedNotes,
@@ -194,6 +195,26 @@ describe("takeRename and dropNote", () => {
     expect(next.docs.map((d) => d.id)).toEqual([B]);
     expect(next.unsaved.has(A)).toBe(false);
     expect(dropNote(next, A)).toBe(next);
+  });
+});
+
+describe("losesTextOnUnload", () => {
+  const withUnsaved = { unsaved: new Map([[A, { text: "x", version: 1 }]]) };
+  const none = { unsaved: new Map() };
+
+  it("asks for text a failed last save left with a note not shown", () => {
+    expect(losesTextOnUnload(withUnsaved, B, [])).toBe(true);
+    expect(losesTextOnUnload(withUnsaved, null, [])).toBe(true);
+  });
+
+  it("leaves the shown note's text to its own editor's guard", () => {
+    expect(losesTextOnUnload(withUnsaved, A, [])).toBe(false);
+  });
+
+  it("asks while a last save is out that would not outlive the page", () => {
+    expect(losesTextOnUnload(none, B, [() => false])).toBe(true);
+    expect(losesTextOnUnload(none, B, [() => true])).toBe(false);
+    expect(losesTextOnUnload(none, B, [])).toBe(false);
   });
 });
 

@@ -82,7 +82,7 @@ export function DocWorkspace({
   active: Doc;
   unsaved?: UnsavedText;
   recheck?: boolean;
-  onLeave?: (copy: EditorCopy | Promise<EditorCopy>) => void;
+  onLeave?: (copy: EditorCopy | Promise<EditorCopy>, outlivesPage?: () => boolean) => void;
 }) {
   const router = useRouter();
   const docs = useOverlaidNotes(serverDocs);
@@ -194,6 +194,8 @@ export function DocWorkspace({
   useEffect(() => {
     controller.setHandlers({
       onStatus: (status) => {
+        // A left note's lock (its last save's 423, say) must not act on the next note.
+        if (!alive.current) return;
         if (status.version === saver.version) return;
         // The conflict banner asked the user to copy their text first; only
         // its Reload button replaces it.
@@ -209,6 +211,7 @@ export function DocWorkspace({
         void reloadLatest();
       },
       onLost: (status) => {
+        if (!alive.current) return;
         const who = status.mineElsewhere ? EDITING_ELSEWHERE : editingMessage(status.holderName);
         toast.info(`${who} now. This copy is read-only.`);
         if (!conflictRef.current && !keepsUnsaved()) void reloadLatest();
@@ -256,7 +259,7 @@ export function DocWorkspace({
       const leaving = saver.leave(text);
       // Settles either way: the copy says what the save could not store.
       const done = leaving.done.then(copy, copy);
-      leaveRef.current?.(done);
+      leaveRef.current?.(done, leaving.outlivesPage);
       return { done, outlivesPage: leaving.outlivesPage };
     };
   });
@@ -497,8 +500,8 @@ export function DocWorkspace({
     saves.markSaved(next);
     markdownRef.current = next;
     setMarkdown(next);
-    setSaveState("saved");
     if (!alive.current) return;
+    setSaveState("saved");
     // Undo puts the previous text back as an edit and saves it at once: an
     // Undo inside the debounce leaves the settled text unchanged, so the
     // debounced save would never fire. A copy that can no longer edit says so.
