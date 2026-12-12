@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Turnstile, TURNSTILE_SITE_KEY, type TurnstileHandle } from "@/components/auth/turnstile";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import { confirmUrl, MIN_PASSWORD_LENGTH } from "@/lib/email-auth";
+import { authErrorMessage, confirmUrl, MIN_PASSWORD_LENGTH } from "@/lib/email-auth";
 
 /** Step 1: email a reset link that signs the user in and lands on /reset-password. */
 export function ForgotPasswordForm() {
@@ -30,7 +30,7 @@ export function ForgotPasswordForm() {
       { redirectTo: confirmUrl(window.location.origin, "/reset-password"), captchaToken: token },
     );
     setBusy(false);
-    if (resetError) setError(resetError.message);
+    if (resetError) setError(authErrorMessage(resetError));
     else setSent(true);
   }
 
@@ -102,7 +102,7 @@ export function ResetPasswordForm() {
     setError(null);
     const { error: updateError } = await createSupabaseBrowserClient().auth.updateUser({ password });
     if (updateError) {
-      setError(updateError.message);
+      setError(authErrorMessage(updateError));
       setBusy(false);
       return;
     }

@@ -28,7 +28,9 @@ export async function GET(request: NextRequest) {
   }
 
   if (failed) {
-    return NextResponse.redirect(new URL("/login?error=link", origin));
+    // A dead reset link lands on the page that explains it (DOQ-75).
+    const landing = next === "/reset-password" ? "/reset-password" : "/login?error=link";
+    return NextResponse.redirect(new URL(landing, origin));
   }
   return NextResponse.redirect(new URL(next, origin));
 }
