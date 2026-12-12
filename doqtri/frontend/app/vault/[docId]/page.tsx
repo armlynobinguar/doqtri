@@ -4,6 +4,12 @@ import { loadVaultSnapshot } from "@/lib/load-docs";
 import { crossWorkspaceRedirect, getActiveWorkspace } from "@/lib/active-workspace";
 import { WorkspaceGuard } from "@/components/vault/workspace-guard";
 import { NoteSnapshotSeed } from "@/components/vault/note-store";
+import { noteMetadata } from "@/lib/note-metadata";
+
+// A switch to another note on the client renames the tab itself (NoteHost).
+export async function generateMetadata(props: PageProps<"/vault/[docId]">) {
+  return noteMetadata((await props.params).docId);
+}
 
 export default async function DocPage(props: PageProps<"/vault/[docId]">) {
   const { docId } = await props.params;

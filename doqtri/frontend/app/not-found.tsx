@@ -5,6 +5,8 @@ import { ShareGone } from "@/components/share/share-gone";
 import { buttonVariants } from "@/components/ui/button";
 import { SHARE_GONE_HEADER } from "@/lib/mindmap-share";
 
+export const metadata = { title: "Page not found · Doqtri" };
+
 export default async function NotFound() {
   // proxy.ts rewrote a dead /m/<token> link here.
   if ((await headers()).has(SHARE_GONE_HEADER)) return <ShareGone />;

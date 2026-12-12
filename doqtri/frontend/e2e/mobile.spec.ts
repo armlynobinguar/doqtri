@@ -56,7 +56,8 @@ test.describe("mobile vault", () => {
     await expect(page.getByRole("link", { name: title })).toBeHidden();
 
     // With no note open, the top bar names the workspace (WP-1.7): a wallet account's is "Personal".
-    await expect(page.getByRole("heading", { name: "Personal" })).toBeVisible();
+    // A plain line, not a heading (DOQ-78): the page in <main> has the one h1.
+    await expect(page.getByRole("banner").getByText("Personal", { exact: true })).toBeVisible();
     await expectNoHorizontalScroll(page);
   });
 
@@ -76,7 +77,7 @@ test.describe("mobile vault", () => {
     await link.tap();
     await page.waitForURL(`**/vault/${noteId}`);
     await expect(link).toBeHidden();
-    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+    await expect(page.getByRole("banner").getByText(title, { exact: true })).toBeVisible();
   });
 
   test("a note splits into Note, Map and Ship views", async ({ page }) => {
@@ -156,7 +157,7 @@ test.describe("mobile vault", () => {
       await page.getByRole("menuitem", { name: "Profile & settings" }).tap({ timeout: 2_000 });
       await page.waitForURL("**/vault/profile", { timeout: 2_000 });
     }).toPass();
-    await expect(page.getByRole("heading", { name: "Profile", exact: true })).toBeVisible();
+    await expect(page.getByRole("banner").getByText("Profile", { exact: true })).toBeVisible();
     // An account page, not a note: no tab is current.
     const tabs = page.getByRole("navigation", { name: "Primary" });
     await expect(tabs.locator('[aria-current="page"]')).toHaveCount(0);
@@ -203,7 +204,8 @@ test.describe("mobile: the title bar renames the note", () => {
     await bar.press("Enter");
 
     // The top bar names the note by its new title at once, and the caret is in the text.
-    await expect(page.getByRole("heading", { level: 1, name: renamed, exact: true })).toBeVisible();
+    await expect(page.getByRole("banner").getByText(renamed, { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: renamed, exact: true })).toHaveCount(1);
     await expect.poll(() => editorHasFocus(page)).toBe(true);
     await expect.poll(async () => readNote(id!), { timeout: 15_000 }).toEqual({ title: renamed, markdown: text });
 

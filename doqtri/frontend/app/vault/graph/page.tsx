@@ -5,6 +5,8 @@ import { getActiveWorkspace } from "@/lib/active-workspace";
 import { WorkspaceGuard } from "@/components/vault/workspace-guard";
 import { GlobalGraph } from "@/components/vault/global-graph";
 
+export const metadata = { title: "Graph · Doqtri" };
+
 /**
  * The vault-wide link graph, given the whole pane.
  *

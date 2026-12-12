@@ -12,6 +12,8 @@ import { WorkspaceGuard } from "@/components/vault/workspace-guard";
 import { GlobalMindmap } from "@/components/vault/global-mindmap";
 import type { HackathonSendSetup, LinkedQditProject } from "@/components/vault/send-to-hackathon-dialog";
 
+export const metadata = { title: "Mindmap · Doqtri" };
+
 /**
  * The vault-wide mindmap: every note of the active workspace (WP-1.7).
  *

@@ -483,7 +483,7 @@ export function MembersView({
 
   return (
     <div className="h-full overflow-y-auto" data-testid="members-page">
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6 sm:px-8 sm:py-8">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6 sm:px-8 sm:py-8">
         <section className="glass flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl px-4 py-4 sm:px-5">
           <span aria-hidden className="bg-primary/15 grid size-12 shrink-0 place-items-center rounded-full">
             <UsersIcon className="size-5" strokeWidth={1.5} />
@@ -844,7 +844,7 @@ export function MembersView({
             </Button>
           </form>
         </Section>
-      </main>
+      </div>
       <ConfirmDialog
         open={confirmRemove !== null}
         onOpenChange={(open) => !open && setConfirmRemove(null)}

@@ -12,6 +12,7 @@ import { buildGraph, type GraphNode } from "@/lib/wikilinks";
 import { GRAPH_COLORS } from "@/lib/theme";
 import type { Doc } from "@/lib/types";
 import { useOpenNote } from "@/components/vault/note-store";
+import { prefersReducedMotion } from "@/hooks/use-reduced-motion";
 
 type NodeDatum = GraphNode;
 type SimNode = NodeObject<NodeDatum>;
@@ -176,7 +177,7 @@ export function GraphPanel({
     if (!force && centeredRef.current === activeId) return;
     const node = nodesRef.current.find((n) => String(n.id) === activeId);
     if (typeof node?.x !== "number" || typeof node.y !== "number") return;
-    instance.centerAt(node.x, node.y, durationMs);
+    instance.centerAt(node.x, node.y, prefersReducedMotion() ? 0 : durationMs);
     centeredRef.current = activeId;
   }
 

@@ -122,7 +122,7 @@ export function GithubSettingsView({
   const data = loaded && loaded !== "error" ? loaded : null;
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8" data-testid="github-settings">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8" data-testid="github-settings">
       <header className="grid gap-1">
         <h1 className="display text-3xl">GitHub</h1>
         <p className="text-muted-foreground text-[13px]">
@@ -255,7 +255,7 @@ export function GithubSettingsView({
         confirmLabel="Disconnect"
         onConfirm={() => confirmDisconnect && void disconnect(confirmDisconnect)}
       />
-    </main>
+    </div>
   );
 }
 

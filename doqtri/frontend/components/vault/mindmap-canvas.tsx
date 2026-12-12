@@ -56,7 +56,7 @@ import {
   type NodeLook,
 } from "@/lib/mindmap-style";
 import { carryLayout, type PlacedNode } from "@/lib/mindmap-live";
-import { useReducedMotion } from "@/hooks/use-reduced-motion";
+import { prefersReducedMotion, useReducedMotion } from "@/hooks/use-reduced-motion";
 import {
   LARGE_MAP_NODES,
   ZOOM_REVEAL_MIN_NODES,
@@ -701,8 +701,9 @@ export function MindmapCanvas({
         // node's level in full (revealAlpha), whichever is more.
         const wantPx = Math.max(FOCUS_LABEL_PX, 8 + Math.max(0, node.depth - 2) * 3);
         const zoom = Math.max(instance.zoom(), wantPx / labelFontUnits(painterRef.current, node));
-        instance.centerAt(node.x ?? 0, node.y ?? 0, FOCUS_MS);
-        instance.zoom(zoom, FOCUS_MS);
+        const ms = prefersReducedMotion() ? 0 : FOCUS_MS;
+        instance.centerAt(node.x ?? 0, node.y ?? 0, ms);
+        instance.zoom(zoom, ms);
       },
       snapshot: async (request) => {
         const instance = graphRef.current;
@@ -910,13 +911,13 @@ export function MindmapCanvas({
                   const at = instance.graph2ScreenCoords(node.x ?? 0, node.y ?? 0);
                   return at.x < 20 || at.y < 20 || at.x > size.width - 20 || at.y > size.height - 20;
                 });
-                if (outside) instance?.zoomToFit(instant ? 0 : 400, FIT_PADDING);
+                if (outside) instance?.zoomToFit(prefersReducedMotion() ? 0 : 400, FIT_PADDING);
                 else requestRedraw();
                 return;
               }
               framedRef.current = true;
               resizedRef.current = false;
-              graphRef.current?.zoomToFit(instant ? 0 : 400, FIT_PADDING);
+              graphRef.current?.zoomToFit(prefersReducedMotion() ? 0 : 400, FIT_PADDING);
               onSettledRef.current?.();
             });
           }}

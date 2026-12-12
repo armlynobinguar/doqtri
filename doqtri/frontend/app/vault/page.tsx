@@ -1,5 +1,7 @@
 import { DoqtriMark } from "@/components/brand/doqtri-mark";
 
+export const metadata = { title: "Vault · Doqtri" };
+
 export default function VaultIndexPage() {
   return (
     <div className="bg-grid flex h-full items-center justify-center px-8">
@@ -7,7 +9,7 @@ export default function VaultIndexPage() {
         <div className="icon-tile mb-3 size-24 rounded-3xl">
           <DoqtriMark className="text-foreground/85 w-16" title="" />
         </div>
-        <p className="display text-[34px] max-lg:text-[30px]">No note open</p>
+        <h1 className="display text-[34px] max-lg:text-[30px]">No note open</h1>
         <p className="text-muted-foreground text-[14px] leading-relaxed lg:hidden">
           Open <span className="text-foreground">Notes</span> below to pick one,
           or tap <span className="text-foreground">+</span> to start a new note.

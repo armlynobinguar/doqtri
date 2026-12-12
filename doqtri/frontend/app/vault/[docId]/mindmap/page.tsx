@@ -5,6 +5,11 @@ import { crossWorkspaceRedirect, getActiveWorkspace } from "@/lib/active-workspa
 import { loadMindmapStyle } from "@/lib/load-mindmap-style";
 import { WorkspaceGuard } from "@/components/vault/workspace-guard";
 import { DocumentMindmap } from "@/components/vault/document-mindmap";
+import { noteMetadata } from "@/lib/note-metadata";
+
+export async function generateMetadata(props: PageProps<"/vault/[docId]/mindmap">) {
+  return noteMetadata((await props.params).docId, " mindmap");
+}
 
 /**
  * The full-screen mindmap of one document. Nested inside the vault layout, so

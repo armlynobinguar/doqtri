@@ -225,7 +225,7 @@ export function TemplatesView() {
 
   return (
     <div className="h-full overflow-y-auto" data-testid="templates-page">
-      <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-8 sm:px-8">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-8 sm:px-8">
         <header>
           <h1 className="display flex items-center gap-2 text-3xl">
             <LayoutTemplateIcon className="size-6" strokeWidth={1.5} />
@@ -295,7 +295,7 @@ export function TemplatesView() {
             </div>
           </>
         )}
-      </main>
+      </div>
     </div>
   );
 }
