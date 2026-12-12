@@ -11,7 +11,6 @@ import {
   ExternalLinkIcon,
   GiftIcon,
   KeyRoundIcon,
-  Loader2Icon,
   LogOutIcon,
   MailIcon,
   PlugIcon,
@@ -42,6 +41,9 @@ import { MAX_USER_FEE_STROOPS, NETWORK, USER_PAYS_FEES } from "@/lib/stellar/sma
 import { formatXlm } from "@/lib/stellar/wallet-balance";
 import { shortenAddress } from "@/lib/wallet";
 import { cn } from "@/lib/utils";
+import { Section } from "@/components/ui/section";
+import { Switch } from "@/components/ui/switch";
+import { SkeletonList } from "@/components/ui/skeleton";
 
 function formatLumens(value: number): string {
   return value.toLocaleString(undefined, { maximumFractionDigits: 2, minimumFractionDigits: 2 });
@@ -376,6 +378,7 @@ export function ProfileView({
               {status.label}
             </StatusTag>
             <Button
+              loading={busy === "Log out"}
               type="button"
               size="sm"
               variant="outline"
@@ -384,7 +387,7 @@ export function ProfileView({
               data-testid="profile-log-out"
               onClick={() => void act("Log out", identity.kind === "wallet" ? wallet.disconnect : wallet.signOut)}
             >
-              {busy === "Log out" ? <Loader2Icon className="animate-spin" /> : <LogOutIcon />}
+              <LogOutIcon />
               {busy === "Log out" ? "Logging out…" : "Log out"}
             </Button>
           </div>
@@ -407,13 +410,14 @@ export function ProfileView({
             <span className="min-w-0 flex-1">{attention.text}</span>
             {attention.action ? (
               <Button
+                loading={busy !== null}
                 type="button"
                 size="sm"
                 disabled={busy !== null || wallet.preparingWallet}
                 data-testid={attention.action.testId}
                 onClick={attention.action.run}
               >
-                {busy ? <Loader2Icon className="animate-spin" /> : <attention.action.icon />}
+                <attention.action.icon />
                 {attention.action.label}
               </Button>
             ) : null}
@@ -591,6 +595,7 @@ export function ProfileView({
                     ) : null}
                     {!IS_MAINNET && identity.kind === "email" && USER_PAYS_FEES ? (
                       <Button
+                        loading={busy === "Top up"}
                         type="button"
                         size="sm"
                         variant="outline"
@@ -598,19 +603,20 @@ export function ProfileView({
                         data-testid="profile-top-up"
                         onClick={topUp}
                       >
-                        {busy === "Top up" ? <Loader2Icon className="animate-spin" /> : <DropletIcon />}
+                        <DropletIcon />
                         {busy === "Top up" ? "Topping up…" : "Top up with test XLM"}
                       </Button>
                     ) : null}
                     {!IS_MAINNET && identity.kind === "wallet" ? (
                       <Button
+                        loading={busy === "Friendbot"}
                         type="button"
                         size="sm"
                         variant="outline"
                         disabled={busy !== null || wallet.preparingWallet}
                         onClick={fund}
                       >
-                        {busy === "Friendbot" ? <Loader2Icon className="animate-spin" /> : <DropletIcon />}
+                        <DropletIcon />
                         {busy === "Friendbot" ? "Funding…" : "Fund with Friendbot"}
                       </Button>
                     ) : null}
@@ -621,6 +627,7 @@ export function ProfileView({
                       </Button>
                     ) : null}
                     <Button
+                      loading={busy === "Refresh"}
                       type="button"
                       size="sm"
                       variant="ghost"
@@ -631,7 +638,7 @@ export function ProfileView({
                         await refreshActivity();
                       })}
                     >
-                      {busy === "Refresh" ? <Loader2Icon className="animate-spin" /> : <RefreshCwIcon />}
+                      <RefreshCwIcon />
                       {busy === "Refresh" ? "Refreshing…" : "Refresh"}
                     </Button>
                     <a
@@ -647,6 +654,7 @@ export function ProfileView({
                 </>
               ) : (
                 <Button
+                  loading={busy === "Create wallet"}
                   type="button"
                   size="sm"
                   className="justify-self-start"
@@ -654,7 +662,7 @@ export function ProfileView({
                   data-testid="profile-create-wallet"
                   onClick={createWallet}
                 >
-                  {busy === "Create wallet" ? <Loader2Icon className="animate-spin" /> : <KeyRoundIcon />}
+                  <KeyRoundIcon />
                   {busy === "Create wallet" ? "Creating wallet…" : "Create passkey wallet"}
                 </Button>
               )}
@@ -665,7 +673,7 @@ export function ProfileView({
                 {activityError ? (
                   <p className="text-muted-foreground text-base">Activity couldn&apos;t be loaded right now.</p>
                 ) : activity === null ? (
-                  <p className="text-muted-foreground text-base">Loading…</p>
+                  <SkeletonList rows={3} label="Loading activity" rowClassName="h-8" />
                 ) : activity.length === 0 ? (
                   <p className="text-muted-foreground text-base" data-testid="activity-empty">
                     Nothing yet. Save &amp; anchor a note and its receipt shows up here.
@@ -719,10 +727,10 @@ export function ProfileView({
             </Row>
             <Row label="Reduce motion" help="Turns off animations and transitions across Doqtri.">
               <Switch
-                label="Reduce motion"
+                aria-label="Reduce motion"
                 checked={prefs.reduceMotion}
-                testId="pref-reduce-motion"
-                onChange={(reduceMotion) => savePreference({ reduceMotion })}
+                data-testid="pref-reduce-motion"
+                onCheckedChange={(reduceMotion) => savePreference({ reduceMotion })}
               />
             </Row>
             <p className="text-muted-foreground text-sm">
@@ -807,31 +815,6 @@ export function ProfileView({
   );
 }
 
-function Section({
-  title,
-  icon: Icon,
-  aside,
-  children,
-}: {
-  title: string;
-  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
-  aside?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="glass grid gap-3 rounded-2xl px-4 py-4 sm:px-5">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-lg font-medium">
-          <Icon className="text-muted-foreground size-4" strokeWidth={1.5} />
-          {title}
-        </h2>
-        {aside}
-      </div>
-      <div className="grid gap-2.5">{children}</div>
-    </section>
-  );
-}
-
 function Row({ label, help, children }: { label: string; help?: string; children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-3 text-base max-sm:grid-cols-1 max-sm:gap-0.5">
@@ -841,41 +824,6 @@ function Row({ label, help, children }: { label: string; help?: string; children
         {help ? <span className="text-muted-foreground mt-1 block text-sm">{help}</span> : null}
       </span>
     </div>
-  );
-}
-
-/** An on/off switch: clearer than a checkbox for a setting that applies at once. */
-function Switch({
-  label,
-  checked,
-  testId,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  testId?: string;
-  onChange: (checked: boolean) => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      data-testid={testId}
-      onClick={() => onChange(!checked)}
-      className={cn(
-        "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors",
-        checked ? "bg-primary border-transparent" : "border-glass-lo bg-glass",
-      )}
-    >
-      <span
-        className={cn(
-          "bg-background size-3.5 rounded-full shadow transition-transform",
-          checked ? "translate-x-[18px]" : "translate-x-[3px]",
-        )}
-      />
-    </button>
   );
 }
 

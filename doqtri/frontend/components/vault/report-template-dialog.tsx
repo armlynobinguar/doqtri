@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import {
   FlagIcon,
-  Loader2Icon,
   XIcon,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -158,8 +157,8 @@ export function ReportTemplateDialog({
               <XIcon />
               Cancel
             </Button>
-            <Button type="submit" disabled={!originalId || sending} data-testid="report-submit">
-              {sending ? <Loader2Icon className="animate-spin" /> : <FlagIcon />}
+            <Button loading={sending} type="submit" disabled={!originalId || sending} data-testid="report-submit">
+              <FlagIcon />
               {sending ? "Sending…" : "Send report"}
             </Button>
           </DialogFooter>

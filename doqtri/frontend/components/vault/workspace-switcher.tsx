@@ -219,15 +219,8 @@ function CreateWorkspaceDialog({
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>
               Cancel
             </Button>
-            <Button type="submit" disabled={busy || !value.trim()} data-testid="create-workspace">
-              {busy ? (
-                <>
-                  <Loader2Icon className="animate-spin" />
-                  Creating…
-                </>
-              ) : (
-                "Create workspace"
-              )}
+            <Button type="submit" loading={busy} disabled={!value.trim()} data-testid="create-workspace">
+              {busy ? "Creating…" : "Create workspace"}
             </Button>
           </DialogFooter>
         </form>

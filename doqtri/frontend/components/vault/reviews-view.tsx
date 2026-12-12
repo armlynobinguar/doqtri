@@ -3,6 +3,7 @@ import { SignerAddress } from "@/components/audit/signer-address";
 import { SignoffStatus } from "@/components/audit/signoff-status";
 import { StatusTag } from "@/components/ui/status-tag";
 import { inboxLabel, type InboxItem } from "@/lib/signoff/inbox";
+import { PageHeader } from "@/components/ui/page-header";
 
 /*
  * The reviewer's inbox (WP-4.8, DOQ-75): notes they were invited to
@@ -13,13 +14,10 @@ import { inboxLabel, type InboxItem } from "@/lib/signoff/inbox";
 export function ReviewsView({ items }: { items: InboxItem[] | null }) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-8" data-testid="reviews-view">
-      <header className="grid gap-1">
-        <h1 className="display text-3xl">Reviews</h1>
-        <p className="text-muted-foreground text-base">
-          Notes you were invited to review. Each sign-off is a write-once attestation on DoqtriSignoff, signed by your
-          wallet on the note&apos;s audit page.
-        </p>
-      </header>
+      <PageHeader
+        title="Reviews"
+        description="Notes you were invited to review. Each sign-off is a write-once attestation on DoqtriSignoff, signed by your wallet on the note's audit page."
+      />
       {items === null ? (
         <p className="text-muted-foreground text-base" data-testid="reviews-unavailable">
           Your review invites couldn&apos;t be read just now.

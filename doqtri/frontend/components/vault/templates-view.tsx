@@ -14,7 +14,6 @@ import {
   HandCoinsIcon,
   LayoutGridIcon,
   LayoutTemplateIcon,
-  Loader2Icon,
   PackageIcon,
   ShoppingBagIcon,
   StoreIcon,
@@ -50,6 +49,9 @@ import { EarningsView } from "@/components/vault/earnings-view";
 import { createFromTemplate } from "@/lib/template-notes";
 import { useActiveWorkspace } from "@/components/vault/workspace-context";
 import { isFeeDeclined } from "@/lib/stellar/fee-preview";
+import { PageHeader } from "@/components/ui/page-header";
+import { FilterChips } from "@/components/ui/filter-chips";
+import { SkeletonList } from "@/components/ui/skeleton";
 
 /** Rough label width at the preview's 11px type, for laying out columns. */
 function labelWidth(label: string): number {
@@ -139,9 +141,6 @@ function TemplateMapPreview({ tree }: { tree: MindmapNode }) {
   );
 }
 
-const chip =
-  "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:focus-ring";
-
 /**
  * The template gallery: pick a sample on the left, see its mindmap and
  * markdown on the right, then start a note from it. Nothing is written until
@@ -226,13 +225,11 @@ export function TemplatesView() {
   return (
     <div className="h-full overflow-y-auto" data-testid="templates-page">
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-8 sm:px-8">
-        <header>
-          <h1 className="display flex items-center gap-2 text-3xl">
-            <LayoutTemplateIcon className="size-6" strokeWidth={1.5} />
-            Templates
-          </h1>
-          <p className="text-muted-foreground mt-2 text-md">{DESCRIPTIONS[tab]}</p>
-        </header>
+        <PageHeader
+          title="Templates"
+          icon={<LayoutTemplateIcon strokeWidth={1.5} />}
+          description={DESCRIPTIONS[tab]}
+        />
 
         {tabs.length > 1 ? (
           <Tabs value={tab} onValueChange={(value) => setTab(value as PageTab)}>
@@ -256,30 +253,23 @@ export function TemplatesView() {
           <EarningsView />
         ) : (
           <>
-            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Template categories">
-              {(["All", ...TEMPLATE_CATEGORIES] as const).map((c) => {
+            <FilterChips
+              label="Template categories"
+              value={category}
+              onValueChange={setCategory}
+              options={(["All", ...TEMPLATE_CATEGORIES] as const).map((c) => {
                 const Icon = CATEGORY_ICONS[c];
-                return (
-                  <button
-                    key={c}
-                    type="button"
-                    role="tab"
-                    aria-selected={category === c}
-                    onClick={() => setCategory(c)}
-                    className={cn(
-                      chip,
-                      "inline-flex items-center gap-1.5",
-                      category === c
-                        ? "border-glass-hi bg-glass-strong text-foreground"
-                        : "text-muted-foreground border-glass-lo hover:text-foreground",
-                    )}
-                  >
-                    <Icon className="size-3" strokeWidth={1.75} aria-hidden />
-                    {c}
-                  </button>
-                );
+                return {
+                  value: c,
+                  label: (
+                    <>
+                      <Icon strokeWidth={1.75} aria-hidden />
+                      {c}
+                    </>
+                  ),
+                };
               })}
-            </div>
+            />
             {/* A viewport-tall frame, so the list and the preview scroll on their own as in a split view. */}
             <div className="flex min-h-0 flex-col md:h-[calc(100dvh-17rem)] md:min-h-[480px]">
               {tab === "community" ? (
@@ -381,13 +371,14 @@ function StarterGallery({
             </p>
           </div>
           <Button
+            loading={creating}
             size="sm"
             disabled={creating || viewerIn !== null}
             onClick={() => onUse(selected)}
             data-testid="use-template"
             className="shrink-0 rounded-full"
           >
-            {creating ? <Loader2Icon className="animate-spin" /> : <FilePlus2Icon />}
+            <FilePlus2Icon />
             {creating ? "Creating…" : "Use template"}
           </Button>
         </div>
@@ -539,9 +530,7 @@ function CommunityGallery({
       </div>
 
       {state.kind === "loading" ? (
-        <p className="text-muted-foreground flex items-center gap-2 py-8 text-sm">
-          <Loader2Icon className="size-3.5 animate-spin" /> Loading community templates…
-        </p>
+        <SkeletonList rows={4} label="Loading community templates" className="py-4" />
       ) : state.kind === "unavailable" ? (
         <p className="text-muted-foreground py-8 text-sm">
           Community templates aren&apos;t available on this network.
@@ -676,13 +665,14 @@ function CommunityPreview({
           </Button>
         ) : (
           <Button
+            loading={claiming}
             size="sm"
             disabled={claiming || viewerIn !== null}
             onClick={onClaim}
             data-testid="use-community-template"
             className="shrink-0 rounded-full"
           >
-            {claiming ? <Loader2Icon className="animate-spin" /> : <FilePlus2Icon />}
+            <FilePlus2Icon />
             {claiming ? "Creating…" : template.owned && !template.mine ? "Use again" : "Use template"}
           </Button>
         )}
@@ -781,13 +771,14 @@ function TipCreator({ template }: { template: CommunityTemplate }) {
         className="h-8 flex-1 text-sm"
       />
       <Button
+        loading={sending}
         type="submit"
         size="sm"
         variant="outline"
         disabled={!valid || sending}
         className="h-8 shrink-0 text-sm"
       >
-        {sending ? <Loader2Icon className="animate-spin" /> : <HandCoinsIcon />}
+        <HandCoinsIcon />
         {sending ? "Sending…" : "Tip creator"}
       </Button>
     </form>

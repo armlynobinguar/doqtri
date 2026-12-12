@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { KeyRoundIcon, Loader2Icon } from "lucide-react";
+import { KeyRoundIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { passkeySignIn, type PasskeySignInConfig } from "@/lib/passkey-sign-in";
@@ -33,8 +33,8 @@ export function PasskeySignInButton({ config, next = "/vault" }: { config: Passk
   }
 
   return (
-    <Button type="button" size="lg" variant="ghost" disabled={busy} className="w-full rounded-full" onClick={() => void handleSignIn()}>
-      {busy ? <Loader2Icon className="animate-spin" /> : <KeyRoundIcon />}
+    <Button loading={busy} type="button" size="lg" variant="ghost" disabled={busy} className="w-full rounded-full" onClick={() => void handleSignIn()}>
+      <KeyRoundIcon />
       {busy ? "Signing in…" : "Use a passkey"}
     </Button>
   );

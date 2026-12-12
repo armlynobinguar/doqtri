@@ -554,13 +554,14 @@ export function PayoutForm({
         {canEdit || canWithdraw ? (
           // Focusable while saving: a keyboard user's focus stays on the button they pressed.
           <Button
+            loading={saving}
             type="submit"
             disabled={saving}
             focusableWhenDisabled
             className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
             data-testid="payout-save"
           >
-            {saving ? <Loader2Icon className="animate-spin" /> : <SaveIcon />}
+            <SaveIcon />
             {saving ? "Saving…" : canEdit ? "Save details" : "Save"}
           </Button>
         ) : null}

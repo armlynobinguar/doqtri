@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { CircleAlertIcon, CircleCheckIcon, Loader2Icon, RotateCwIcon, ThumbsDownIcon, ThumbsUpIcon, XIcon } from "lucide-react";
+import { CircleAlertIcon, CircleCheckIcon, RotateCwIcon, ThumbsDownIcon, ThumbsUpIcon, XIcon } from "lucide-react";
 import { createSingleFlight } from "@/components/admin/referral-payouts-client";
 import {
   TESTIMONIAL_STATUS_LABEL,
@@ -191,31 +191,25 @@ export function TestimonialRow({
           ) : null}
           <div className="mt-4 flex flex-wrap gap-2">
             <Button
+              loading={working("approve")}
               size="sm"
               disabled={!canDecide(row, "approve") || busy !== null}
               onClick={() => onDecide("approve")}
               title={row.name ? undefined : "No name to approve it under yet"}
               data-testid="testimonial-approve"
             >
-              {working("approve") ? (
-                <Loader2Icon className="animate-spin" strokeWidth={1.5} />
-              ) : (
-                <ThumbsUpIcon strokeWidth={1.5} />
-              )}
+              <ThumbsUpIcon strokeWidth={1.5} />
               Approve
             </Button>
             <Button
+              loading={working("reject")}
               size="sm"
               variant="outline"
               disabled={!canDecide(row, "reject") || busy !== null}
               onClick={() => onDecide("reject")}
               data-testid="testimonial-reject"
             >
-              {working("reject") ? (
-                <Loader2Icon className="animate-spin" strokeWidth={1.5} />
-              ) : (
-                <ThumbsDownIcon strokeWidth={1.5} />
-              )}
+              <ThumbsDownIcon strokeWidth={1.5} />
               Reject
             </Button>
           </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { KeyRoundIcon, Loader2Icon, PlusIcon, Trash2Icon } from "lucide-react";
+import { KeyRoundIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -97,13 +97,13 @@ export function PasskeysDialog({ open, onOpenChange }: { open: boolean; onOpenCh
                   </span>
                   <div className="flex gap-2">
                     <Button
+                      loading={removing === passkey.credentialId}
                       type="button"
                       size="sm"
                       variant="destructive"
                       disabled={removing !== null}
                       onClick={() => void remove(passkey.credentialId)}
                     >
-                      {removing === passkey.credentialId ? <Loader2Icon className="animate-spin" /> : null}
                       Remove
                     </Button>
                     <Button
@@ -135,8 +135,8 @@ export function PasskeysDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           </p>
         </div>
 
-        <Button type="button" disabled={busy} onClick={() => void add()} data-testid="add-passkey">
-          {adding ? <Loader2Icon className="animate-spin" /> : <PlusIcon />}
+        <Button loading={adding} type="button" disabled={busy} onClick={() => void add()} data-testid="add-passkey">
+          <PlusIcon />
           {adding ? "Adding passkey…" : "Add a passkey"}
         </Button>
       </DialogContent>

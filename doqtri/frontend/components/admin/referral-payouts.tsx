@@ -8,7 +8,6 @@ import {
   CircleAlertIcon,
   CircleCheckIcon,
   GaugeIcon,
-  Loader2Icon,
   RotateCcwIcon,
   RotateCwIcon,
   BanIcon,
@@ -59,6 +58,7 @@ import {
   type RewardStatus,
 } from "@/lib/referral-payouts";
 import { cn } from "@/lib/utils";
+import { SkeletonList } from "@/components/ui/skeleton";
 
 type Notice = { tone: "ok" | "error"; text: string };
 type Review = { state: "loading" } | { state: "error"; message: string } | { state: "ready"; rows: PayoutReferralRow[] };
@@ -477,6 +477,7 @@ function QueueRow({
 
       <div className="mt-4 flex flex-wrap gap-2">
         <Button
+          loading={busy === "start"}
           size="sm"
           disabled={!payable || someoneElse || busy !== null}
           onClick={onStart}
@@ -491,7 +492,7 @@ function QueueRow({
                   : "Waiting for payout details"
           }
         >
-          {busy === "start" ? <Loader2Icon className="animate-spin" strokeWidth={1.5} /> : <BanknoteIcon strokeWidth={1.5} />}
+          <BanknoteIcon strokeWidth={1.5} />
           {claim?.mine ? "Continue payout" : "Start payout"}
         </Button>
         {claim?.mine ? (
@@ -603,10 +604,7 @@ function ReviewList({
 }) {
   if (!review || review.state === "loading") {
     return (
-      <p className="text-muted-foreground flex items-center gap-2 text-base" role="status">
-        <Loader2Icon className="size-4 animate-spin" strokeWidth={1.5} />
-        Loading referrals…
-      </p>
+      <SkeletonList rows={2} label="Loading referrals" rowClassName="h-9" />
     );
   }
   if (review.state === "error") {
@@ -681,17 +679,14 @@ function ReviewList({
             ) : null}
             {referral.canRestore ? (
               <Button
+                loading={busy === `restore:${referral.rewardId}`}
                 size="xs"
                 variant="outline"
                 disabled={busy !== null}
                 onClick={() => onRestore(referral)}
                 data-testid="payout-referral-restore"
               >
-                {busy === `restore:${referral.rewardId}` ? (
-                  <Loader2Icon className="animate-spin" strokeWidth={1.5} />
-                ) : (
-                  <RotateCcwIcon strokeWidth={1.5} />
-                )}
+                <RotateCcwIcon strokeWidth={1.5} />
                 Restore
               </Button>
             ) : null}
@@ -767,13 +762,13 @@ function ConfirmFooter({
         Cancel
       </Button>
       <Button
+        loading={busy}
         type="submit"
         variant={destructive ? "destructive" : "default"}
         disabled={busy}
         focusableWhenDisabled
         data-testid={testId}
       >
-        {busy ? <Loader2Icon className="animate-spin" strokeWidth={1.5} /> : null}
         {busy ? busyLabel : label}
       </Button>
     </DialogFooter>
@@ -897,8 +892,7 @@ function PayDialog({
               <Undo2Icon strokeWidth={1.5} />
               Release, nothing sent
             </Button>
-            <Button type="submit" disabled={busy} focusableWhenDisabled data-testid="payout-pay-confirm">
-              {busy ? <Loader2Icon className="animate-spin" strokeWidth={1.5} /> : null}
+            <Button loading={busy} type="submit" disabled={busy} focusableWhenDisabled data-testid="payout-pay-confirm">
               {busy ? "Recording…" : `Record payout of ${formatPhp(started.request.amountPhp)}`}
             </Button>
           </DialogFooter>

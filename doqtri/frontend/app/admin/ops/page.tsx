@@ -7,6 +7,7 @@ import { isAdmin } from "@/lib/admin";
 import { collectOps } from "@/lib/ops/collect";
 import { liveOpsDeps } from "@/lib/ops/deps";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = {
   title: "Ops · Doqtri admin",
@@ -72,10 +73,11 @@ export default async function OpsAdminPage() {
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-8">
-        <h1 className="display text-3xl">Ops</h1>
-        <p className="text-muted-foreground mt-3 mb-8 text-md">
-          What can run out, what is queued, and whether the scheduled runs work. Worst first; refreshes every minute.
-        </p>
+        <PageHeader
+          title="Ops"
+          description="What can run out, what is queued, and whether the scheduled runs work. Worst first; refreshes every minute."
+          className="mb-8"
+        />
         <OpsBoard initial={report} billing={billingLinks()} />
       </main>
     </div>

@@ -138,12 +138,13 @@ export function WalletSetupDialog() {
           ) : (
             <>
               <Button
+                loading={creating}
                 type="button"
                 disabled={creating || !supported}
                 onClick={() => void create()}
                 data-testid="wallet-setup-create"
               >
-                {creating ? <Loader2Icon className="animate-spin" /> : <KeyRoundIcon />}
+                <KeyRoundIcon />
                 {creating ? "Creating your wallet…" : "Create passkey"}
               </Button>
               <Button type="button" variant="ghost" disabled={creating} onClick={later}>

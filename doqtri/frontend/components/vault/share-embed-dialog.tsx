@@ -21,7 +21,7 @@ export function ShareEmbedButton({ docId }: { docId: string }) {
         type="button"
         size="sm"
         variant="outline"
-        className="h-7 w-full px-2 text-xs max-lg:h-10 max-lg:text-base"
+        className="h-7 w-full px-2 text-xs max-lg:text-base"
         data-testid="share-embed-open"
         onClick={() => setOpen(true)}
       >

@@ -9,6 +9,7 @@ import { loadPayoutQueue } from "@/lib/referral-payouts-store";
 import type { TestimonialReviewRow } from "@/lib/referral-testimonial";
 import { loadTestimonialsForReview, logTestimonialFailure } from "@/lib/referral-testimonials-store";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = {
   title: "Referral payouts · Doqtri admin",
@@ -51,11 +52,10 @@ export default async function ReferralPayoutsAdminPage() {
       </header>
 
       <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 py-8 sm:px-8">
-        <h1 className="display text-3xl">Referral payouts</h1>
-        <p className="text-muted-foreground mt-3 text-md">
-          Referrers with rewards to pay, waiting over their limit, or voided, soonest due first. Expand a referrer to
-          review the accounts they referred before paying.
-        </p>
+        <PageHeader
+          title="Referral payouts"
+          description="Referrers with rewards to pay, waiting over their limit, or voided, soonest due first. Expand a referrer to review the accounts they referred before paying."
+        />
         <ReferralPayouts initialRows={rows} />
         <ReferralTestimonials initialRows={testimonials} />
       </main>

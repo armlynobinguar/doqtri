@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2Icon, WalletIcon } from "lucide-react";
+import { WalletIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { connectWallet } from "@/lib/wallet";
@@ -54,11 +54,11 @@ export function ConnectWalletButton({
       type="button"
       size={size}
       variant={variant}
-      disabled={busy}
+      loading={busy}
       className={cn(className)}
       onClick={() => void handleConnect()}
     >
-      {busy ? <Loader2Icon className="animate-spin" /> : (icon ?? <WalletIcon />)}
+      {icon ?? <WalletIcon />}
       {busy ? "Connecting…" : label}
     </Button>
   );

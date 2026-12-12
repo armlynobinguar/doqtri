@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { GitBranchIcon, Loader2Icon, ShieldCheckIcon, ShieldOffIcon, XIcon } from "lucide-react";
+import { GitBranchIcon, ShieldCheckIcon, ShieldOffIcon, XIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -15,6 +15,8 @@ import type { DeliveryView, WebhookSetup } from "@/lib/github/connections";
 import { isFeeDeclined } from "@/lib/stellar/fee-preview";
 import { DoqtriRegistry } from "@/lib/stellar/contract-client";
 import { expertTxUrl } from "@/lib/stellar/config";
+import { PageHeader } from "@/components/ui/page-header";
+import { SkeletonList } from "@/components/ui/skeleton";
 
 /*
  * Settings → GitHub (WP-4.8, DOQ-76): connect a repository, set up its
@@ -123,13 +125,15 @@ export function GithubSettingsView({
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8" data-testid="github-settings">
-      <header className="grid gap-1">
-        <h1 className="display text-3xl">GitHub</h1>
-        <p className="text-muted-foreground text-base">
-          Auto-verify for <b>{workspaceName}</b>: when a pull request linked to a mindmap node is merged, the node moves to{" "}
-          <b>Built</b>; once every check on its head commit is green, to <b>Verified</b>. A node never moves back.
-        </p>
-      </header>
+      <PageHeader
+        title="GitHub"
+        description={
+          <>
+            Auto-verify for <b>{workspaceName}</b>: when a pull request linked to a mindmap node is merged, the node moves
+            to <b>Built</b>; once every check on its head commit is green, to <b>Verified</b>. A node never moves back.
+          </>
+        }
+      />
 
       <section className="glass grid gap-3 rounded-2xl px-5 py-4 text-base" data-testid="auto-anchor">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -152,8 +156,15 @@ export function GithubSettingsView({
         </p>
         {canManage && data?.bot && (autoState === "available" || autoState === "enabled") ? (
           <div>
-            <Button type="button" size="sm" variant="outline" disabled={busy !== null} onClick={() => void setBot(autoState !== "enabled")}>
-              {busy === "bot" ? <Loader2Icon className="animate-spin" /> : autoState === "enabled" ? <ShieldOffIcon /> : <ShieldCheckIcon />}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              loading={busy === "bot"}
+              disabled={busy !== null}
+              onClick={() => void setBot(autoState !== "enabled")}
+            >
+              {autoState === "enabled" ? <ShieldOffIcon /> : <ShieldCheckIcon />}
               {autoState === "enabled" ? "Revoke the bot" : "Turn on: make the bot an editor"}
             </Button>
           </div>
@@ -163,7 +174,7 @@ export function GithubSettingsView({
       <section className="grid gap-3 text-base" data-testid="github-repos">
         <h2 className="text-lg font-extrabold">Repositories</h2>
         {loaded === null ? (
-          <p className="text-muted-foreground">Loading…</p>
+          <SkeletonList rows={2} label="Loading repositories" />
         ) : loaded === "error" ? (
           <p className="text-muted-foreground">GitHub connections couldn&apos;t be read just now.</p>
         ) : loaded.connections.length === 0 ? (
@@ -177,8 +188,8 @@ export function GithubSettingsView({
                     <GitBranchIcon className="size-3.5" /> {c.repo}
                   </span>
                   {canManage ? (
-                    <Button type="button" size="sm" variant="ghost" disabled={busy !== null} onClick={() => setConfirmDisconnect(c)} aria-label={`Disconnect ${c.repo}`}>
-                      {busy === `disconnect:${c.id}` ? <Loader2Icon className="animate-spin" /> : <XIcon />}
+                    <Button loading={busy === `disconnect:${c.id}`} type="button" size="sm" variant="ghost" disabled={busy !== null} onClick={() => setConfirmDisconnect(c)} aria-label={`Disconnect ${c.repo}`}>
+                      <XIcon />
                       Disconnect
                     </Button>
                   ) : null}
@@ -231,8 +242,8 @@ export function GithubSettingsView({
               aria-label="Repository"
               className="h-9 min-w-0 flex-1 font-mono text-sm"
             />
-            <Button type="submit" size="sm" disabled={busy !== null || !repo.trim()}>
-              {busy === "connect" ? <Loader2Icon className="animate-spin" /> : <GitBranchIcon />}
+            <Button loading={busy === "connect"} type="submit" size="sm" disabled={busy !== null || !repo.trim()}>
+              <GitBranchIcon />
               Connect repository
             </Button>
           </form>

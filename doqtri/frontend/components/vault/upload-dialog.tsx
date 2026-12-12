@@ -236,18 +236,9 @@ export function UploadDialog({
               <Button variant="ghost" onClick={close} disabled={busy}>
                 Cancel
               </Button>
-              <Button onClick={upload} disabled={!file || busy}>
-                {busy ? (
-                  <>
-                    <Loader2Icon className="animate-spin" />
-                    Converting…
-                  </>
-                ) : (
-                  <>
-                    <UploadIcon />
-                    Convert
-                  </>
-                )}
+              <Button onClick={upload} loading={busy} disabled={!file}>
+                <UploadIcon />
+                {busy ? "Converting…" : "Convert"}
               </Button>
             </>
           )}

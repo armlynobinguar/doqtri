@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import {
   ArrowRightIcon,
-  Loader2Icon,
   StoreIcon,
   XIcon,
 } from "lucide-react";
@@ -318,9 +317,9 @@ export function PublishTemplateDialog({
                 <XIcon />
                 Cancel
               </Button>
-              <Button type="submit" disabled={busy || !title.trim() || priceError !== null} data-testid="publish-template-continue">
+              <Button loading={busy} type="submit" disabled={busy || !title.trim() || priceError !== null} data-testid="publish-template-continue">
                 {step ? STEP_LABELS[step] : "Continue"}
-                {busy ? <Loader2Icon className="animate-spin" /> : <ArrowRightIcon />}
+                <ArrowRightIcon />
               </Button>
             </DialogFooter>
           </form>
@@ -367,8 +366,8 @@ export function PublishTemplateDialog({
                 <XIcon />
                 Cancel
               </Button>
-              <Button type="button" disabled={busy} onClick={() => void publish()} data-testid="publish-template-sign">
-                {busy ? <Loader2Icon className="animate-spin" /> : <StoreIcon />}
+              <Button loading={busy} type="button" disabled={busy} onClick={() => void publish()} data-testid="publish-template-sign">
+                <StoreIcon />
                 {step ? STEP_LABELS[step] : "Publish on-chain"}
               </Button>
             </DialogFooter>

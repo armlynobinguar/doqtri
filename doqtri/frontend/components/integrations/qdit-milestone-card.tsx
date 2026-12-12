@@ -139,7 +139,7 @@ export function QditMilestoneCardView({
           <Button
             size="sm"
             variant="outline"
-            className="h-6 justify-self-start px-2 text-xs max-lg:h-9"
+            className="h-6 justify-self-start px-2 text-xs"
             nativeButton={false}
             render={<a href={CONNECT_URL} />}
           >
@@ -158,7 +158,7 @@ export function QditMilestoneCardView({
               type="button"
               size="sm"
               variant="ghost"
-              className="h-6 px-1.5 text-xs max-lg:h-9 max-lg:px-2.5"
+              className="h-6 px-1.5 text-xs max-lg:px-2.5"
               onClick={onRetry}
             >
               <RefreshCwIcon />

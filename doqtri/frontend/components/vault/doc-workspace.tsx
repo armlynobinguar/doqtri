@@ -31,6 +31,7 @@ import { useMindmapRebuild } from "@/components/vault/use-mindmap-rebuild";
 import type { Doc } from "@/lib/types";
 import type { EditorCopy, UnsavedText } from "@/lib/note-store";
 import type { EditorStats } from "@/lib/text-stats";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const SETTLE_MS = 700;
 
@@ -549,29 +550,19 @@ export function DocWorkspace({
     return (
       <div className="flex h-full min-h-0 flex-col">
         <div className="border-border bg-background flex h-12 shrink-0 items-center gap-2 border-b px-2">
-          <div
-            role="tablist"
-            aria-label="Note views"
-            className="grid h-9 flex-1 grid-cols-3 rounded-xl border border-glass-lo bg-well p-[3px] sm:max-w-sm"
+          <Tabs
+            value={mobileView}
+            onValueChange={(value) => setMobileView(value as MobileView)}
+            className="flex-1 sm:max-w-sm"
           >
-            {MOBILE_VIEWS.map(({ id, label }) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={mobileView === id}
-                onClick={() => setMobileView(id)}
-                className={cn(
-                  " rounded-[9px] border text-base font-medium transition-colors focus-visible:focus-ring",
-                  mobileView === id
-                    ? "text-foreground border-glass-lo bg-glass-strong shadow-[inset_0_1px_0_0_var(--glass-hi)]"
-                    : "text-muted-foreground border-transparent active:text-foreground",
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+            <TabsList aria-label="Note views" className="w-full">
+              {MOBILE_VIEWS.map(({ id, label }) => (
+                <TabsTrigger key={id} value={id}>
+                  {label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
           <button
             type="button"
             aria-label="Regenerate with AI"

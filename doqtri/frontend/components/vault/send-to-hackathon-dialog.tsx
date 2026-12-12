@@ -96,7 +96,7 @@ export function SendToHackathonButton({ setup, noteCount }: { setup: HackathonSe
         type="button"
         size="sm"
         variant="outline"
-        className="h-7 text-sm max-lg:h-9"
+        className="h-7 text-sm"
         onClick={() => {
           setOpening((n) => n + 1);
           setOpen(true);
@@ -443,15 +443,8 @@ export function SendToHackathonDialog({
               <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={busy || !canSend(form)}>
-                {busy ? (
-                  <>
-                    <Loader2Icon className="animate-spin" />
-                    Sending…
-                  </>
-                ) : (
-                  "Send"
-                )}
+              <Button type="submit" loading={busy} disabled={!canSend(form)}>
+                {busy ? "Sending…" : "Send"}
               </Button>
             </DialogFooter>
           </form>
@@ -555,7 +548,7 @@ export function ShareLink({ url, label }: { url: string; label: string }) {
       <span className="text-label text-sm">{label}</span>
       <div className="flex items-center gap-1.5">
         <Input readOnly value={url} aria-label={label} className="h-8 font-mono text-sm" onFocus={(e) => e.target.select()} />
-        <Button type="button" size="sm" variant="outline" className="h-8 shrink-0 max-lg:h-10" onClick={copy}>
+        <Button type="button" size="sm" variant="outline" className="h-8 shrink-0" onClick={copy}>
           {copied ? <CheckIcon /> : <CopyIcon />}
           Copy
         </Button>
@@ -652,14 +645,14 @@ export function MindmapShareList({ open, reload, exclude }: { open: boolean; rel
             </span>
             {share.url ? <CopyButton url={share.url} /> : null}
             <Button
+              loading={revoking === share.id}
               type="button"
               size="sm"
               variant="ghost"
-              className="text-destructive hover:text-destructive h-7 shrink-0 text-sm max-lg:h-9"
+              className="text-destructive hover:text-destructive h-7 shrink-0 text-sm"
               disabled={revoking !== null}
               onClick={() => void revoke(share.id)}
             >
-              {revoking === share.id ? <Loader2Icon className="animate-spin" /> : null}
               Revoke
             </Button>
           </li>
@@ -676,7 +669,7 @@ function CopyButton({ url }: { url: string }) {
       size="sm"
       variant="ghost"
       aria-label="Copy this link"
-      className="h-7 shrink-0 px-2 max-lg:h-9"
+      className="h-7 shrink-0 px-2"
       onClick={() =>
         void navigator.clipboard.writeText(url).then(
           () => toast.success(SHARE_COPY.copied),

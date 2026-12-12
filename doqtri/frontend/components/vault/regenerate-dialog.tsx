@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2Icon, SparklesIcon } from "lucide-react";
+import { SparklesIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -74,16 +74,9 @@ export function RegenerateDialog({
           </Button>
           <Button
             onClick={confirm}
-            disabled={busy}
+            loading={busy}
           >
-            {busy ? (
-              <>
-                <Loader2Icon className="animate-spin" />
-                Regenerating…
-              </>
-            ) : (
-              "Replace my version"
-            )}
+            {busy ? "Regenerating…" : "Replace my version"}
           </Button>
         </DialogFooter>
       </DialogContent>
