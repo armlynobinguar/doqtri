@@ -11,7 +11,6 @@ import {
   GiftIcon,
   HandCoinsIcon,
   HourglassIcon,
-  Loader2Icon,
   RotateCwIcon,
   ScrollTextIcon,
   TriangleAlertIcon,
@@ -31,6 +30,9 @@ import type { ReferralDashboard, ReferralLimit, ReferralListRow, ReferralStatus 
 import type { PayoutState, PayoutSummary } from "@/lib/referral-payout";
 import { REFERRAL_ACTIVITY_THRESHOLD, REFERRAL_RESYNC_MINUTES, REFERRAL_REWARD_PHP } from "@/lib/referral-program";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { SkeletonList } from "@/components/ui/skeleton";
 
 /** The commitment in the Terms (DOQ-29), which the rules panel will link to once they merge. */
 const PAYOUT_WITHIN_DAYS = 30;
@@ -100,15 +102,11 @@ export function ReferralsView({ inviteUrl }: { inviteUrl: string | null }) {
   return (
     <div className="h-full overflow-y-auto" data-testid="referrals-page">
       <main className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6 sm:px-8 sm:py-8">
-        <header>
-          <h1 className="display flex items-center gap-2 text-3xl">
-            <GiftIcon className="size-6" strokeWidth={1.5} />
-            Referrals
-          </h1>
-          <p className="text-muted-foreground mt-2 text-md">
-            Who signed up with your link, and which of them earn you a reward.
-          </p>
-        </header>
+        <PageHeader
+          title="Referrals"
+          icon={<GiftIcon strokeWidth={1.5} />}
+          description="Who signed up with your link, and which of them earn you a reward."
+        />
 
         {data ? (
           <ReferralsDashboard
@@ -122,9 +120,7 @@ export function ReferralsView({ inviteUrl }: { inviteUrl: string | null }) {
         ) : error ? (
           <ReferralsError message={error} busy={busy} onRetry={() => void pager.retry()} />
         ) : (
-          <p className="text-muted-foreground mt-2 flex items-center gap-2 text-base" data-testid="referrals-loading">
-            <Loader2Icon className="size-4 animate-spin" /> Loading your referrals…
-          </p>
+          <SkeletonList label="Loading your referrals" className="mt-2" data-testid="referrals-loading" />
         )}
 
         <footer className="text-muted-foreground mt-10 text-sm" data-testid="referrals-legal-links">
@@ -158,6 +154,7 @@ export function ReferralsError({
 function RetryButton({ size, busy, onRetry }: { size: "xs" | "sm"; busy: boolean; onRetry: () => void }) {
   return (
     <Button
+      loading={busy}
       size={size}
       variant="outline"
       disabled={busy}
@@ -166,7 +163,7 @@ function RetryButton({ size, busy, onRetry }: { size: "xs" | "sm"; busy: boolean
       onClick={onRetry}
       data-testid="referrals-retry"
     >
-      {busy ? <Loader2Icon className="animate-spin" /> : <RotateCwIcon />}
+      <RotateCwIcon />
       Try again
     </Button>
   );
@@ -195,7 +192,7 @@ export function ReferralsDashboard({
       <PayoutPrompt payout={data.payout} payoutNeeded={data.payoutNeeded} unpaidPhp={totals.unpaidPhp} />
 
       {totals.referred === 0 ? (
-        <EmptyState inviteUrl={inviteUrl} />
+        <NoReferrals inviteUrl={inviteUrl} />
       ) : (
         <>
           <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5" aria-label="Totals" data-testid="referrals-totals">
@@ -310,27 +307,26 @@ function PayoutPrompt({
   );
 }
 
-function EmptyState({ inviteUrl }: { inviteUrl: string | null }) {
+function NoReferrals({ inviteUrl }: { inviteUrl: string | null }) {
   return (
-    <div className="glass grid justify-items-start gap-3 rounded-2xl p-6 text-md" data-testid="referrals-empty">
-      <div>
-        <p className="text-foreground font-medium">No referrals yet</p>
-        <p className="text-muted-foreground mt-2">
-          Share your link. When someone signs up with it, they appear here with their progress.
-        </p>
-      </div>
-      {inviteUrl ? (
-        <Button type="button" size="sm" onClick={() => void copyLink(inviteUrl)} data-testid="referrals-copy-link">
-          <CopyIcon />
-          Copy link
-        </Button>
-      ) : (
-        <Button size="sm" variant="outline" nativeButton={false} render={<Link href="/vault/profile?tab=invite" />}>
-          <GiftIcon />
-          Get your link
-        </Button>
-      )}
-    </div>
+    <EmptyState
+      title="No referrals yet"
+      line="Share your link. When someone signs up with it, they appear here with their progress."
+      data-testid="referrals-empty"
+      action={
+        inviteUrl ? (
+          <Button type="button" size="sm" onClick={() => void copyLink(inviteUrl)} data-testid="referrals-copy-link">
+            <CopyIcon />
+            Copy link
+          </Button>
+        ) : (
+          <Button size="sm" variant="outline" nativeButton={false} render={<Link href="/vault/profile?tab=invite" />}>
+            <GiftIcon />
+            Get your link
+          </Button>
+        )
+      }
+    />
   );
 }
 

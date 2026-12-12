@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Loader2Icon, UserCheckIcon, XIcon } from "lucide-react";
+import { UserCheckIcon, XIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -187,6 +187,7 @@ export function ReviewersPanel({ docId, owner, version }: { docId: string; owner
               </span>
               {isOwner ? (
                 <Button
+                  loading={busy === r.reviewer}
                   type="button"
                   size="sm"
                   variant="ghost"
@@ -195,7 +196,7 @@ export function ReviewersPanel({ docId, owner, version }: { docId: string; owner
                   aria-label={`Remove reviewer ${r.reviewer}`}
                   onClick={() => void change("reviewer-remove", r.reviewer)}
                 >
-                  {busy === r.reviewer ? <Loader2Icon className="animate-spin" /> : <XIcon />}
+                  <XIcon />
                   Remove
                 </Button>
               ) : null}
@@ -213,6 +214,7 @@ export function ReviewersPanel({ docId, owner, version }: { docId: string; owner
               <span className="flex items-center">
                 {isOwner ? (
                   <Button
+                    loading={busy === `add:${i.reviewerAddress}`}
                     type="button"
                     size="sm"
                     variant="ghost"
@@ -220,11 +222,12 @@ export function ReviewersPanel({ docId, owner, version }: { docId: string; owner
                     disabled={busy !== null}
                     onClick={() => void change("reviewer-add", i.reviewerAddress)}
                   >
-                    {busy === `add:${i.reviewerAddress}` ? <Loader2Icon className="animate-spin" /> : <UserCheckIcon />}
+                    <UserCheckIcon />
                     Name on-chain
                   </Button>
                 ) : null}
                 <Button
+                  loading={busy === `withdraw:${i.id}`}
                   type="button"
                   size="sm"
                   variant="ghost"
@@ -233,7 +236,7 @@ export function ReviewersPanel({ docId, owner, version }: { docId: string; owner
                   aria-label={`Withdraw the invite for ${i.reviewerAddress}`}
                   onClick={() => void withdraw(i)}
                 >
-                  {busy === `withdraw:${i.id}` ? <Loader2Icon className="animate-spin" /> : <XIcon />}
+                  <XIcon />
                 </Button>
               </span>
             </li>
@@ -265,10 +268,11 @@ export function ReviewersPanel({ docId, owner, version }: { docId: string; owner
           type="submit"
           size="sm"
           variant="outline"
+          loading={busy === "invite" || busy?.startsWith("add:")}
           disabled={busy !== null || target.trim() === "" || invalid}
-          className="w-full max-lg:h-10"
+          className="w-full"
         >
-          {busy === "invite" || busy?.startsWith("add:") ? <Loader2Icon className="animate-spin" /> : <UserCheckIcon />}
+          <UserCheckIcon />
           Request review
         </Button>
         <p className="text-muted-foreground text-xs">

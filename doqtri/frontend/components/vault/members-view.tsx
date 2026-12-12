@@ -7,7 +7,6 @@ import {
   CheckIcon,
   CircleAlertIcon,
   ExternalLinkIcon,
-  Loader2Icon,
   LogOutIcon,
   MailPlusIcon,
   PlusIcon,
@@ -60,6 +59,8 @@ import {
 import { ReadSequence } from "@/lib/read-sequence";
 import { mayHaveLanded, supabaseWriteError, WRITE_TIMEOUT_MS, writeFailureMessage } from "@/lib/write-outcome";
 import { isFeeDeclined } from "@/lib/stellar/fee-preview";
+import { Section } from "@/components/ui/section";
+import { SkeletonList } from "@/components/ui/skeleton";
 
 /** A workspace the user belongs to, for the picker. */
 export type WorkspaceChoice = { id: string; name: string; personal: boolean; role: WorkspaceRole; former?: boolean };
@@ -548,8 +549,8 @@ export function MembersView({
                 The former owner stays an admin here, but a transfer leaves them with no role on-chain. Sign to make them
                 an admin there too.
               </span>
-              <Button type="button" size="sm" disabled={busy !== null} onClick={() => void signFollowUp()}>
-                {busy === "follow-up" ? <Loader2Icon className="animate-spin" /> : <ShieldCheckIcon />}
+              <Button loading={busy === "follow-up"} type="button" size="sm" disabled={busy !== null} onClick={() => void signFollowUp()}>
+                <ShieldCheckIcon />
                 Sign add_admin
               </Button>
             </span>
@@ -587,8 +588,8 @@ export function MembersView({
               <span className="min-w-0 flex-1">
                 This workspace isn&apos;t on-chain yet. Put it there so your editors can sign its notes with their own wallets.
               </span>
-              <Button type="button" size="sm" disabled={busy !== null} onClick={() => void createOnChain()}>
-                {busy === "create-on-chain" ? <Loader2Icon className="animate-spin" /> : <ShieldCheckIcon />}
+              <Button loading={busy === "create-on-chain"} type="button" size="sm" disabled={busy !== null} onClick={() => void createOnChain()}>
+                <ShieldCheckIcon />
                 Create on-chain
               </Button>
             </span>
@@ -597,7 +598,7 @@ export function MembersView({
 
         <Section title="Members" icon={UsersIcon}>
           {!loaded ? (
-            <p className="text-muted-foreground text-base">Loading…</p>
+            <SkeletonList rows={2} label="Loading members" rowClassName="h-10" />
           ) : (
             <ul className="divide-border -my-1 divide-y text-base" data-testid="members-list">
               {data.roster.map((member) => {
@@ -618,6 +619,7 @@ export function MembersView({
                     <ChainChip state={state} />
                     {state.kind === "grant" && canSignGrant(state.fn, myRole) ? (
                       <Button
+                        loading={busy === `grant:${member.userId}`}
                         type="button"
                         size="sm"
                         variant="outline"
@@ -625,7 +627,7 @@ export function MembersView({
                         onClick={() => void grant(member, state.fn)}
                         data-testid="member-grant"
                       >
-                        {busy === `grant:${member.userId}` ? <Loader2Icon className="animate-spin" /> : <ShieldCheckIcon />}
+                        <ShieldCheckIcon />
                         {state.fn === "add_admin" ? "Sign admin role" : "Sign editor role"}
                       </Button>
                     ) : null}
@@ -740,8 +742,8 @@ export function MembersView({
                   ))}
                 </SelectContent>
               </Select>
-              <Button type="submit" size="sm" disabled={busy !== null || !inviteInput.trim()} data-testid="invite-send">
-                {busy === "invite" ? <Loader2Icon className="animate-spin" /> : <MailPlusIcon />}
+              <Button loading={busy === "invite"} type="submit" size="sm" disabled={busy !== null || !inviteInput.trim()} data-testid="invite-send">
+                <MailPlusIcon />
                 Invite
               </Button>
             </form>
@@ -779,8 +781,8 @@ export function MembersView({
             </p>
             <div className="flex flex-wrap gap-2">
               {transferToMe ? (
-                <Button type="button" size="sm" disabled={busy !== null} onClick={() => void acceptTransfer()} data-testid="transfer-accept">
-                  {busy === "accept-transfer" ? <Loader2Icon className="animate-spin" /> : <CheckIcon />}
+                <Button loading={busy === "accept-transfer"} type="button" size="sm" disabled={busy !== null} onClick={() => void acceptTransfer()} data-testid="transfer-accept">
+                  <CheckIcon />
                   Accept ownership
                 </Button>
               ) : null}
@@ -814,8 +816,8 @@ export function MembersView({
                   ))}
                 </SelectContent>
               </Select>
-              <Button type="button" size="sm" variant="outline" disabled={busy !== null || !transferTo} onClick={() => void proposeTransfer()}>
-                {busy === "propose" ? <Loader2Icon className="animate-spin" /> : <ArrowRightLeftIcon />}
+              <Button loading={busy === "propose"} type="button" size="sm" variant="outline" disabled={busy !== null || !transferTo} onClick={() => void proposeTransfer()}>
+                <ArrowRightLeftIcon />
                 Propose transfer
               </Button>
             </div>
@@ -838,8 +840,8 @@ export function MembersView({
               maxLength={100}
               className="min-w-[14rem] flex-1"
             />
-            <Button type="submit" size="sm" variant="outline" disabled={busy !== null || !newName.trim()}>
-              {busy === "create-team" ? <Loader2Icon className="animate-spin" /> : <PlusIcon />}
+            <Button loading={busy === "create-team"} type="submit" size="sm" variant="outline" disabled={busy !== null || !newName.trim()}>
+              <PlusIcon />
               Create
             </Button>
           </form>
@@ -911,25 +913,5 @@ function Note({
       <CircleAlertIcon className={cn("mt-0.5 size-4 shrink-0", tone === "warning" ? "text-warning" : "text-muted-foreground")} strokeWidth={1.5} />
       <div className="min-w-0 flex-1">{children}</div>
     </div>
-  );
-}
-
-function Section({
-  title,
-  icon: Icon,
-  children,
-}: {
-  title: string;
-  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="glass grid gap-3 rounded-2xl px-4 py-4 sm:px-5">
-      <h2 className="flex items-center gap-2 text-lg font-medium">
-        <Icon className="text-muted-foreground size-4" strokeWidth={1.5} />
-        {title}
-      </h2>
-      <div className="grid gap-2.5">{children}</div>
-    </section>
   );
 }

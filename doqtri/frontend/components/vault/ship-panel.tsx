@@ -711,14 +711,14 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
             face, or device PIN. Doqtri covers the fees.
           </span>
           <Button
+            loading={creatingWallet}
             type="button"
             size="sm"
             variant="outline"
             disabled={creatingWallet}
-            className="h-6 justify-self-start px-2 text-xs max-lg:h-9 max-lg:text-sm"
+            className="h-6 justify-self-start px-2 text-xs max-lg:text-sm"
             onClick={() => void createSmartWallet()}
           >
-            {creatingWallet ? <Loader2Icon className="animate-spin" /> : null}
             {creatingWallet ? "Creating wallet…" : "Create passkey wallet"}
           </Button>
         </div>
@@ -750,14 +750,14 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
             it needs at least {formatXlm(MAX_USER_FEE_STROOPS)} XLM to anchor.
           </span>
           <Button
+            loading={toppingUp}
             type="button"
             size="sm"
             variant="outline"
             disabled={toppingUp}
-            className="h-6 justify-self-start px-2 text-xs max-lg:h-9 max-lg:text-sm"
+            className="h-6 justify-self-start px-2 text-xs max-lg:text-sm"
             onClick={() => void topUp()}
           >
-            {toppingUp ? <Loader2Icon className="animate-spin" /> : null}
             {toppingUp ? "Topping up…" : "Top up with test XLM"}
           </Button>
         </div>
@@ -773,14 +773,14 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
             losing this one doesn&apos;t lock it.
           </span>
           <Button
+            loading={addingPasskey}
             type="button"
             size="sm"
             variant="outline"
             disabled={addingPasskey}
-            className="h-6 justify-self-start px-2 text-xs max-lg:h-9 max-lg:text-sm"
+            className="h-6 justify-self-start px-2 text-xs max-lg:text-sm"
             onClick={() => void addBackupPasskey()}
           >
-            {addingPasskey ? <Loader2Icon className="animate-spin" /> : null}
             {addingPasskey ? "Adding passkey…" : "Add a backup passkey"}
           </Button>
         </div>
@@ -798,14 +798,14 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
           </span>
           {!IS_MAINNET ? (
             <Button
+              loading={funding}
               type="button"
               size="sm"
               variant="outline"
               disabled={funding}
-              className="h-6 justify-self-start px-2 text-xs max-lg:h-9 max-lg:text-sm"
+              className="h-6 justify-self-start px-2 text-xs max-lg:text-sm"
               onClick={() => void fundAccount()}
             >
-              {funding ? <Loader2Icon className="animate-spin" /> : null}
               Fund with Friendbot
             </Button>
           ) : null}
@@ -827,15 +827,16 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
         </div>
       ) : canSign ? (
         <Button
+          loading={doneStep !== null || preparing}
           type="button"
           size="sm"
           data-testid="mark-done"
           disabled={busy || unfunded || noWallet || lowBalance || preparing || signerLoading}
           title="Save, anchor this version and record on Stellar that the mindmap is done"
-          className="w-full max-lg:h-10"
+          className="w-full"
           onClick={() => void markDone()}
         >
-          {doneStep || preparing ? <Loader2Icon className="animate-spin" /> : <FlagIcon />}
+          <FlagIcon />
           {doneStep === "saving"
             ? "Saving…"
             : doneStep === "anchoring"
@@ -854,6 +855,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
         </p>
       ) : (
         <Button
+          loading={anchorStep !== null || preparing}
           type="button"
           size="sm"
           variant="outline"
@@ -865,10 +867,10 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
                 ? "Your wallet is almost ready"
                 : undefined
           }
-          className="w-full max-lg:h-10"
+          className="w-full"
           onClick={() => void saveAndAnchor()}
         >
-          {anchorStep || preparing ? <Loader2Icon className="animate-spin" /> : <AnchorIcon />}
+          <AnchorIcon />
           {anchorStep === "saving"
             ? "Saving…"
             : anchorStep === "signing"
@@ -900,7 +902,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
             type="button"
             size="sm"
             variant="outline"
-            className="h-7 flex-1 px-2 text-xs max-lg:h-10 max-lg:text-base"
+            className="h-7 flex-1 px-2 text-xs max-lg:text-base"
             onClick={() =>
               void copy(`${window.location.origin}/d/${docId}`, "Audit link")
             }
@@ -912,7 +914,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
             type="button"
             size="sm"
             variant="outline"
-            className="h-7 flex-1 px-2 text-xs max-lg:h-10 max-lg:text-base"
+            className="h-7 flex-1 px-2 text-xs max-lg:text-base"
             disabled={unanchored || localHash == null}
             title={
               unanchored
@@ -936,7 +938,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
             variant="outline"
             disabled={noWallet}
             title={noWallet ? "Create a passkey wallet first" : "Share this note as a community template"}
-            className="h-7 w-full px-2 text-xs max-lg:h-10 max-lg:text-base"
+            className="h-7 w-full px-2 text-xs max-lg:text-base"
             data-testid="publish-template"
             onClick={() => setPublishOpen(true)}
           >
@@ -1094,14 +1096,15 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
           </label>
 
           <Button
+            loading={busy && anchorStep === null}
             type="button"
             size="sm"
             variant="secondary"
             disabled={busy || unfunded || noWallet || lowBalance || signerLoading}
-            className="w-full max-lg:h-10"
+            className="w-full"
             onClick={() => void syncNode()}
           >
-            {busy && anchorStep === null ? <Loader2Icon className="animate-spin" /> : <RefreshCwIcon />}
+            <RefreshCwIcon />
             Sync node status
           </Button>
         </>

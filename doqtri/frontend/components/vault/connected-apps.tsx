@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CheckIcon, ChevronDownIcon, Loader2Icon, PlugIcon, RefreshCwIcon, TriangleAlertIcon, UnplugIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, PlugIcon, RefreshCwIcon, TriangleAlertIcon, UnplugIcon } from "lucide-react";
 import { toast } from "sonner";
 import { QditMark } from "@/components/brand/qdit-mark";
 import { Button } from "@/components/ui/button";
@@ -198,6 +198,7 @@ export function ConnectedApps({ data }: { data: ConnectedAppsData }) {
               {confirming ? (
                 <>
                   <Button
+                    loading={busy}
                     type="button"
                     size="sm"
                     variant="outline"
@@ -206,7 +207,7 @@ export function ConnectedApps({ data }: { data: ConnectedAppsData }) {
                     onClick={() => void disconnect()}
                     data-testid="qdit-disconnect-confirm"
                   >
-                    {busy ? <Loader2Icon className="animate-spin" /> : <UnplugIcon />}
+                    <UnplugIcon />
                     Disconnect
                   </Button>
                   <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { GitMergeIcon, Loader2Icon } from "lucide-react";
+import { GitMergeIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { StatusTag } from "@/components/ui/status-tag";
@@ -108,8 +108,8 @@ export function GithubPending({
           </li>
         ))}
       </ul>
-      <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void confirm()} className="w-full max-lg:h-10">
-        {busy ? <Loader2Icon className="animate-spin" /> : <GitMergeIcon />}
+      <Button loading={busy} type="button" size="sm" variant="outline" disabled={busy} onClick={() => void confirm()} className="w-full">
+        <GitMergeIcon />
         Anchor {moves.length === 1 ? "this move" : `all ${moves.length}`} (one signature)
       </Button>
       <p className="text-muted-foreground text-xs">

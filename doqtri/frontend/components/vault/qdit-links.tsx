@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2Icon, MilestoneIcon, PlugIcon, RefreshCwIcon } from "lucide-react";
+import { MilestoneIcon, PlugIcon, RefreshCwIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { StatusTag } from "@/components/ui/status-tag";
@@ -287,27 +287,29 @@ export function QditLinks({
       action={
         canEdit && pending.length > 0 ? (
           <Button
+            loading={busy === "sync"}
             type="button"
             size="sm"
             variant="ghost"
-            className="h-6 px-1.5 text-xs max-lg:h-9 max-lg:px-2.5"
+            className="h-6 px-1.5 text-xs max-lg:px-2.5"
             disabled={busy != null}
             onClick={() => void retry()}
           >
-            {busy === "sync" ? <Loader2Icon className="animate-spin" /> : <RefreshCwIcon />}
+            <RefreshCwIcon />
             Retry
           </Button>
         ) : links.length > 0 ? (
           <Button
+            loading={status.checking}
             type="button"
             size="sm"
             variant="ghost"
-            className="h-6 px-1.5 text-xs max-lg:h-9 max-lg:px-2.5"
+            className="h-6 px-1.5 text-xs max-lg:px-2.5"
             disabled={status.checking || status.signing}
             title="Read the milestones again from Stellar and qdit"
             onClick={() => void status.check()}
           >
-            {status.checking ? <Loader2Icon className="animate-spin" /> : <RefreshCwIcon />}
+            <RefreshCwIcon />
             Check
           </Button>
         ) : null
@@ -324,7 +326,7 @@ export function QditLinks({
             type="button"
             size="sm"
             variant="outline"
-            className="w-full max-lg:h-10"
+            className="w-full"
             render={<a href={CONNECT_URL} />}
           >
             <PlugIcon />
@@ -352,14 +354,14 @@ export function QditLinks({
           </span>
           {role.admin && connected ? (
             <Button
+              loading={busy === "project"}
               type="button"
               size="sm"
               variant={confirmUnlink ? "destructive" : "ghost"}
-              className="h-6 px-1.5 text-xs max-lg:h-9 max-lg:px-2.5"
+              className="h-6 px-1.5 text-xs max-lg:px-2.5"
               disabled={busy != null}
               onClick={() => (confirmUnlink ? void unlinkProject() : setConfirmUnlink(true))}
             >
-              {busy === "project" ? <Loader2Icon className="animate-spin" /> : null}
               {confirmUnlink ? "Unlink, and every milestone link" : "Unlink project"}
             </Button>
           ) : null}
@@ -374,7 +376,7 @@ export function QditLinks({
                 type="button"
                 size="sm"
                 variant={confirmForget ? "destructive" : "ghost"}
-                className="h-6 px-1.5 text-xs max-lg:h-9 max-lg:px-2.5"
+                className="h-6 px-1.5 text-xs max-lg:px-2.5"
                 disabled={busy != null}
                 onClick={() => (confirmForget ? void forgetProject() : setConfirmForget(true))}
               >
@@ -386,14 +388,14 @@ export function QditLinks({
       ) : connection === "loading" ? null : role.admin && connected ? (
         projects === null ? (
           <Button
+            loading={busy === "projects"}
             type="button"
             size="sm"
             variant="outline"
-            className="w-full max-lg:h-10"
+            className="w-full"
             disabled={busy != null}
             onClick={() => void chooseProject()}
           >
-            {busy === "projects" ? <Loader2Icon className="animate-spin" /> : null}
             Link to a qdit project
           </Button>
         ) : projects.some((p) => p.can_link) ? (
@@ -407,14 +409,14 @@ export function QditLinks({
               />
             </div>
             <Button
+              loading={busy === "project"}
               type="button"
               size="sm"
               variant="outline"
-              className="h-8 max-lg:h-10"
+              className="h-8"
               disabled={busy != null || !projectChoice}
               onClick={() => void linkProject()}
             >
-              {busy === "project" ? <Loader2Icon className="animate-spin" /> : null}
               Link
             </Button>
           </div>
@@ -487,14 +489,14 @@ export function QditLinks({
                       />
                     </div>
                     <Button
+                      loading={busy === `relink:${link.id}`}
                       type="button"
                       size="sm"
                       variant="outline"
-                      className="h-8 max-lg:h-10"
+                      className="h-8"
                       disabled={busy != null || !choice}
                       onClick={() => void relink(link, choice)}
                     >
-                      {busy === `relink:${link.id}` ? <Loader2Icon className="animate-spin" /> : null}
                       Relink
                     </Button>
                   </div>
@@ -507,13 +509,13 @@ export function QditLinks({
 
       {canSign && status.ready.length > 1 ? (
         <Button
+          loading={status.signing}
           type="button"
           size="sm"
-          className="w-full max-lg:h-10"
+          className="w-full"
           disabled={signDisabled}
           onClick={() => void status.sign(status.ready)}
         >
-          {status.signing ? <Loader2Icon className="animate-spin" /> : null}
           {status.progress ?? `Sign ${status.ready.length} status updates`}
         </Button>
       ) : status.progress ? (
@@ -531,14 +533,14 @@ export function QditLinks({
         <div className="grid grid-cols-1 gap-1.5">
           <HeadingSelect nodes={unlinked} value={selectedNode} onChange={setNodeChoice} />
           <Button
+            loading={busy === "create"}
             type="button"
             size="sm"
             variant="outline"
-            className="w-full max-lg:h-10"
+            className="w-full"
             disabled={busy != null || !selectedNode}
             onClick={() => void createMilestone()}
           >
-            {busy === "create" ? <Loader2Icon className="animate-spin" /> : null}
             Create milestone
           </Button>
           {showExisting ? (
@@ -554,7 +556,7 @@ export function QditLinks({
                 type="button"
                 size="sm"
                 variant="outline"
-                className="h-8 max-lg:h-10"
+                className="h-8"
                 disabled={busy != null || !existingId.trim()}
                 onClick={() => void createMilestone(existingId.trim())}
               >

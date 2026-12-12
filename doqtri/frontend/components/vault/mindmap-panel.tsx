@@ -97,7 +97,7 @@ export function MindmapPanel({
       <div className="border-border/60 shrink-0 border-t p-2">
         <NavLink
           href={`/vault/${docId}/mindmap`}
-          className={buttonVariants({ variant: "outline", size: "sm", className: "w-full max-lg:h-10" })}
+          className={buttonVariants({ variant: "outline", size: "sm", className: "w-full" })}
         >
           <Maximize2Icon strokeWidth={1.5} />
           Open full mindmap

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowRightIcon, Loader2Icon } from "lucide-react";
+import { ArrowRightIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { StatusTag } from "@/components/ui/status-tag";
@@ -313,14 +313,14 @@ export function QditStatusLine({
       {next ? (
         canSign ? (
           <Button
+            loading={busy}
             type="button"
             size="sm"
             variant="outline"
-            className="h-7 justify-self-start px-2 text-xs max-lg:h-10 max-lg:text-base"
+            className="h-7 justify-self-start px-2 text-xs max-lg:text-base"
             disabled={disabled}
             onClick={onSign}
           >
-            {busy ? <Loader2Icon className="animate-spin" /> : null}
             Mark {next}
           </Button>
         ) : (

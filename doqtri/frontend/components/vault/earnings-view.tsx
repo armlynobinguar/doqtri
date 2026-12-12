@@ -32,6 +32,7 @@ import { marketToken } from "@/lib/stellar/market-config";
 import { TemplateMarket } from "@/lib/stellar/market-client";
 import { formatAmount, parseAmount, shortAddress, type EarningsSummary, type EarningsTemplate } from "@/lib/market";
 import { isFeeDeclined } from "@/lib/stellar/fee-preview";
+import { SkeletonList } from "@/components/ui/skeleton";
 
 type Load =
   | { kind: "loading" }
@@ -85,9 +86,7 @@ export function EarningsView() {
   return (
     <div data-testid="earnings-view">
       {load.kind === "loading" ? (
-        <p className="text-muted-foreground mt-6 flex items-center gap-2 text-base">
-          <Loader2Icon className="size-4 animate-spin" /> Reading your templates from the ledger…
-        </p>
+        <SkeletonList label="Reading your templates from the ledger" className="mt-6" />
       ) : load.kind === "unavailable" ? (
         <p className="text-muted-foreground mt-6 text-md">
           The template marketplace isn&apos;t available on this network.

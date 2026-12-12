@@ -67,6 +67,8 @@ import {
 } from "@/lib/mindmap-graph";
 import { searchNodes } from "@/lib/mindmap-search";
 import { cn } from "@/lib/utils";
+import { Switch } from "@/components/ui/switch";
+import { Well } from "@/components/ui/well";
 
 const MindmapCanvas3D = dynamic(() => import("@/components/vault/mindmap-canvas-3d"), {
   ssr: false,
@@ -908,7 +910,7 @@ function Segmented<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div className="flex rounded-lg border border-glass-lo bg-well p-0.5">
+    <Well className="flex rounded-lg p-0.5">
       {options.map((option) => (
         <button
           key={option.value}
@@ -926,7 +928,7 @@ function Segmented<T extends string>({
           {option.label}
         </button>
       ))}
-    </div>
+    </Well>
   );
 }
 
@@ -970,23 +972,7 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
   return (
     <label className="flex cursor-pointer items-center justify-between gap-2 text-sm">
       <span className="text-muted-foreground">{label}</span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        onClick={() => onChange(!checked)}
-        className={cn(
-          "relative h-[18px] w-8 shrink-0 rounded-full border border-glass-lo transition-colors",
-          checked ? "bg-accent/70" : "bg-well",
-        )}
-      >
-        <span
-          className={cn(
-            "absolute top-[2px] left-0 size-3 rounded-full bg-white shadow transition-transform",
-            checked ? "translate-x-[15px]" : "translate-x-[2px]",
-          )}
-        />
-      </button>
+      <Switch checked={checked} onCheckedChange={onChange} />
     </label>
   );
 }
