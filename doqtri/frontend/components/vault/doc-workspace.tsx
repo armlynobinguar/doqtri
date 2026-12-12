@@ -347,16 +347,14 @@ export function DocWorkspace({
 
   // The regenerate toast's Undo acts on this note's lock and saver, so it
   // goes when the note does, and is never made after it has gone.
+  // `alive` is the save path's unmount flag, declared above.
   const undoToast = useRef<string | number | undefined>(undefined);
-  const alive = useRef(true);
-  useEffect(() => {
-    // Set here too: Strict Mode runs this cleanup once on mount.
-    alive.current = true;
-    return () => {
-      alive.current = false;
+  useEffect(
+    () => () => {
       if (undoToast.current !== undefined) toast.dismiss(undoToast.current);
-    };
-  }, []);
+    },
+    [],
+  );
 
   const handleRegenerate = useCallback(async () => {
     // Regenerating rewrites the note: it needs the lock, and the model must
