@@ -12,7 +12,7 @@ import { inboxLabel, type InboxItem } from "@/lib/signoff/inbox";
  */
 export function ReviewsView({ items }: { items: InboxItem[] | null }) {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-8" data-testid="reviews-view">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-8" data-testid="reviews-view">
       <header className="grid gap-1">
         <h1 className="display text-3xl">Reviews</h1>
         <p className="text-muted-foreground text-[13px]">
@@ -62,6 +62,6 @@ export function ReviewsView({ items }: { items: InboxItem[] | null }) {
           ))}
         </ul>
       )}
-    </main>
+    </div>
   );
 }

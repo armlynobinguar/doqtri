@@ -509,6 +509,13 @@ function VaultShellInner({
   return (
     <NoteOverlayProvider value={overlay}>
       <div className="flex h-dvh min-h-0 flex-col overflow-hidden">
+        <a
+          href="#main"
+          onClick={skipToContent}
+          className="bg-popover text-popover-foreground focus-visible:ring-ring sr-only z-50 rounded-lg px-3 py-2 text-[13px] font-medium shadow-lg focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus-visible:ring-1 focus-visible:outline-hidden"
+        >
+          Skip to content
+        </a>
         <MobileTopBar
           title={mobileTitle}
           // Desktop shows this in the status bar; one live "Saved" is enough.
@@ -552,11 +559,13 @@ function VaultShellInner({
               </>
             )}
 
-            <ResizablePanel id="main" className="relative min-h-0">
-              <RenameNoteProvider value={handleRenameNote}>
-                {children}
-                <NoteHost />
-              </RenameNoteProvider>
+            <ResizablePanel id="main-panel" data-testid="main" className="relative min-h-0">
+              <main id="main" tabIndex={-1} className="relative h-full outline-hidden">
+                <RenameNoteProvider value={handleRenameNote}>
+                  {children}
+                  <NoteHost />
+                </RenameNoteProvider>
+              </main>
               <NavigationOverlay />
             </ResizablePanel>
           </ResizablePanelGroup>
@@ -641,6 +650,14 @@ function VaultShellInner({
       </div>
     </NoteOverlayProvider>
   );
+}
+
+/** The skip link: into the open note's editor, else the main pane. */
+function skipToContent(event: React.MouseEvent) {
+  event.preventDefault();
+  const editor = document.querySelector<HTMLElement>("#main [data-testid=note-editor] .cm-content");
+  editor?.focus();
+  if (!editor || document.activeElement !== editor) document.getElementById("main")?.focus();
 }
 
 /**

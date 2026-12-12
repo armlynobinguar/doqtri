@@ -41,6 +41,7 @@ import {
   type MapNode,
   type MapNodeKind,
 } from "@/lib/mindmap-graph";
+import { prefersReducedMotion } from "@/hooks/use-reduced-motion";
 
 type Node3D = NodeObject<MapNode> & { fz?: number };
 
@@ -302,7 +303,7 @@ export default function MindmapCanvas3D({
   // cooldown is several seconds of a speck in the middle of the screen.
   useEffect(() => {
     if (!ready) return;
-    const timer = setTimeout(() => fgRef.current?.zoomToFit(800, 40), 900);
+    const timer = setTimeout(() => fgRef.current?.zoomToFit(prefersReducedMotion() ? 0 : 800, 40), 900);
     return () => clearTimeout(timer);
   }, [ready, graphData, look.three.layout, look.spacing]);
 
@@ -509,7 +510,7 @@ export default function MindmapCanvas3D({
         // lands in front of it facing it.
         const r = Math.hypot(x, y, z);
         const at = r > 0 ? { x: x * (1 + FOCUS_DISTANCE / r), y: y * (1 + FOCUS_DISTANCE / r), z: z * (1 + FOCUS_DISTANCE / r) } : { x, y, z: FOCUS_DISTANCE };
-        fg.cameraPosition(at, { x, y, z }, 800);
+        fg.cameraPosition(at, { x, y, z }, prefersReducedMotion() ? 0 : 800);
       },
       snapshot: async (request) => {
         const fg = fgRef.current;
@@ -649,7 +650,7 @@ export default function MindmapCanvas3D({
           onEngineStop={() => {
             if (!framedRef.current) {
               framedRef.current = true;
-              fgRef.current?.zoomToFit(600, 40);
+              fgRef.current?.zoomToFit(prefersReducedMotion() ? 0 : 600, 40);
               onSettled?.();
             }
           }}

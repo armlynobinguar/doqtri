@@ -353,7 +353,7 @@ export function ProfileView({
 
   return (
     <div className="h-full overflow-y-auto" data-testid="profile-page">
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6 sm:px-8 sm:py-8">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6 sm:px-8 sm:py-8">
         <section className="glass flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl px-4 py-4 sm:px-5">
           <span
             aria-hidden
@@ -801,7 +801,7 @@ export function ProfileView({
             </Row>
           </Section>
         ) : null}
-      </main>
+      </div>
       {smartWallet ? <PasskeysDialog open={passkeysOpen} onOpenChange={setPasskeysOpen} /> : null}
     </div>
   );

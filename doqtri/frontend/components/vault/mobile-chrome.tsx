@@ -52,9 +52,10 @@ export function MobileTopBar({
       </NavLink>
 
       <div className="flex min-w-0 flex-1 items-center gap-2">
-        <h1 className="text-foreground truncate text-[15px] font-semibold tracking-tight">
+        {/* Not a heading: the page in <main> has the one h1. */}
+        <p className="text-foreground truncate text-[15px] font-semibold tracking-tight">
           {title}
-        </h1>
+        </p>
         <SaveIndicator state={saveState} />
       </div>
 

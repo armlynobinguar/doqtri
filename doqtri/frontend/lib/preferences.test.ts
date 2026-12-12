@@ -37,7 +37,7 @@ describe("resolveTheme", () => {
 });
 
 /** Runs the inline <head> script against a minimal fake document. */
-function boot(stored: unknown, prefersDark = true) {
+function boot(stored: unknown, prefersDark = true, prefersReducedMotion = false) {
   const classes = new Set(["dark"]);
   const root = {
     classList: { toggle: (name: string, on: boolean) => (on ? classes.add(name) : classes.delete(name)) },
@@ -47,7 +47,9 @@ function boot(stored: unknown, prefersDark = true) {
   const localStorage = {
     getItem: (key: string) => (key === PREFERENCES_KEY && stored !== undefined ? JSON.stringify(stored) : null),
   };
-  const matchMedia = () => ({ matches: prefersDark });
+  const matchMedia = (query: string) => ({
+    matches: query.includes("reduced-motion") ? prefersReducedMotion : prefersDark,
+  });
   new Function("localStorage", "matchMedia", "document", PREFERENCES_BOOT_SCRIPT)(localStorage, matchMedia, {
     documentElement: root,
   });
@@ -65,6 +67,11 @@ describe("PREFERENCES_BOOT_SCRIPT", () => {
       dataset: { colorMode: "light", textSize: "large", reduceMotion: "" },
       colorScheme: "light",
     });
+  });
+
+  it("reduces motion when the OS asks, even with the switch off", () => {
+    expect(boot(undefined, true, true).dataset).toEqual({ colorMode: "dark", reduceMotion: "" });
+    expect(boot({ reduceMotion: false }, true, true).dataset.reduceMotion).toBe("");
   });
 
   it("resolves Auto against the device", () => {
