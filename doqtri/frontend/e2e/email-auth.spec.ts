@@ -205,6 +205,11 @@ test.describe("email auth", () => {
     const turnstile = "https://challenges.cloudflare.com/**";
     await page.route(turnstile, (route) => route.abort());
     const failed = page.getByText("Security check didn't load. Turn off blockers for this site or retry.");
+    await page.goto("/login");
+    test.skip(
+      (await page.getByTestId("turnstile").count()) === 0,
+      "No Turnstile site key: a reused dev server (E2E_REUSE_DEV_SERVER=1) keeps its own env.",
+    );
     for (const [path, submit] of [
       ["/signup", "Create account"],
       ["/forgot-password", "Send reset link"],
@@ -218,8 +223,15 @@ test.describe("email auth", () => {
     // Unblocked, Retry loads the widget, and its token enables sign-in.
     await page.unroute(turnstile);
     await page.getByRole("button", { name: "Retry" }).click();
+    await expect(page.getByTestId("turnstile-status")).toBeFocused();
     await expect(failed).toBeHidden();
     await expect(page.getByRole("button", { name: "Sign in" })).toBeEnabled({ timeout: 20_000 });
+  });
+
+  test("a used reset link lands on the expired page (DOQ-75)", async ({ page }) => {
+    await page.goto("/auth/confirm?token_hash=not-a-real-token&type=recovery&next=/reset-password");
+    await expect(page).toHaveURL((url) => url.pathname === "/reset-password");
+    await expect(page.getByText("This reset link expired or was already used.")).toBeVisible();
   });
 
   test("/reset-password without a session explains the expired link (DOQ-75)", async ({ page }) => {

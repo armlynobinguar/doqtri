@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { AuthError, AuthRetryableFetchError, AuthSessionMissingError, AuthWeakPasswordError } from "@supabase/supabase-js";
 import {
   authErrorMessage,
@@ -68,21 +68,29 @@ describe("auth error sentences (DOQ-75)", () => {
     const wrong = new AuthError("Invalid login credentials", 400, "invalid_credentials");
     expect(authErrorMessage(wrong)).toMatch(/don't match/);
     expect(authErrorMessage(new AuthSessionMissingError())).toMatch(/expired or was already used/);
-    expect(authErrorMessage(new AuthWeakPasswordError("Password is known to be weak", 422, ["pwned"]))).toMatch(
-      /longer password/,
-    );
     expect(authErrorMessage(new AuthRetryableFetchError("Failed to fetch", 0))).toMatch(/connection/);
     expect(authErrorMessage(new AuthError("captcha protection: request disallowed", 400, "captcha_failed"))).toMatch(
       /security check/,
     );
   });
 
-  it("falls back to one sentence for anything unknown", () => {
+  it("says why a password is weak", () => {
+    const weak = (reasons: ("length" | "characters" | "pwned")[]) => authErrorMessage(new AuthWeakPasswordError("Password is weak", 422, reasons));
+    expect(weak(["pwned"])).toMatch(/data breach/);
+    expect(weak(["characters"])).toMatch(/letters, numbers and symbols/);
+    expect(weak(["length"])).toBe("Choose a longer password.");
+    expect(weak(["length", "pwned"])).toMatch(/data breach/);
+  });
+
+  it("falls back to one sentence for anything unknown, and logs the original", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(authErrorMessage(new AuthError("Database error saving new user", 500, "unexpected_failure"))).toBe(
       UNKNOWN_AUTH_ERROR,
     );
     expect(authErrorMessage(new Error("boom"))).toBe(UNKNOWN_AUTH_ERROR);
     expect(authErrorMessage(null)).toBe(UNKNOWN_AUTH_ERROR);
     expect(authErrorMessage({ code: "toString" })).toBe(UNKNOWN_AUTH_ERROR);
+    expect(warn).toHaveBeenCalledTimes(4);
+    warn.mockRestore();
   });
 });

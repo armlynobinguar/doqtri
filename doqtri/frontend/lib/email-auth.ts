@@ -62,7 +62,6 @@ const AUTH_ERROR_SENTENCES: Record<string, string> = {
   user_already_exists: "An account with that email already exists. Sign in instead.",
   email_exists: "An account with that email already exists. Sign in instead.",
   email_address_invalid: "Enter a valid email address.",
-  weak_password: "Choose a longer password that is harder to guess.",
   same_password: "Choose a new password, not the one you use now.",
   over_email_send_rate_limit: "Too many emails sent. Wait a few minutes, then try again.",
   over_request_rate_limit: "Too many tries. Wait a few minutes, then try again.",
@@ -80,9 +79,17 @@ const AUTH_ERROR_SENTENCES: Record<string, string> = {
  * "Auth session missing!" never reach an auth screen (DOQ-75).
  */
 export function authErrorMessage(error: unknown): string {
-  const { code, name } = (error ?? {}) as { code?: unknown; name?: unknown };
+  const { code, name, reasons } = (error ?? {}) as { code?: unknown; name?: unknown; reasons?: unknown };
+  if (code === "weak_password") {
+    const why = Array.isArray(reasons) ? reasons : [];
+    if (why.includes("pwned")) return "That password showed up in a data breach. Choose a different one.";
+    if (why.includes("characters")) return "Use a mix of letters, numbers and symbols in your password.";
+    return "Choose a longer password.";
+  }
   for (const key of [code, name]) {
     if (typeof key === "string" && Object.hasOwn(AUTH_ERROR_SENTENCES, key)) return AUTH_ERROR_SENTENCES[key];
   }
+  // The screen gets the plain fallback; keep the original for debugging.
+  console.warn("Unmapped auth error", error);
   return UNKNOWN_AUTH_ERROR;
 }

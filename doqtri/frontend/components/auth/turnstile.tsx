@@ -17,6 +17,8 @@ import { Button } from "@/components/ui/button";
 export const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || "";
 
 const SCRIPT_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+/** A request that hangs never fires onerror, so give up on it after this. */
+const SCRIPT_TIMEOUT_MS = 10_000;
 
 type TurnstileApi = {
   render: (el: HTMLElement, options: Record<string, unknown>) => string;
@@ -39,12 +41,18 @@ function loadTurnstile(): Promise<TurnstileApi> {
     script.src = SCRIPT_SRC;
     script.async = true;
     const fail = () => {
+      clearTimeout(timer);
       // Forget the failed attempt so Retry loads the script again.
       scriptLoading = null;
       script.remove();
       reject(new Error("Turnstile failed to load"));
     };
-    script.onload = () => (window.turnstile ? resolve(window.turnstile) : fail());
+    const timer = setTimeout(fail, SCRIPT_TIMEOUT_MS);
+    script.onload = () => {
+      clearTimeout(timer);
+      if (window.turnstile) resolve(window.turnstile);
+      else fail();
+    };
     script.onerror = fail;
     document.head.appendChild(script);
   });
@@ -61,6 +69,7 @@ export const Turnstile = forwardRef<TurnstileHandle, { onToken: (token: string |
     const container = useRef<HTMLDivElement>(null);
     const widget = useRef<string | null>(null);
     const onTokenRef = useRef(onToken);
+    const status = useRef<HTMLDivElement>(null);
     const [failed, setFailed] = useState(false);
     // Bumped by Retry to tear the widget down and load it again.
     const [attempt, setAttempt] = useState(0);
@@ -97,6 +106,8 @@ export const Turnstile = forwardRef<TurnstileHandle, { onToken: (token: string |
             },
             "expired-callback": () => onTokenRef.current(null),
             "error-callback": fail,
+            "timeout-callback": fail,
+            "unsupported-callback": fail,
           });
         })
         .catch(fail);
@@ -108,6 +119,8 @@ export const Turnstile = forwardRef<TurnstileHandle, { onToken: (token: string |
     }, [attempt]);
 
     function retry() {
+      // Retry unmounts itself, so keep focus on the status line, which stays.
+      status.current?.focus();
       setFailed(false);
       setAttempt((n) => n + 1);
     }
@@ -116,17 +129,26 @@ export const Turnstile = forwardRef<TurnstileHandle, { onToken: (token: string |
     return (
       <>
         <div ref={container} data-testid="turnstile" className={failed ? "w-full" : "min-h-[65px] w-full"} />
-        {failed ? (
-          <div data-testid="turnstile-failed" className="flex items-center justify-between gap-3">
-            <p role="alert" className="text-destructive text-[12px]">
-              Security check didn&apos;t load. Turn off blockers for this site or retry.
-            </p>
-            <Button type="button" variant="outline" size="sm" onClick={retry}>
-              <RotateCwIcon strokeWidth={1.5} />
-              Retry
-            </Button>
-          </div>
-        ) : null}
+        {/* Always mounted, so screen readers hear each failure and focus has a place to land. */}
+        <div
+          ref={status}
+          role="alert"
+          tabIndex={-1}
+          data-testid="turnstile-status"
+          className={failed ? "flex items-center justify-between gap-3 outline-none" : "sr-only"}
+        >
+          {failed ? (
+            <>
+              <p className="text-destructive text-[12px]">
+                Security check didn&apos;t load. Turn off blockers for this site or retry.
+              </p>
+              <Button type="button" variant="outline" size="sm" onClick={retry}>
+                <RotateCwIcon strokeWidth={1.5} />
+                Retry
+              </Button>
+            </>
+          ) : null}
+        </div>
       </>
     );
   },
