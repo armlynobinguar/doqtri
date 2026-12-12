@@ -128,7 +128,7 @@ function VaultShellInner({
   const router = useRouter();
   const navigate = useNavigate();
   const { navigating, isNavigating } = useNavigationStatus();
-  const { wordCount, saveState } = useVaultStatus();
+  const { wordCount, saveState, retrySave } = useVaultStatus();
   const { active: workspace, canCreate } = useActiveWorkspace();
 
   const isMobile = useIsCompactVault();
@@ -557,6 +557,7 @@ function VaultShellInner({
           workspaceName={workspace.name}
           wordCount={wordCount}
           saveState={saveState}
+          onRetrySave={retrySave}
         />
 
         <Sheet open={drawerOpen && isMobile} onOpenChange={setDrawerOpen}>

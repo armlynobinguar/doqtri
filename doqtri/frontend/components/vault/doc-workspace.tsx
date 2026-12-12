@@ -21,6 +21,7 @@ import { useNavigate } from "@/components/vault/navigation";
 import { resolveLinkTitle } from "@/lib/wikilinks";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { createNoteSaver } from "@/lib/note-saver";
+import { guardUnload, scheduleRetry } from "@/lib/save-retry";
 import { useDocLock } from "@/hooks/use-doc-lock";
 import { EditLockBanner } from "@/components/vault/edit-lock-banner";
 import { EDITING_ELSEWHERE, editingMessage } from "@/lib/doc-lock";
@@ -84,7 +85,7 @@ export function DocWorkspace({
     stored: active.mindmap ?? null,
     stale: active.mindmapStale ?? false,
   });
-  const { setWordCount, setSaveState, setEditorStats } = useVaultStatus();
+  const { setWordCount, setSaveState, setRetrySave, setEditorStats } = useVaultStatus();
 
   const [markdown, setMarkdown] = useState(active.markdown);
   const [regenerateOpen, setRegenerateOpen] = useState(false);
@@ -113,6 +114,8 @@ export function DocWorkspace({
     }),
   );
   const saves = saver.queue;
+  // Saves failed in a row; while above 0 the latest text is retried (DOQ-72).
+  const [failures, setFailures] = useState(0);
 
   /** Replaces the editor's text with the stored note and its version. */
   const reloadLatest = useCallback(async () => {
@@ -236,10 +239,13 @@ export function DocWorkspace({
 
     saves.save(settled).then(
       () => {
-        if (!cancelled) setSaveState("saved");
+        if (cancelled) return;
+        setFailures(0);
+        setSaveState("saved");
       },
       (e: unknown) => {
         if (cancelled) return;
+        setFailures((n) => n + 1);
         setSaveState("error");
         toast.error(e instanceof Error ? e.message : "Could not save");
       },
@@ -260,12 +266,31 @@ export function DocWorkspace({
     try {
       await saves.save(text);
     } catch (e) {
+      setFailures((n) => n + 1);
       setSaveState("error");
       throw e;
     }
+    setFailures(0);
     setSaveState(markdownRef.current === text ? "saved" : "saving");
     return text;
   }, [saves, setSaveState]);
+
+  // A failed save is retried with backoff and when the browser is back
+  // online, and the status bar offers Retry. saveNow writes the latest text,
+  // never the text that failed. A read-only copy never saves.
+  useEffect(() => {
+    if (failures === 0 || readOnly) return;
+    const retry = () => void saveNow().catch(() => {});
+    setRetrySave(retry);
+    const cancel = scheduleRetry(failures, retry);
+    return () => {
+      cancel();
+      setRetrySave(null);
+    };
+  }, [failures, readOnly, saveNow, setRetrySave]);
+
+  // Closing or reloading the tab with text not yet stored asks first.
+  useEffect(() => guardUnload(() => markdownRef.current !== saves.saved), [saves]);
 
   /** The title bar's rename: the explorer's, for this note (D-121). */
   const renameHere = useCallback(

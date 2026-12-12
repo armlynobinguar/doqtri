@@ -2,6 +2,7 @@
 
 import { CheckIcon, Loader2Icon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { useEditorStats } from "@/components/vault/vault-status";
 
 export type SaveState = "idle" | "saving" | "saved" | "error";
@@ -18,6 +19,7 @@ export function StatusBar({
   workspaceName,
   wordCount,
   saveState = "idle",
+  onRetrySave,
   trailing,
   className,
 }: {
@@ -26,6 +28,8 @@ export function StatusBar({
   workspaceName?: string;
   wordCount?: number;
   saveState?: SaveState;
+  /** Offered beside "Save failed" as a Retry button that saves at once. */
+  onRetrySave?: (() => void) | null;
   trailing?: React.ReactNode;
   className?: string;
 }) {
@@ -61,6 +65,14 @@ export function StatusBar({
           {SAVE_LABEL[saveState]}
         </span>
       )}
+      {saveState === "error" && onRetrySave ? (
+        <span className="text-destructive -ml-3 flex items-center gap-1">
+          <span aria-hidden>·</span>
+          <Button variant="link" className="text-destructive h-auto p-0 text-[11px] underline" onClick={onRetrySave}>
+            Retry
+          </Button>
+        </span>
+      ) : null}
       <span className="ml-auto">Doqtri Dark</span>
       {trailing}
     </footer>
