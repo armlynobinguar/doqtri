@@ -378,7 +378,7 @@ test.describe("note switching", () => {
 
     await page.goBack();
     await expect(page).toHaveURL(new RegExp(`/vault/${b.id}$`));
-    await expect(page.getByRole("heading", { name: "This page could not be found." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Note not found" })).toBeVisible();
     await expect(page.getByTestId("note-editor")).toHaveCount(0);
   });
 
@@ -386,7 +386,7 @@ test.describe("note switching", () => {
     await page.goto(`/vault/${a.id}`);
     await editableEditor(page);
     await page.goto(`/vault/${randomUUID()}`);
-    await expect(page.getByRole("heading", { name: "This page could not be found." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Note not found" })).toBeVisible();
 
     const me = await testUserId();
     const team = await createTeamWorkspace(uniqueTitle("Switch Team"), me);
