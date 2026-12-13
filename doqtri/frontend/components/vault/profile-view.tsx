@@ -735,7 +735,7 @@ export function ProfileView({
                 onCheckedChange={(reduceMotion) => savePreference({ reduceMotion })}
               />
               {systemReducedMotion ? (
-                <span className="text-muted-foreground mt-1 block text-[12px]">
+                <span className="text-muted-foreground mt-1 block text-sm">
                   On while your device asks for reduced motion.
                 </span>
               ) : null}
