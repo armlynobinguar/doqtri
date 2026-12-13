@@ -65,7 +65,7 @@ function feeLine(receipt: Receipt): string {
 export function ReceiptCard({ receipt, onCopyHash }: { receipt: Receipt; onCopyHash: (hash: string) => void }) {
   const label = receiptLabel(receipt);
   return (
-    <div className="glass grid gap-1 rounded-xl px-2.5 py-2 text-[11px]">
+    <div className="glass grid gap-1 rounded-xl px-2.5 py-2 text-xs">
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 font-medium">
           {receipt.pending ? null : <CircleCheckIcon className="text-success size-3.5" strokeWidth={2} aria-hidden />}

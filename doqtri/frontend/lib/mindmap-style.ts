@@ -182,7 +182,7 @@ type Preset = {
 /** The look the canvas had before the studio, from the app theme. */
 const MONOCHROME: Palette = {
   background: MINDMAP_COLORS.background,
-  backgroundAlt: "#16171c",
+  backgroundAlt: MINDMAP_COLORS.backgroundAlt,
   link: MINDMAP_COLORS.link,
   kinds: {
     root: { ...MINDMAP_COLORS.root },

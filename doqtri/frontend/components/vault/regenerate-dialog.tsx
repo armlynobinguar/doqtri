@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2Icon, SparklesIcon } from "lucide-react";
+import { SparklesIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -53,7 +53,7 @@ export function RegenerateDialog({
           </DialogTitle>
           <DialogDescription className="text-muted-foreground leading-relaxed">
             AI will rewrite the heading structure and add{" "}
-            <code className="text-foreground font-mono text-[12px]">
+            <code className="text-foreground font-mono text-sm">
               [[wikilinks]]
             </code>{" "}
             to your other notes.{" "}
@@ -74,16 +74,9 @@ export function RegenerateDialog({
           </Button>
           <Button
             onClick={confirm}
-            disabled={busy}
+            loading={busy}
           >
-            {busy ? (
-              <>
-                <Loader2Icon className="animate-spin" />
-                Regenerating…
-              </>
-            ) : (
-              "Replace my version"
-            )}
+            {busy ? "Regenerating…" : "Replace my version"}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { GitMergeIcon, Loader2Icon } from "lucide-react";
+import { GitMergeIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { StatusTag } from "@/components/ui/status-tag";
@@ -95,7 +95,7 @@ export function GithubPending({
   return (
     <section className="grid gap-2" aria-label="From GitHub" data-testid="github-pending">
       <span className="eyebrow">From GitHub</span>
-      <ul className="grid gap-1 text-[11px]">
+      <ul className="grid gap-1 text-xs">
         {moves.map((m) => (
           <li key={m.id} className="flex items-center justify-between gap-2" data-testid="github-pending-move">
             <span className="min-w-0 truncate">{labels.get(m.nodeId) ?? m.nodeId}</span>
@@ -108,11 +108,11 @@ export function GithubPending({
           </li>
         ))}
       </ul>
-      <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void confirm()} className="w-full max-lg:h-10">
-        {busy ? <Loader2Icon className="animate-spin" /> : <GitMergeIcon />}
+      <Button loading={busy} type="button" size="sm" variant="outline" disabled={busy} onClick={() => void confirm()} className="w-full">
+        <GitMergeIcon />
         Anchor {moves.length === 1 ? "this move" : `all ${moves.length}`} (one signature)
       </Button>
-      <p className="text-muted-foreground text-[11px]">
+      <p className="text-muted-foreground text-xs">
         Merged pull requests linked to these nodes. Turn on auto-anchor in Settings → GitHub to have them signed for you.
       </p>
     </section>

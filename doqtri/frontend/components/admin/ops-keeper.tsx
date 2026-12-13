@@ -28,24 +28,24 @@ export function OpsKeeperSection({ keeper }: { keeper: OpsKeeper }) {
   return (
     <section aria-labelledby="ops-keeper" className="flex flex-col gap-3">
       <div>
-        <h2 id="ops-keeper" className="text-xl font-semibold tracking-tight">
+        <h2 id="ops-keeper" className="text-[20px]/[calc(28/20)] font-semibold tracking-tight">
           Storage keeper
         </h2>
-        <p className="text-muted-foreground text-[13px]">
+        <p className="text-muted-foreground text-base">
           Daily TTL renewal for every contract and passkey wallet Doqtri depends on (.github/workflows/keeper.yml).
         </p>
       </div>
       {!keeper.ok ? (
-        <p role="alert" className="text-muted-foreground text-[13px]">
+        <p role="alert" className="text-muted-foreground text-base">
           {keeper.error}
         </p>
       ) : keeper.runs.length === 0 ? (
-        <p className="text-muted-foreground text-[13px]">No keeper run is recorded on this network yet.</p>
+        <p className="text-muted-foreground text-base">No keeper run is recorded on this network yet.</p>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-[var(--glass-lo)]">
-          <table className="w-full min-w-[680px] text-[13px]">
+        <div className="overflow-x-auto rounded-xl border border-glass-lo">
+          <table className="w-full min-w-[680px] text-base">
             <caption className="sr-only">Recent storage keeper runs</caption>
-            <thead className="text-muted-foreground bg-[var(--glass)] text-left text-[12px]">
+            <thead className="text-muted-foreground bg-glass text-left text-sm">
               <tr>
                 <th scope="col" className="px-3 py-2 font-medium">Finished</th>
                 <th scope="col" className="px-3 py-2 font-medium">Run</th>
@@ -59,7 +59,7 @@ export function OpsKeeperSection({ keeper }: { keeper: OpsKeeper }) {
             </thead>
             <tbody>
               {keeper.runs.map((run) => (
-                <tr key={run.id} className="border-t border-[var(--glass-lo)]">
+                <tr key={run.id} className="border-t border-glass-lo">
                   <td className="px-3 py-2 font-mono tabular-nums">
                     {run.finishedAt.slice(0, 16).replace("T", " ")} UTC
                   </td>

@@ -63,6 +63,8 @@ test.describe("vault shell", () => {
 
   test("the explorer/editor divider resizes", async ({ page }) => {
     await page.goto(`/vault/${noteId}`);
+    // The note page streams its metadata, so load fires before the shell is revealed (DOQ-78).
+    await expect(page.getByRole("link", { name: title })).toBeVisible();
 
     const explorer = page.locator('[data-panel][id*="explorer"], [data-panel]').first();
     const before = (await explorer.boundingBox())!.width;
@@ -147,6 +149,8 @@ test.describe("vault shell", () => {
 
   test("a new note appears in the explorer and the note count", async ({ page }) => {
     await page.goto(`/vault/${noteId}`);
+    // The note page streams its metadata, so load fires before the shell is revealed (DOQ-78).
+    await expect(page.getByRole("link", { name: title })).toBeVisible();
     const explorer = page.getByRole("complementary");
     const before = await explorer.locator('a[href^="/vault/"]').count();
 
@@ -169,6 +173,8 @@ test.describe("vault shell", () => {
     await page.goto(`/vault/${noteId}`);
     const mac = await page.evaluate(() => /Mac/.test(navigator.platform));
     test.skip(!mac, "Ctrl-N is the editor's own caret key only on the Mac");
+    // The note page streams its metadata, so load fires before the shell is revealed (DOQ-78).
+    await expect(page.getByRole("link", { name: title })).toBeVisible();
     const explorer = page.getByRole("complementary");
     const before = await explorer.locator('a[href^="/vault/"]').count();
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { GitBranchIcon, Loader2Icon, ShieldCheckIcon, ShieldOffIcon, XIcon } from "lucide-react";
+import { GitBranchIcon, ShieldCheckIcon, ShieldOffIcon, XIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -15,6 +15,8 @@ import type { DeliveryView, WebhookSetup } from "@/lib/github/connections";
 import { isFeeDeclined } from "@/lib/stellar/fee-preview";
 import { DoqtriRegistry } from "@/lib/stellar/contract-client";
 import { expertTxUrl } from "@/lib/stellar/config";
+import { PageHeader } from "@/components/ui/page-header";
+import { SkeletonList } from "@/components/ui/skeleton";
 
 /*
  * Settings → GitHub (WP-4.8, DOQ-76): connect a repository, set up its
@@ -122,54 +124,63 @@ export function GithubSettingsView({
   const data = loaded && loaded !== "error" ? loaded : null;
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8" data-testid="github-settings">
-      <header className="grid gap-1">
-        <h1 className="display text-3xl">GitHub</h1>
-        <p className="text-muted-foreground text-[13px]">
-          Auto-verify for <b>{workspaceName}</b>: when a pull request linked to a mindmap node is merged, the node moves to{" "}
-          <b>Built</b>; once every check on its head commit is green, to <b>Verified</b>. A node never moves back.
-        </p>
-      </header>
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8" data-testid="github-settings">
+      <PageHeader
+        title="GitHub"
+        description={
+          <>
+            Auto-verify for <b>{workspaceName}</b>: when a pull request linked to a mindmap node is merged, the node moves
+            to <b>Built</b>; once every check on its head commit is green, to <b>Verified</b>. A node never moves back.
+          </>
+        }
+      />
 
-      <section className="glass grid gap-3 rounded-2xl px-5 py-4 text-[13px]" data-testid="auto-anchor">
+      <section className="glass grid gap-3 rounded-2xl px-5 py-4 text-base" data-testid="auto-anchor">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[15px] font-extrabold">Anchor automatically</h2>
+          <h2 className="text-lg font-extrabold">Anchor automatically</h2>
           <StatusTag tone={autoState === "enabled" ? "verified" : autoState === "available" ? "planned" : "info"} data-testid="auto-anchor-state">
             {autoState === "enabled" ? "on" : autoState === "available" ? "off" : autoState === "personal" ? "one-tap confirm" : autoState}
           </StatusTag>
         </div>
         <p className="text-muted-foreground">{AUTO_ANCHOR_COPY[autoState]}</p>
         {data?.bot ? (
-          <p className="text-muted-foreground flex flex-wrap items-center gap-1 text-[12px]">
+          <p className="text-muted-foreground flex flex-wrap items-center gap-1 text-sm">
             Bot address <SignerAddress address={data.bot} />. Every status it writes is signed by this address and labelled
             &ldquo;auto-verified by GitHub&rdquo; on the audit page.
           </p>
         ) : null}
-        <p className="text-muted-foreground text-[12px]">
+        <p className="text-muted-foreground text-sm">
           The registry&apos;s editor role lets an editor change more than statuses. Doqtri&apos;s server only ever has the bot
           call <code>set_node_status_as</code>, to Built or Verified, forward only, for nodes linked to the PR, and never
           changes a note&apos;s hash. Revoke removes the role on-chain at once.
         </p>
         {canManage && data?.bot && (autoState === "available" || autoState === "enabled") ? (
           <div>
-            <Button type="button" size="sm" variant="outline" disabled={busy !== null} onClick={() => void setBot(autoState !== "enabled")}>
-              {busy === "bot" ? <Loader2Icon className="animate-spin" /> : autoState === "enabled" ? <ShieldOffIcon /> : <ShieldCheckIcon />}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              loading={busy === "bot"}
+              disabled={busy !== null}
+              onClick={() => void setBot(autoState !== "enabled")}
+            >
+              {autoState === "enabled" ? <ShieldOffIcon /> : <ShieldCheckIcon />}
               {autoState === "enabled" ? "Revoke the bot" : "Turn on: make the bot an editor"}
             </Button>
           </div>
         ) : null}
       </section>
 
-      <section className="grid gap-3 text-[13px]" data-testid="github-repos">
-        <h2 className="text-[15px] font-extrabold">Repositories</h2>
+      <section className="grid gap-3 text-base" data-testid="github-repos">
+        <h2 className="text-lg font-extrabold">Repositories</h2>
         {loaded === null ? (
-          <p className="text-muted-foreground">Loading…</p>
+          <SkeletonList rows={2} label="Loading repositories" />
         ) : loaded === "error" ? (
           <p className="text-muted-foreground">GitHub connections couldn&apos;t be read just now.</p>
         ) : loaded.connections.length === 0 ? (
           <p className="text-muted-foreground">No repository connected yet.</p>
         ) : (
-          <ul className="glass divide-y divide-[var(--glass-lo)] rounded-2xl">
+          <ul className="glass divide-y divide-glass-lo rounded-2xl">
             {loaded.connections.map((c) => (
               <li key={c.id} className="grid gap-2 px-4 py-3" data-testid="github-repo">
                 <div className="flex items-center justify-between gap-2">
@@ -177,14 +188,14 @@ export function GithubSettingsView({
                     <GitBranchIcon className="size-3.5" /> {c.repo}
                   </span>
                   {canManage ? (
-                    <Button type="button" size="sm" variant="ghost" disabled={busy !== null} onClick={() => setConfirmDisconnect(c)} aria-label={`Disconnect ${c.repo}`}>
-                      {busy === `disconnect:${c.id}` ? <Loader2Icon className="animate-spin" /> : <XIcon />}
+                    <Button loading={busy === `disconnect:${c.id}`} type="button" size="sm" variant="ghost" disabled={busy !== null} onClick={() => setConfirmDisconnect(c)} aria-label={`Disconnect ${c.repo}`}>
+                      <XIcon />
                       Disconnect
                     </Button>
                   ) : null}
                 </div>
                 {c.setup ? (
-                  <details open={shown[c.id]} className="text-[12px]">
+                  <details open={shown[c.id]} className="text-sm">
                     <summary className="text-muted-foreground cursor-pointer">Webhook setup on GitHub</summary>
                     <ol className="text-muted-foreground mt-2 grid list-decimal gap-1 pl-5">
                       <li>
@@ -229,20 +240,20 @@ export function GithubSettingsView({
               onChange={(e) => setRepo(e.target.value)}
               placeholder="owner/name or https://github.com/owner/name"
               aria-label="Repository"
-              className="h-9 min-w-0 flex-1 font-mono text-[12px]"
+              className="h-9 min-w-0 flex-1 font-mono text-sm"
             />
-            <Button type="submit" size="sm" disabled={busy !== null || !repo.trim()}>
-              {busy === "connect" ? <Loader2Icon className="animate-spin" /> : <GitBranchIcon />}
+            <Button loading={busy === "connect"} type="submit" size="sm" disabled={busy !== null || !repo.trim()}>
+              <GitBranchIcon />
               Connect repository
             </Button>
           </form>
         ) : (
-          <p className="text-muted-foreground text-[12px]">Only an admin of this workspace can connect repositories.</p>
+          <p className="text-muted-foreground text-sm">Only an admin of this workspace can connect repositories.</p>
         )}
       </section>
 
-      <section className="grid gap-3 text-[13px]" data-testid="github-deliveries">
-        <h2 className="text-[15px] font-extrabold">Recent deliveries</h2>
+      <section className="grid gap-3 text-base" data-testid="github-deliveries">
+        <h2 className="text-lg font-extrabold">Recent deliveries</h2>
         {data && data.deliveries.length ? <DeliveryList deliveries={data.deliveries} /> : <p className="text-muted-foreground">None yet.</p>}
       </section>
 
@@ -255,27 +266,27 @@ export function GithubSettingsView({
         confirmLabel="Disconnect"
         onConfirm={() => confirmDisconnect && void disconnect(confirmDisconnect)}
       />
-    </main>
+    </div>
   );
 }
 
 export function DeliveryList({ deliveries }: { deliveries: DeliveryView[] }) {
   return (
-    <ol className="glass divide-y divide-[var(--glass-lo)] rounded-2xl">
+    <ol className="glass divide-y divide-glass-lo rounded-2xl">
       {deliveries.map((d) => (
         <li key={d.deliveryId} className="grid gap-1 px-4 py-2.5" data-testid="github-delivery">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-mono text-[12px]">
+            <span className="font-mono text-sm">
               {d.event}
               {d.action ? `.${d.action}` : ""} · {d.repo ?? "?"}
             </span>
             <StatusTag tone={RESULT_TONE[d.status] ?? "planned"}>{d.status}</StatusTag>
           </div>
-          <span className="text-muted-foreground text-[12px]">
+          <span className="text-muted-foreground text-sm">
             {new Date(d.receivedAt).toLocaleString()} · {d.detail ?? ""} · <span className="font-mono">{d.deliveryId}</span>
           </span>
           {d.outcome.map((o, i) => (
-            <span key={i} className="text-muted-foreground text-[12px]" data-testid="github-delivery-move">
+            <span key={i} className="text-muted-foreground text-sm" data-testid="github-delivery-move">
               {o.node || "—"} (PR #{o.pr}): {o.result} — {o.reason}
               {o.tx ? (
                 <>

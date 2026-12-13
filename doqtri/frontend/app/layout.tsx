@@ -57,7 +57,6 @@ export default function RootLayout({
       <body className="bg-background text-foreground min-h-full">
         <TooltipProvider delay={300}>{children}</TooltipProvider>
         <Toaster
-          theme="dark"
           position="bottom-right"
           // Clear of the vault's bottom tab bar on phones.
           mobileOffset={{ bottom: "calc(4.5rem + env(safe-area-inset-bottom))" }}

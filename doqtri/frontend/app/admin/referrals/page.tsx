@@ -9,6 +9,7 @@ import { loadRewardCounts } from "@/lib/referral-payouts-store";
 import { loadReferrals, summarizeReferrals } from "@/lib/referral-report";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
 import { walletAddressFromEmail } from "@/lib/wallet-address";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = {
   title: "Referrals · Doqtri admin",
@@ -78,11 +79,11 @@ export default async function ReferralsAdminPage() {
 
   return (
     <div className="flex min-h-svh flex-col">
-      <header className="flex items-center justify-between gap-4 border-b border-[var(--glass-lo)] px-4 py-4 sm:px-8">
-        <Link href="/vault" className="flex items-center gap-2 text-[17px] font-extrabold tracking-[-0.045em]">
+      <header className="flex items-center justify-between gap-4 border-b border-glass-lo px-4 py-4 sm:px-8">
+        <Link href="/vault" className="flex items-center gap-2 text-xl font-extrabold tracking-[-0.045em]">
           <DoqtriMark className="h-auto w-6" glow={false} title="" />
           Doqtri
-          <span className="eyebrow ml-1 text-[10px]">Admin</span>
+          <span className="eyebrow ml-1 text-2xs">Admin</span>
         </Link>
         <Link href="/vault/profile?tab=invite" className="eyebrow hover:text-foreground transition-colors">
           Your invite link
@@ -90,22 +91,22 @@ export default async function ReferralsAdminPage() {
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-8">
-        <h1 className="display text-3xl">Referrals</h1>
-        <p className="text-muted-foreground mt-3 text-[14px]">
-          Accounts that signed up through someone&apos;s link, QR code or referral code. A referral counts only for an
-          account created after the code was seen.
-        </p>
-        <p className="mt-2 text-[14px]">
-          <Link
-            href="/admin/referrals/payouts"
-            className="inline-flex items-center gap-1.5 underline underline-offset-2"
-            data-testid="referrals-payouts-link"
-          >
-            <BanknoteIcon className="size-4" strokeWidth={1.5} />
-            Referral payouts
-          </Link>
-          <span className="text-muted-foreground">: pay eligible rewards, void them, or raise a referrer&apos;s limit.</span>
-        </p>
+        <PageHeader
+          title="Referrals"
+          description="Accounts that signed up through someone's link, QR code or referral code. A referral counts only for an account created after the code was seen."
+        >
+          <p className="text-md">
+            <Link
+              href="/admin/referrals/payouts"
+              className="inline-flex items-center gap-1.5 underline underline-offset-2"
+              data-testid="referrals-payouts-link"
+            >
+              <BanknoteIcon className="size-4" strokeWidth={1.5} />
+              Referral payouts
+            </Link>
+            <span className="text-muted-foreground">: pay eligible rewards, void them, or raise a referrer&apos;s limit.</span>
+          </p>
+        </PageHeader>
         <ReferralReport
           total={summary.total}
           via={summary.via}

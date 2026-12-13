@@ -177,8 +177,8 @@ export function BuyTemplateDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-3 text-[12px]">
-          <p className="text-foreground truncate text-[13px] font-semibold">{template.title}</p>
+        <div className="grid gap-3 text-sm">
+          <p className="text-foreground truncate text-base font-semibold">{template.title}</p>
 
           {quoting && !quote ? (
             <p className="text-muted-foreground flex items-center gap-2 py-4">
@@ -234,18 +234,18 @@ export function BuyTemplateDialog({
         </div>
 
         <DialogFooter>
-          <Button type="button" variant="outline" disabled={busy || quoting} onClick={refresh}>
-            {quoting ? <Loader2Icon className="animate-spin" /> : <RefreshCwIcon />}
+          <Button loading={quoting} type="button" variant="outline" disabled={busy || quoting} onClick={refresh}>
+            <RefreshCwIcon />
             Refresh
           </Button>
           {quote?.owned ? (
-            <Button type="button" disabled={busy || quoting} onClick={() => void copyOwned()} data-testid="buy-copy-owned">
-              {busy ? <Loader2Icon className="animate-spin" /> : <FilePlus2Icon />}
+            <Button loading={busy} type="button" disabled={busy || quoting} onClick={() => void copyOwned()} data-testid="buy-copy-owned">
+              <FilePlus2Icon />
               {step ? STEP_LABELS[step] : "Add to vault"}
             </Button>
           ) : (
-            <Button type="button" disabled={blocked || busy || quoting} onClick={() => void buy()} data-testid="buy-confirm">
-              {busy ? <Loader2Icon className="animate-spin" /> : <ShoppingBagIcon />}
+            <Button loading={busy} type="button" disabled={blocked || busy || quoting} onClick={() => void buy()} data-testid="buy-confirm">
+              <ShoppingBagIcon />
               {step ? STEP_LABELS[step] : quote ? `Buy for ${amount(quote.price)}` : "Buy"}
             </Button>
           )}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { KeyRoundIcon, Loader2Icon, PlusIcon, Trash2Icon } from "lucide-react";
+import { KeyRoundIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -64,7 +64,7 @@ export function PasskeysDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           </DialogDescription>
         </DialogHeader>
 
-        <ul className="divide-border flex flex-col divide-y rounded-lg border text-[13px]" data-testid="passkey-list">
+        <ul className="divide-border flex flex-col divide-y rounded-lg border text-base" data-testid="passkey-list">
           {passkeys.map((passkey) => (
             <li key={passkey.credentialId} className="grid gap-2 px-3 py-2.5">
               <div className="flex items-center gap-2.5">
@@ -74,7 +74,7 @@ export function PasskeysDialog({ open, onOpenChange }: { open: boolean; onOpenCh
                   <span className="font-medium">
                     Passkey <span className="font-mono">{passkey.credentialId.slice(0, 8)}</span>
                   </span>
-                  <span className="text-muted-foreground truncate text-[12px]">
+                  <span className="text-muted-foreground truncate text-sm">
                     Added {formatDate(passkey.createdAt)}
                   </span>
                 </div>
@@ -91,19 +91,19 @@ export function PasskeysDialog({ open, onOpenChange }: { open: boolean; onOpenCh
                 </Button>
               </div>
               {confirming === passkey.credentialId ? (
-                <div className="glass relative grid gap-2 rounded-xl py-2 pr-2.5 pl-6 text-[12px] before:absolute before:top-[13px] before:left-2.5 before:size-1.5 before:rounded-full before:bg-destructive before:shadow-[0_0_6px_var(--destructive)]">
+                <div className="glass relative grid gap-2 rounded-xl py-2 pr-2.5 pl-6 text-sm before:absolute before:top-[13px] before:left-2.5 before:size-1.5 before:rounded-full before:bg-destructive before:shadow-[0_0_6px_var(--destructive)]">
                   <span>
                     Remove this passkey? It will no longer open your wallet. You&apos;ll approve the change with a passkey.
                   </span>
                   <div className="flex gap-2">
                     <Button
+                      loading={removing === passkey.credentialId}
                       type="button"
                       size="sm"
                       variant="destructive"
                       disabled={removing !== null}
                       onClick={() => void remove(passkey.credentialId)}
                     >
-                      {removing === passkey.credentialId ? <Loader2Icon className="animate-spin" /> : null}
                       Remove
                     </Button>
                     <Button
@@ -122,7 +122,7 @@ export function PasskeysDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           ))}
         </ul>
 
-        <div className="text-muted-foreground grid gap-1.5 text-[12px] leading-relaxed">
+        <div className="text-muted-foreground grid gap-1.5 text-sm leading-relaxed">
           <p>
             Adding a passkey needs one you already have, so start on a device that has one. To put the new passkey
             on another phone or computer, choose <span className="text-foreground">Use a phone or tablet</span>{" "}
@@ -135,8 +135,8 @@ export function PasskeysDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           </p>
         </div>
 
-        <Button type="button" disabled={busy} onClick={() => void add()} data-testid="add-passkey">
-          {adding ? <Loader2Icon className="animate-spin" /> : <PlusIcon />}
+        <Button loading={adding} type="button" disabled={busy} onClick={() => void add()} data-testid="add-passkey">
+          <PlusIcon />
           {adding ? "Adding passkey…" : "Add a passkey"}
         </Button>
       </DialogContent>

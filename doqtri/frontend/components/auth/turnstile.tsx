@@ -139,7 +139,7 @@ export const Turnstile = forwardRef<TurnstileHandle, { onToken: (token: string |
         >
           {failed ? (
             <>
-              <p className="text-destructive text-[12px]">
+              <p className="text-destructive text-sm">
                 Security check didn&apos;t load. Turn off blockers for this site or retry.
               </p>
               <Button type="button" variant="outline" size="sm" onClick={retry}>

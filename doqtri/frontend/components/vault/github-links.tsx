@@ -1,7 +1,7 @@
 "use client";
 
 import { startTransition, useCallback, useEffect, useOptimistic, useState } from "react";
-import { ArrowRightIcon, GitPullRequestIcon, Loader2Icon, RefreshCwIcon } from "lucide-react";
+import { ArrowRightIcon, GitPullRequestIcon, RefreshCwIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { StatusTag } from "@/components/ui/status-tag";
@@ -305,14 +305,15 @@ export function GitHubLinks({
       action={
         links.length > 0 ? (
           <Button
+            loading={busy === "check"}
             type="button"
             size="sm"
             variant="ghost"
-            className="h-6 px-1.5 text-[11px] max-lg:h-9 max-lg:px-2.5"
+            className="h-6 px-1.5 text-xs max-lg:px-2.5"
             disabled={busy != null}
             onClick={() => void check(links)}
           >
-            {busy === "check" ? <Loader2Icon className="animate-spin" /> : <RefreshCwIcon />}
+            <RefreshCwIcon />
             Check
           </Button>
         ) : null
@@ -355,14 +356,14 @@ export function GitHubLinks({
               }}
             />
             <Button
+              loading={busy === "link"}
               type="button"
               size="sm"
               variant="outline"
-              className="h-8 max-lg:h-10"
+              className="h-8"
               disabled={busy != null || !refText.trim()}
               onClick={() => void addLink()}
             >
-              {busy === "link" ? <Loader2Icon className="animate-spin" /> : null}
               Link
             </Button>
           </div>
@@ -371,9 +372,10 @@ export function GitHubLinks({
 
       {canSign && ready.length > 0 ? (
         <Button
+          loading={busy === "sync"}
           type="button"
           size="sm"
-          className="w-full max-lg:h-10"
+          className="w-full"
           disabled={
             !anchored ||
             signerLoading ||
@@ -383,12 +385,11 @@ export function GitHubLinks({
           }
           onClick={() => void syncReady()}
         >
-          {busy === "sync" ? <Loader2Icon className="animate-spin" /> : null}
           {progress ?? `Sync ${ready.length} ready node${ready.length === 1 ? "" : "s"}`}
         </Button>
       ) : null}
       {canSign && ready.length > 1 ? (
-        <p className="text-muted-foreground text-[11px]">Each node is a separate signature.</p>
+        <p className="text-muted-foreground text-xs">Each node is a separate signature.</p>
       ) : null}
     </LinkSection>
   );
@@ -420,7 +421,7 @@ function LinkItem({
           href={result?.item?.url ?? refUrl(ref)}
           target="_blank"
           rel="noreferrer"
-          className="text-muted-foreground font-mono text-[11px] hover:underline"
+          className="text-muted-foreground font-mono text-xs hover:underline"
         >
           {formatRef(ref)}
         </a>
@@ -438,16 +439,16 @@ function LinkItem({
       </div>
 
       {result?.error ? (
-        <p className="text-destructive text-[11px] leading-snug">{result.error}</p>
+        <p className="text-destructive text-xs leading-snug">{result.error}</p>
       ) : s ? (
-        <p className={s.status != null && s.warning ? "text-warning text-[11px]" : "text-muted-foreground text-[11px]"}>
+        <p className={s.status != null && s.warning ? "text-warning text-xs" : "text-muted-foreground text-xs"}>
           {s.reason}
           {s.status != null && !moving ? " · already up to date" : ""}
         </p>
       ) : null}
 
       {drifted ? (
-        <p className="text-warning text-[11px] leading-snug">
+        <p className="text-warning text-xs leading-snug">
           The heading this was linked to has moved. Unlink and link it again before syncing.
         </p>
       ) : null}

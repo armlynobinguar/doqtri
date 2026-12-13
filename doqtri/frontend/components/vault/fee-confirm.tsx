@@ -60,13 +60,13 @@ export function FeeSummary({ preview }: { preview: FeePreview }) {
           the network may charge less; this is an estimate
         </p>
       )}
-      <p className="text-muted-foreground text-xs leading-relaxed">
+      <p className="text-muted-foreground text-sm leading-relaxed">
         Resource fee {formatFeeXlm(preview.resourceFeeStroops)} XLM + inclusion fee{" "}
         {formatFeeXlm(preview.inclusionFeeStroops)} XLM. This is an estimate, not a cap: the fee can come out
         higher, but never above {max} XLM.
       </p>
       {overCap(preview) ? (
-        <p className="text-destructive text-xs leading-relaxed" role="alert" data-testid="fee-over-cap">
+        <p className="text-destructive text-sm leading-relaxed" role="alert" data-testid="fee-over-cap">
           This write is estimated above the {max} XLM allowed, so it would be refused. Cancel and try again later, or
           with fewer changes at once.
         </p>

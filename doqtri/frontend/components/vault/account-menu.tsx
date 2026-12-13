@@ -133,7 +133,7 @@ export function AccountMenu({
         active={current !== undefined}
       />
 
-      <DropdownMenuContent side={side} align={align} className="w-64 text-[13px]">
+      <DropdownMenuContent side={side} align={align} className="w-64 text-base">
         <DropdownMenuGroup>
           <DropdownMenuLabel>
             Vault wallet · {IS_MAINNET ? "Mainnet" : "Testnet"}
@@ -147,7 +147,7 @@ export function AccountMenu({
           >
             <CopyIcon />
             <span className="font-mono">{shortenAddress(sessionAddress)}</span>
-            <span className="text-muted-foreground ml-auto text-[11px]">copy</span>
+            <span className="text-muted-foreground ml-auto text-xs">copy</span>
           </DropdownMenuItem>
         </DropdownMenuGroup>
 
@@ -157,7 +157,7 @@ export function AccountMenu({
 
         <DropdownMenuGroup>
           <DropdownMenuLabel>Balance</DropdownMenuLabel>
-          <div className="grid gap-0.5 px-1.5 pb-1 text-[12px]">
+          <div className="grid gap-0.5 px-1.5 pb-1 text-sm">
             {balance?.funded ? (
               <>
                 <span data-testid="xlm-balance">{formatXlm(balance.balance)} XLM total</span>
@@ -289,10 +289,10 @@ function EmailAccountMenu({
           active={current !== undefined}
         />
 
-        <DropdownMenuContent side={side} align={align} className="w-64 text-[13px]">
+        <DropdownMenuContent side={side} align={align} className="w-64 text-base">
           <DropdownMenuGroup>
             <DropdownMenuLabel>Signed in with email</DropdownMenuLabel>
-            <div className="truncate px-1.5 pb-1 text-[12px]" title={email}>
+            <div className="truncate px-1.5 pb-1 text-sm" title={email}>
               {email}
             </div>
           </DropdownMenuGroup>
@@ -314,11 +314,11 @@ function EmailAccountMenu({
                 >
                   <CopyIcon />
                   <span className="font-mono">{shortenAddress(smartWallet.address)}</span>
-                  <span className="text-muted-foreground ml-auto text-[11px]">copy</span>
+                  <span className="text-muted-foreground ml-auto text-xs">copy</span>
                 </DropdownMenuItem>
                 {USER_PAYS_FEES ? (
                 <>
-                  <div className="grid gap-0.5 px-1.5 pb-1 text-[12px]" data-testid="wallet-xlm">
+                  <div className="grid gap-0.5 px-1.5 pb-1 text-sm" data-testid="wallet-xlm">
                     <span>
                       {wallet.walletXlm === null ? "Balance …" : `${formatStroops(wallet.walletXlm)} XLM`}
                     </span>
@@ -340,7 +340,7 @@ function EmailAccountMenu({
               <DropdownMenuItem data-testid="open-passkeys" onClick={() => setPasskeysOpen(true)}>
                   <KeyRoundIcon />
                   Passkeys
-                  <span className="text-muted-foreground ml-auto text-[11px] tabular-nums">
+                  <span className="text-muted-foreground ml-auto text-xs tabular-nums">
                     {smartWallet.passkeys.length}
                     {smartWallet.passkeys.length < 2 ? " · add a backup" : ""}
                   </span>
@@ -354,7 +354,7 @@ function EmailAccountMenu({
               </>
             ) : (
               <>
-                <div className="text-muted-foreground px-1.5 pb-1 text-[12px]">
+                <div className="text-muted-foreground px-1.5 pb-1 text-sm">
                   A wallet unlocked by your fingerprint, face, or device PIN. It lets you anchor notes
                   on Stellar; Doqtri covers the fees.
                 </div>
@@ -428,7 +428,7 @@ function AccountTrigger({
         aria-label={label}
         data-testid="mobile-profile"
         className={cn(
-          "group focus-visible:ring-ring flex size-10 shrink-0 items-center justify-center rounded-lg focus-visible:ring-1 focus-visible:outline-hidden",
+          "group flex size-10 shrink-0 items-center justify-center rounded-lg focus-visible:focus-ring",
           className,
         )}
       >
@@ -437,8 +437,8 @@ function AccountTrigger({
           className={cn(
             "relative flex size-8 items-center justify-center rounded-full border transition-colors",
             active
-              ? "text-foreground border-[var(--glass-hi)] bg-[var(--glass-strong)] shadow-[inset_0_1px_0_0_var(--glass-hi)]"
-              : "text-sidebar-foreground border-[var(--glass-lo)] bg-[var(--glass)] group-hover:text-foreground group-aria-expanded:text-foreground",
+              ? "text-foreground border-glass-hi bg-glass-strong shadow-[inset_0_1px_0_0_var(--glass-hi)]"
+              : "text-sidebar-foreground border-glass-lo bg-glass group-hover:text-foreground group-aria-expanded:text-foreground",
           )}
         >
           <UserRoundIcon className="size-[18px]" strokeWidth={1.5} />

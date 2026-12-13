@@ -60,11 +60,11 @@ export function changeBotLabel(change: PlanChange, bot: string | null | undefine
 export function PlanDiffList({ diff, bot = null }: { diff: PlanDiff; bot?: string | null }) {
   return (
     <div className="grid gap-3" data-testid="plan-diff">
-      <p className="text-[15px] font-semibold" data-testid="plan-diff-summary">
+      <p className="text-lg font-semibold" data-testid="plan-diff-summary">
         {formatSummary(diff.summary)}
       </p>
       {diff.changes.length ? (
-        <ol className="glass divide-y divide-[var(--glass-lo)] rounded-2xl text-[13px]">
+        <ol className="glass divide-y divide-glass-lo rounded-2xl text-base">
           {diff.changes.map((change, i) => {
             const node = subject(change);
             const verified = change.kind !== "dropped" && change.kind !== "renamed" && change.kind !== "moved" && change.to.status === "Verified";
@@ -78,11 +78,11 @@ export function PlanDiffList({ diff, bot = null }: { diff: PlanDiff; bot?: strin
                 <StatusTag tone={verified ? "verified" : KIND[change.kind].tone}>{KIND[change.kind].label}</StatusTag>
                 <span className="grid min-w-0 gap-0.5">
                   <span className="truncate">{name(node)}</span>
-                  <span className="text-muted-foreground text-[12px]">
+                  <span className="text-muted-foreground text-sm">
                     {detail(change)} · <span data-testid="change-source">{changeSource(change, diff.matchedBy)}</span>
                   </span>
                   {auto ? (
-                    <span className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-[12px]" data-testid="change-auto-verified">
+                    <span className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-sm" data-testid="change-auto-verified">
                       {auto.text} ·
                       <a className="text-primary underline-offset-2 hover:underline" href={auto.prUrl} target="_blank" rel="noreferrer">
                         PR →
@@ -103,14 +103,14 @@ export function PlanDiffList({ diff, bot = null }: { diff: PlanDiff; bot?: strin
                     tx →
                   </a>
                 ) : (
-                  <span className="text-muted-foreground text-[12px]">no tx found</span>
+                  <span className="text-muted-foreground text-sm">no tx found</span>
                 )}
               </li>
             );
           })}
         </ol>
       ) : (
-        <p className="text-muted-foreground text-[14px]">
+        <p className="text-muted-foreground text-md">
           Nothing the ledger or the headings can show changed between these versions.
         </p>
       )}

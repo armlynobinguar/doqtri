@@ -50,10 +50,10 @@ export function ribbonRouteAction(segment: string | undefined, referralsLive: bo
 }
 
 const BUTTON =
-  "text-sidebar-foreground/70 hover:text-foreground relative flex size-9 items-center justify-center rounded-[10px] border border-transparent transition-colors hover:bg-[var(--glass)] focus-visible:ring-ring focus-visible:ring-1 focus-visible:outline-hidden";
+  "text-sidebar-foreground/70 hover:text-foreground relative flex size-9 items-center justify-center rounded-[10px] border border-transparent transition-colors hover:bg-glass focus-visible:focus-ring";
 
 const ACTIVE =
-  "text-foreground bg-sidebar-accent border-[var(--glass-lo)] shadow-[inset_0_1px_0_0_var(--glass-hi)] before:bg-foreground before:absolute before:top-2 before:bottom-2 before:-left-[7px] before:w-0.5 before:rounded-full before:shadow-[0_0_8px_var(--foreground)]";
+  "text-foreground bg-sidebar-accent border-glass-lo shadow-[inset_0_1px_0_0_var(--glass-hi)] before:bg-foreground before:absolute before:top-2 before:bottom-2 before:-left-[7px] before:w-0.5 before:rounded-full before:shadow-[0_0_8px_var(--foreground)]";
 
 export function Ribbon({
   active,
@@ -78,7 +78,7 @@ export function Ribbon({
       <Link
         href="/"
         aria-label="Doqtri home"
-        className="text-foreground focus-visible:ring-ring mb-2 flex size-9 items-center justify-center rounded-lg focus-visible:ring-1 focus-visible:outline-hidden"
+        className="text-foreground mb-2 flex size-9 items-center justify-center rounded-lg focus-visible:focus-ring"
       >
         <DoqtriMark className="size-7" glow={false} title="" />
       </Link>

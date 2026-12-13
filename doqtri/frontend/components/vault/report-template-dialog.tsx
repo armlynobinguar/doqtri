@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import {
   FlagIcon,
-  Loader2Icon,
   XIcon,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -95,7 +94,7 @@ export function ReportTemplateDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={submit} className="grid gap-3 text-[12px]">
+        <form onSubmit={submit} className="grid gap-3 text-sm">
           <label className="text-muted-foreground grid gap-1">
             Original template
             <Input
@@ -106,7 +105,7 @@ export function ReportTemplateDialog({
             />
           </label>
           <ul
-            className="grid max-h-48 gap-1 overflow-y-auto rounded-xl border border-[var(--glass-lo)] p-1"
+            className="grid max-h-48 gap-1 overflow-y-auto rounded-xl border border-glass-lo p-1"
             role="listbox"
             aria-label="Original template"
           >
@@ -123,7 +122,7 @@ export function ReportTemplateDialog({
                     data-testid={`report-original-${t.id}`}
                     className={cn(
                       "flex w-full justify-between gap-2 rounded-lg px-2 py-1.5 text-left",
-                      t.id === originalId ? "bg-[var(--glass-strong)] text-foreground" : "hover:bg-[var(--glass)]",
+                      t.id === originalId ? "bg-glass-strong text-foreground" : "hover:bg-glass",
                     )}
                   >
                     <span className="truncate">{t.title}</span>
@@ -145,7 +144,7 @@ export function ReportTemplateDialog({
               maxLength={MAX_REASON}
               onChange={(e) => setReason(e.target.value)}
               disabled={sending}
-              className="text-[13px]"
+              className="text-base"
             />
           </label>
           {error ? (
@@ -158,8 +157,8 @@ export function ReportTemplateDialog({
               <XIcon />
               Cancel
             </Button>
-            <Button type="submit" disabled={!originalId || sending} data-testid="report-submit">
-              {sending ? <Loader2Icon className="animate-spin" /> : <FlagIcon />}
+            <Button loading={sending} type="submit" disabled={!originalId || sending} data-testid="report-submit">
+              <FlagIcon />
               {sending ? "Sending…" : "Send report"}
             </Button>
           </DialogFooter>

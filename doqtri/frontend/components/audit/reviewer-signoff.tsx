@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2Icon, StampIcon } from "lucide-react";
+import { StampIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -136,7 +136,7 @@ export function ReviewerSignoff({
   }
 
   return (
-    <div data-testid="reviewer-signoff" className="glass grid gap-2.5 rounded-2xl px-5 py-4 text-[13px]">
+    <div data-testid="reviewer-signoff" className="glass grid gap-2.5 rounded-2xl px-5 py-4 text-base">
       <FeeConfirmHost />
       <p className="font-medium">You&apos;re a reviewer of this document.</p>
       {receipt ? (
@@ -151,21 +151,21 @@ export function ReviewerSignoff({
       ) : null}
       {signed ? null : (
         <>
-          <label className="text-muted-foreground grid gap-1 text-[12px]">
+          <label className="text-muted-foreground grid gap-1 text-sm">
             Note (optional)
             <Textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="What you checked, or anything to add"
-              className="text-[13px]"
+              className="text-base"
             />
           </label>
-          <p className="text-muted-foreground text-[12px]">
+          <p className="text-muted-foreground text-sm">
             Only the note&apos;s SHA-256 hash goes on-chain, and Doqtri doesn&apos;t keep the note. Keep a copy if
             you want to show what it said.
           </p>
-          <Button type="button" className="justify-self-start" disabled={busy} onClick={() => void signOff()}>
-            {busy ? <Loader2Icon className="animate-spin" /> : <StampIcon />}
+          <Button loading={busy} type="button" className="justify-self-start" disabled={busy} onClick={() => void signOff()}>
+            <StampIcon />
             Sign off on version {version}
           </Button>
         </>

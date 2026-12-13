@@ -58,12 +58,12 @@ export function DocumentMindmap({
           <NoteLink
             noteId={docId}
             aria-label="Back to note"
-            className="text-muted-foreground hover:text-foreground flex size-7 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[var(--glass-strong)] pointer-coarse:size-9"
+            className="text-muted-foreground hover:text-foreground flex size-7 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-glass-strong pointer-coarse:size-9"
           >
             <ArrowLeftIcon className="size-3.5" strokeWidth={1.75} />
           </NoteLink>
-          <h1 className="text-foreground truncate text-[14px] font-semibold tracking-tight">{title}</h1>
-          <span className="text-label shrink-0 text-[11px] max-lg:hidden">
+          <h1 className="text-foreground truncate text-md font-semibold tracking-tight">{title}</h1>
+          <span className="text-label shrink-0 text-xs max-lg:hidden">
             {derived
               ? "· heading outline"
               : stale
@@ -79,7 +79,7 @@ export function DocumentMindmap({
             onClick={rebuild}
             disabled={building}
             // The muted lavender is reserved for AI-driven affordances.
-            className="h-7 gap-1.5 px-2.5 text-[12px]"
+            className="h-7 gap-1.5 px-2.5 text-sm"
           >
             {building ? (
               <Loader2Icon className="size-3.5 animate-spin" />
@@ -100,7 +100,7 @@ export function DocumentMindmap({
                 <span className="max-sm:sr-only">Global mindmap</span>
               </NavLink>
             }
-            className="text-muted-foreground hover:text-foreground h-7 gap-1.5 px-2 text-[12px]"
+            className="text-muted-foreground hover:text-foreground h-7 gap-1.5 px-2 text-sm"
           />
         </div>
       </header>

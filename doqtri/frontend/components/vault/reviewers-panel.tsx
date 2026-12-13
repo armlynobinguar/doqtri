@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Loader2Icon, UserCheckIcon, XIcon } from "lucide-react";
+import { UserCheckIcon, XIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -167,13 +167,13 @@ export function ReviewersPanel({ docId, owner, version }: { docId: string; owner
         <SignoffStatus progress={progress} />
       </div>
       {reviewers === null ? (
-        <p className="text-muted-foreground text-[11px]">Reading reviewers from the ledger…</p>
+        <p className="text-muted-foreground text-xs">Reading reviewers from the ledger…</p>
       ) : reviewers === "error" ? (
-        <p className="text-muted-foreground text-[11px]">The reviewer list couldn&apos;t be read from the ledger just now.</p>
+        <p className="text-muted-foreground text-xs">The reviewer list couldn&apos;t be read from the ledger just now.</p>
       ) : reviewers.length === 0 && pending.length === 0 ? (
-        <p className="text-muted-foreground text-[11px]">No reviewers yet.</p>
+        <p className="text-muted-foreground text-xs">No reviewers yet.</p>
       ) : (
-        <ul className="grid gap-1 text-[11px]" data-testid="reviewer-list">
+        <ul className="grid gap-1 text-xs" data-testid="reviewer-list">
           {reviewers.map((r) => (
             <li key={r.reviewer} data-testid="reviewer-row" className="flex items-center justify-between gap-2">
               <span className="flex min-w-0 items-center gap-1.5">
@@ -187,15 +187,16 @@ export function ReviewersPanel({ docId, owner, version }: { docId: string; owner
               </span>
               {isOwner ? (
                 <Button
+                  loading={busy === r.reviewer}
                   type="button"
                   size="sm"
                   variant="ghost"
-                  className="h-6 px-1.5 text-[11px]"
+                  className="h-6 px-1.5 text-xs"
                   disabled={busy !== null}
                   aria-label={`Remove reviewer ${r.reviewer}`}
                   onClick={() => void change("reviewer-remove", r.reviewer)}
                 >
-                  {busy === r.reviewer ? <Loader2Icon className="animate-spin" /> : <XIcon />}
+                  <XIcon />
                   Remove
                 </Button>
               ) : null}
@@ -213,27 +214,29 @@ export function ReviewersPanel({ docId, owner, version }: { docId: string; owner
               <span className="flex items-center">
                 {isOwner ? (
                   <Button
+                    loading={busy === `add:${i.reviewerAddress}`}
                     type="button"
                     size="sm"
                     variant="ghost"
-                    className="h-6 px-1.5 text-[11px]"
+                    className="h-6 px-1.5 text-xs"
                     disabled={busy !== null}
                     onClick={() => void change("reviewer-add", i.reviewerAddress)}
                   >
-                    {busy === `add:${i.reviewerAddress}` ? <Loader2Icon className="animate-spin" /> : <UserCheckIcon />}
+                    <UserCheckIcon />
                     Name on-chain
                   </Button>
                 ) : null}
                 <Button
+                  loading={busy === `withdraw:${i.id}`}
                   type="button"
                   size="sm"
                   variant="ghost"
-                  className="h-6 px-1.5 text-[11px]"
+                  className="h-6 px-1.5 text-xs"
                   disabled={busy !== null}
                   aria-label={`Withdraw the invite for ${i.reviewerAddress}`}
                   onClick={() => void withdraw(i)}
                 >
-                  {busy === `withdraw:${i.id}` ? <Loader2Icon className="animate-spin" /> : <XIcon />}
+                  <XIcon />
                 </Button>
               </span>
             </li>
@@ -248,7 +251,7 @@ export function ReviewersPanel({ docId, owner, version }: { docId: string; owner
           if (target.trim() && !invalid) void invite();
         }}
       >
-        <label className="text-muted-foreground grid gap-1 text-[11px]">
+        <label className="text-muted-foreground grid gap-1 text-xs">
           Invite a reviewer: Stellar address or email
           <Input
             value={target}
@@ -257,21 +260,22 @@ export function ReviewersPanel({ docId, owner, version }: { docId: string; owner
             spellCheck={false}
             autoComplete="off"
             aria-invalid={invalid || undefined}
-            className="h-8 font-mono text-[12px] max-lg:h-10 max-lg:text-base"
+            className="h-8 font-mono text-sm max-lg:h-10 max-lg:text-[16px]/[calc(24/16)]"
           />
         </label>
-        {invalid && parsed && "message" in parsed ? <p className="text-destructive text-[11px]">{parsed.message}</p> : null}
+        {invalid && parsed && "message" in parsed ? <p className="text-destructive text-xs">{parsed.message}</p> : null}
         <Button
           type="submit"
           size="sm"
           variant="outline"
+          loading={busy === "invite" || busy?.startsWith("add:")}
           disabled={busy !== null || target.trim() === "" || invalid}
-          className="w-full max-lg:h-10"
+          className="w-full"
         >
-          {busy === "invite" || busy?.startsWith("add:") ? <Loader2Icon className="animate-spin" /> : <UserCheckIcon />}
+          <UserCheckIcon />
           Request review
         </Button>
-        <p className="text-muted-foreground text-[11px]">
+        <p className="text-muted-foreground text-xs">
           {isOwner
             ? "You then sign once to name them on-chain. They sign off from this note's audit page, or from Reviews in their vault."
             : owner

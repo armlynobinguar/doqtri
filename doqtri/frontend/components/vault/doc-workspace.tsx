@@ -31,6 +31,7 @@ import { useMindmapRebuild } from "@/components/vault/use-mindmap-rebuild";
 import type { Doc } from "@/lib/types";
 import type { EditorCopy, UnsavedText } from "@/lib/note-store";
 import type { EditorStats } from "@/lib/text-stats";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const SETTLE_MS = 700;
 
@@ -549,35 +550,25 @@ export function DocWorkspace({
     return (
       <div className="flex h-full min-h-0 flex-col">
         <div className="border-border bg-background flex h-12 shrink-0 items-center gap-2 border-b px-2">
-          <div
-            role="tablist"
-            aria-label="Note views"
-            className="grid h-9 flex-1 grid-cols-3 rounded-xl border border-[var(--glass-lo)] bg-black/30 p-[3px] sm:max-w-sm"
+          <Tabs
+            value={mobileView}
+            onValueChange={(value) => setMobileView(value as MobileView)}
+            className="flex-1 sm:max-w-sm"
           >
-            {MOBILE_VIEWS.map(({ id, label }) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={mobileView === id}
-                onClick={() => setMobileView(id)}
-                className={cn(
-                  "focus-visible:ring-ring rounded-[9px] border text-[13px] font-medium transition-colors focus-visible:ring-1 focus-visible:outline-hidden",
-                  mobileView === id
-                    ? "text-foreground border-[var(--glass-lo)] bg-[var(--glass-strong)] shadow-[inset_0_1px_0_0_var(--glass-hi)]"
-                    : "text-muted-foreground border-transparent active:text-foreground",
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+            <TabsList aria-label="Note views" className="w-full">
+              {MOBILE_VIEWS.map(({ id, label }) => (
+                <TabsTrigger key={id} value={id}>
+                  {label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
           <button
             type="button"
             aria-label="Regenerate with AI"
             onClick={() => setRegenerateOpen(true)}
             // The muted lavender is reserved for AI-driven affordances.
-            className="icon-tile text-accent focus-visible:ring-ring ml-auto size-9 transition-colors active:bg-[var(--glass-strong)] focus-visible:ring-1 focus-visible:outline-hidden"
+            className="icon-tile text-accent ml-auto size-9 transition-colors active:bg-glass-strong focus-visible:focus-ring"
           >
             <SparklesIcon className="size-[18px]" strokeWidth={1.5} />
           </button>

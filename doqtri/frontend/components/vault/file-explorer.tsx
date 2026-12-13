@@ -9,7 +9,6 @@ import {
   Link2OffIcon,
   UploadIcon,
   FilePlusIcon,
-  Loader2Icon,
   PencilIcon,
   RotateCcwIcon,
   Trash2Icon,
@@ -22,6 +21,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 import type { RetryTarget } from "@/components/vault/upload-dialog";
 import type { FailedImport, NoteSummary } from "@/lib/types";
+import { IconButton } from "@/components/ui/button";
+
+const SIDEBAR_ICON = "text-sidebar-foreground/70 hover:text-foreground hover:bg-sidebar-accent rounded-lg";
+/** A note row's hover actions: hidden until hover or focus, half-shown on touch screens. */
+const ROW_ACTION =
+  "opacity-0 transition-opacity group-hover:opacity-100 pointer-coarse:opacity-70 focus-visible:opacity-100 disabled:pointer-events-none disabled:opacity-40";
 
 /**
  * Flat vault listing under a single root. The schema is one table with no
@@ -106,27 +111,22 @@ export function FileExplorer({
         <div className="flex shrink-0 items-center">
           <Tooltip>
             <TooltipTrigger
-              aria-label="New note"
               // TooltipTrigger's own `disabled` only stops the tooltip; the button needs it.
-              render={<button type="button" disabled={creating || !canCreate} />}
+              render={
+                <IconButton aria-label="New note" size="icon-sm" loading={creating} disabled={!canCreate} className={SIDEBAR_ICON} />
+              }
               onClick={onNewNote}
-              className="text-sidebar-foreground/70 hover:text-foreground hover:bg-sidebar-accent flex size-7 items-center justify-center rounded-lg transition-colors pointer-coarse:size-10 focus-visible:ring-ring focus-visible:ring-1 focus-visible:outline-hidden disabled:opacity-50"
             >
-              {creating ? (
-                <Loader2Icon className="size-4 animate-spin" strokeWidth={1.5} />
-              ) : (
-                <FilePlusIcon className="size-4" strokeWidth={1.5} />
-              )}
+              <FilePlusIcon className="size-4" strokeWidth={1.5} />
             </TooltipTrigger>
             <TooltipContent side="bottom">New note  ⌘N</TooltipContent>
           </Tooltip>
           {onTemplatesClick ? (
             <Tooltip>
               <TooltipTrigger
-                aria-label="New from template"
+                render={<IconButton aria-label="New from template" size="icon-sm" className={SIDEBAR_ICON} />}
                 data-testid="open-templates"
                 onClick={onTemplatesClick}
-                className="text-sidebar-foreground/70 hover:text-foreground hover:bg-sidebar-accent flex size-7 items-center justify-center rounded-lg transition-colors pointer-coarse:size-10 focus-visible:ring-ring focus-visible:ring-1 focus-visible:outline-hidden"
               >
                 <LayoutTemplateIcon className="size-4" strokeWidth={1.5} />
               </TooltipTrigger>
@@ -135,10 +135,8 @@ export function FileExplorer({
           ) : null}
           <Tooltip>
             <TooltipTrigger
-              aria-label="Upload document"
-              render={<button type="button" disabled={!canCreate} />}
+              render={<IconButton aria-label="Upload document" size="icon-sm" disabled={!canCreate} className={SIDEBAR_ICON} />}
               onClick={onUploadClick}
-              className="text-sidebar-foreground/70 hover:text-foreground hover:bg-sidebar-accent flex size-7 items-center justify-center rounded-lg transition-colors pointer-coarse:size-10 focus-visible:ring-ring focus-visible:ring-1 focus-visible:outline-hidden disabled:opacity-50"
             >
               <UploadIcon className="size-4" strokeWidth={1.5} />
             </TooltipTrigger>
@@ -152,7 +150,7 @@ export function FileExplorer({
           {notes.length === 0 ? (
             <>
               <SectionHeading label="Notes" count={0} />
-              <p className="text-label px-3 py-2 text-[12px] leading-relaxed">
+              <p className="text-label px-3 py-2 text-sm leading-relaxed">
                 No notes yet. Create a note or upload a document.
               </p>
             </>
@@ -234,11 +232,11 @@ function SectionHeading({
         />
       ) : null}
       <span className="eyebrow truncate">{label}</span>
-      <span className="text-label ml-auto pr-1 text-[11px] tabular-nums">{count}</span>
+      <span className="text-label ml-auto pr-1 text-xs tabular-nums">{count}</span>
     </>
   );
   const className =
-    "text-sidebar-foreground/80 flex w-full items-center gap-1.5 px-3 pt-3 pb-1.5 text-[13px]";
+    "text-sidebar-foreground/80 flex w-full items-center gap-1.5 px-3 pt-3 pb-1.5 text-base";
   if (!onToggle) return <div className={className}>{body}</div>;
 
   const button = (
@@ -248,7 +246,7 @@ function SectionHeading({
       onClick={onToggle}
       className={cn(
         className,
-        "hover:text-foreground focus-visible:ring-ring rounded-md text-left focus-visible:ring-1 focus-visible:outline-hidden focus-visible:ring-inset pointer-coarse:py-3",
+        "hover:text-foreground rounded-md text-left focus-visible:focus-ring focus-visible:ring-inset pointer-coarse:py-3",
       )}
     >
       {body}
@@ -287,7 +285,7 @@ function NoteSection({
         hint={section.hint}
       />
       {collapsed ? null : section.notes.length === 0 ? (
-        section.empty ? <p className="text-label px-3 pt-0.5 pb-2 pl-8 text-[12px]">{section.empty}</p> : null
+        section.empty ? <p className="text-label px-3 pt-0.5 pb-2 pl-8 text-sm">{section.empty}</p> : null
       ) : (
         <ul>{children}</ul>
       )}
@@ -313,11 +311,11 @@ function NoteRow({
   return (
     <li
       className={cn(
-        "group mx-2 my-px flex items-center rounded-lg border pr-1 text-[13px] transition-colors pointer-coarse:text-[15px]",
+        "group mx-2 my-px flex items-center rounded-lg border pr-1 text-base transition-colors pointer-coarse:text-lg",
         // The active note is a raised glass row, lit from above.
         isActive
-          ? "bg-sidebar-accent text-sidebar-accent-foreground border-[var(--glass-lo)] shadow-[inset_0_1px_0_0_var(--glass-hi)]"
-          : "text-sidebar-foreground border-transparent hover:bg-[var(--glass)] hover:text-foreground",
+          ? "bg-sidebar-accent text-sidebar-accent-foreground border-glass-lo shadow-[inset_0_1px_0_0_var(--glass-hi)]"
+          : "text-sidebar-foreground border-transparent hover:bg-glass hover:text-foreground",
       )}
     >
       <NoteLink
@@ -355,38 +353,38 @@ function FailedImports({
 }) {
   return (
     <div className="mt-3">
-      <div className="text-sidebar-foreground/80 flex items-center gap-1.5 px-3 pt-3 pb-1.5 text-[13px]">
+      <div className="text-sidebar-foreground/80 flex items-center gap-1.5 px-3 pt-3 pb-1.5 text-base">
         <TriangleAlertIcon className="text-destructive size-3 shrink-0" strokeWidth={1.5} />
         <span className="eyebrow truncate">Failed imports</span>
-        <span className="text-label ml-auto pr-1 text-[11px] tabular-nums">{items.length}</span>
+        <span className="text-label ml-auto pr-1 text-xs tabular-nums">{items.length}</span>
       </div>
       <ul>
         {items.map((item) => (
           <li
             key={item.id}
-            className="text-sidebar-foreground flex items-center gap-1 py-[3px] pr-1 pl-4 text-[13px]"
+            className="text-sidebar-foreground flex items-center gap-1 py-[3px] pr-1 pl-4 text-base"
           >
             <span className="min-w-0 flex-1 truncate" title={item.error_code ?? "Interrupted"}>
               {item.filename}
             </span>
             {onRetry ? (
-              <button
-                type="button"
+              <IconButton
                 aria-label={`Retry import of ${item.filename}`}
+                size="icon-xs"
                 onClick={() => onRetry({ ingestId: item.id, filename: item.filename })}
-                className="text-sidebar-foreground/70 hover:text-foreground hover:bg-sidebar-accent flex size-6 items-center justify-center rounded-lg pointer-coarse:size-10"
+                className={SIDEBAR_ICON}
               >
                 <RotateCcwIcon className="size-3.5" strokeWidth={1.5} />
-              </button>
+              </IconButton>
             ) : null}
-            <button
-              type="button"
+            <IconButton
               aria-label={`Dismiss failed import of ${item.filename}`}
+              size="icon-xs"
               onClick={() => onDismiss(item.id)}
-              className="text-sidebar-foreground/70 hover:text-foreground hover:bg-sidebar-accent flex size-6 items-center justify-center rounded-lg pointer-coarse:size-10"
+              className={SIDEBAR_ICON}
             >
               <XIcon className="size-3.5" strokeWidth={1.5} />
-            </button>
+            </IconButton>
           </li>
         ))}
       </ul>
@@ -410,11 +408,11 @@ function RenameRowAction({
   return (
     <Tooltip>
       <TooltipTrigger
-        aria-label={`Rename ${note.title}`}
         // TooltipTrigger's own `disabled` only stops the tooltip; the button needs it.
-        render={<button type="button" disabled={pending} />}
+        render={
+          <IconButton aria-label={`Rename ${note.title}`} size="icon-xs" disabled={pending} className={cn(SIDEBAR_ICON, ROW_ACTION)} />
+        }
         onClick={() => onRename(note)}
-        className="text-sidebar-foreground/70 hover:text-foreground hover:bg-sidebar-accent focus-visible:ring-ring flex size-6 shrink-0 items-center justify-center rounded-lg opacity-0 transition-opacity group-hover:opacity-100 pointer-coarse:size-10 pointer-coarse:opacity-70 focus-visible:opacity-100 focus-visible:ring-1 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-40"
       >
         <PencilIcon className="size-3.5" strokeWidth={1.5} />
       </TooltipTrigger>
@@ -471,10 +469,15 @@ function NoteRowAction({
   return (
     <Tooltip>
       <TooltipTrigger
-        aria-label={`Delete ${note.title}`}
-        render={<button type="button" disabled={pending} />}
+        render={
+          <IconButton
+            aria-label={`Delete ${note.title}`}
+            size="icon-xs"
+            disabled={pending}
+            className={cn(SIDEBAR_ICON, ROW_ACTION, "hover:text-destructive")}
+          />
+        }
         onClick={() => onDelete(note)}
-        className="text-sidebar-foreground/70 hover:text-destructive hover:bg-sidebar-accent focus-visible:ring-ring flex size-6 shrink-0 items-center justify-center rounded-lg opacity-0 transition-opacity group-hover:opacity-100 pointer-coarse:size-10 pointer-coarse:opacity-70 focus-visible:opacity-100 focus-visible:ring-1 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-40"
       >
         <Trash2Icon className="size-3.5" strokeWidth={1.5} />
       </TooltipTrigger>

@@ -3,7 +3,6 @@
 import { useMemo } from "react";
 import { MindmapStudio } from "@/components/vault/mindmap-studio";
 import { buildGlobalMindmap } from "@/lib/global-mindmap";
-import { MINDMAP_COLORS } from "@/lib/theme";
 import type { Doc } from "@/lib/types";
 import type { SavedStyle } from "@/lib/mindmap-style-sync";
 import { useNavigate } from "@/components/vault/navigation";
@@ -43,11 +42,11 @@ export function GlobalMindmap({
     <div className="flex h-full min-h-0 flex-col">
       <header className="border-border bg-background flex h-11 shrink-0 items-center justify-between gap-2 border-b px-3 max-lg:justify-center">
         {/* The mobile top bar already names the view. */}
-        <h1 className="text-foreground truncate text-[14px] font-semibold tracking-tight max-lg:sr-only">
+        <h1 className="text-foreground truncate text-md font-semibold tracking-tight max-lg:sr-only">
           Global mindmap
         </h1>
 
-        <div className="text-label flex shrink-0 items-center gap-3 text-[11px]">
+        <div className="text-label flex shrink-0 items-center gap-3 text-xs">
           <span className="max-lg:hidden">Drag to arrange · right-click to release</span>
           <span className="max-[380px]:hidden">
             {documentCount} {documentCount === 1 ? "note" : "notes"}
@@ -55,9 +54,9 @@ export function GlobalMindmap({
           <span>
             {conceptCount} {conceptCount === 1 ? "concept" : "concepts"}
           </span>
-          <Legend color={MINDMAP_COLORS.document.stroke} label="Note" />
+          <Legend color="var(--mindmap-document-stroke)" label="Note" />
           <Legend
-            color={MINDMAP_COLORS.hub.stroke}
+            color="var(--mindmap-hub-stroke)"
             label={`Shared (${hubCount})`}
           />
           <SendToHackathonButton setup={hackathon} noteCount={documentCount} />

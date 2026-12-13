@@ -7,7 +7,6 @@ import { DoqtriMark } from "@/components/brand/doqtri-mark";
 import { ReadOnlyMindmapStudio } from "@/components/vault/mindmap-studio";
 import { sharedMindmapStyle } from "@/lib/mindmap-share-view";
 import type { MindmapGraph } from "@/lib/mindmap-graph";
-import { MINDMAP_COLORS } from "@/lib/theme";
 
 /**
  * The shared mindmap (/m/<token>, WP-4.7, DOQ-53): a workspace's global
@@ -36,21 +35,21 @@ export function SharedMindmap({
           <Link href="/" aria-label="Doqtri" className="text-foreground flex shrink-0">
             <DoqtriMark title="" className="h-5 w-auto" />
           </Link>
-          <h1 className="text-foreground truncate text-[14px] font-semibold tracking-tight">Shared mindmap</h1>
-          <span className="text-label flex shrink-0 items-center gap-1 text-[11px] max-sm:hidden">
+          <h1 className="text-foreground truncate text-md font-semibold tracking-tight">Shared mindmap</h1>
+          <span className="text-label flex shrink-0 items-center gap-1 text-xs max-sm:hidden">
             <EyeIcon className="size-3.5" strokeWidth={1.5} />
             Read-only{sent ? ` · sent ${sent}` : ""}
           </span>
         </div>
-        <div className="text-label flex shrink-0 items-center gap-3 text-[11px]">
+        <div className="text-label flex shrink-0 items-center gap-3 text-xs">
           <span className="max-[420px]:hidden">
             {noteCount} {noteCount === 1 ? "note" : "notes"}
           </span>
           <span>
             {conceptCount} {conceptCount === 1 ? "concept" : "concepts"}
           </span>
-          <Legend color={MINDMAP_COLORS.document.stroke} label="Note" />
-          <Legend color={MINDMAP_COLORS.hub.stroke} label="Shared" />
+          <Legend color="var(--mindmap-document-stroke)" label="Note" />
+          <Legend color="var(--mindmap-hub-stroke)" label="Shared" />
         </div>
       </header>
 

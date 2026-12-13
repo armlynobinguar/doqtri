@@ -46,7 +46,7 @@ export function EditLockBanner({
       <div
         role="status"
         data-testid="edit-conflict-banner"
-        className="border-border bg-background text-muted-foreground flex shrink-0 items-center gap-2 border-b px-3 py-2 text-[12px]"
+        className="border-border bg-background text-muted-foreground flex shrink-0 items-center gap-2 border-b px-3 py-2 text-sm"
       >
         <RefreshCwIcon className="size-3.5 shrink-0" strokeWidth={1.5} />
         <span className="min-w-0 flex-1">
@@ -57,7 +57,7 @@ export function EditLockBanner({
           type="button"
           size="sm"
           variant="ghost"
-          className="h-7 px-2.5 text-[12px]"
+          className="h-7 px-2.5 text-sm"
           onClick={() =>
             // navigator.clipboard is missing outside a secure context; that throws here.
             Promise.resolve()
@@ -71,7 +71,7 @@ export function EditLockBanner({
           <CopyIcon />
           Copy my text
         </Button>
-        <Button type="button" size="sm" variant="ghost" className="h-7 px-2.5 text-[12px]" onClick={onReload}>
+        <Button type="button" size="sm" variant="ghost" className="h-7 px-2.5 text-sm" onClick={onReload}>
           Reload
         </Button>
       </div>
@@ -83,7 +83,7 @@ export function EditLockBanner({
       <div
         role="status"
         data-testid="edit-lock-elsewhere-banner"
-        className="border-border bg-background text-muted-foreground flex shrink-0 items-center gap-2 border-b px-3 py-2 text-[12px]"
+        className="border-border bg-background text-muted-foreground flex shrink-0 items-center gap-2 border-b px-3 py-2 text-sm"
       >
         <LockIcon className="size-3.5 shrink-0" strokeWidth={1.5} />
         <span className="min-w-0 flex-1">
@@ -95,7 +95,7 @@ export function EditLockBanner({
             type="button"
             size="sm"
             variant="ghost"
-            className="h-7 px-2.5 text-[12px]"
+            className="h-7 px-2.5 text-sm"
             onClick={() => setConfirmTakeOver(true)}
           >
             Edit here
@@ -118,7 +118,7 @@ export function EditLockBanner({
       <div
         role="status"
         data-testid="edit-lock-banner"
-        className="border-border bg-background text-muted-foreground flex shrink-0 items-center gap-2 border-b px-3 py-2 text-[12px]"
+        className="border-border bg-background text-muted-foreground flex shrink-0 items-center gap-2 border-b px-3 py-2 text-sm"
       >
         <LockIcon className="size-3.5 shrink-0" strokeWidth={1.5} />
         <span className="min-w-0 flex-1">
@@ -130,7 +130,7 @@ export function EditLockBanner({
             type="button"
             size="sm"
             variant="ghost"
-            className="h-7 px-2.5 text-[12px]"
+            className="h-7 px-2.5 text-sm"
             onClick={() => setConfirmTakeOver(true)}
           >
             Take over
@@ -153,7 +153,7 @@ export function EditLockBanner({
       <div
         role="status"
         data-testid="read-only-banner"
-        className="border-border bg-background text-muted-foreground flex shrink-0 items-center gap-2 border-b px-3 py-2 text-[12px]"
+        className="border-border bg-background text-muted-foreground flex shrink-0 items-center gap-2 border-b px-3 py-2 text-sm"
       >
         <LockIcon className="size-3.5 shrink-0" strokeWidth={1.5} />
         <span>You can read this note but not edit it.</span>

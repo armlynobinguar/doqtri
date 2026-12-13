@@ -55,12 +55,12 @@ export function formatDate(iso: string): string {
 
 export function ActivityList({ activity }: { activity: Activity[] }) {
   return (
-    <ul className="divide-border -my-1 divide-y text-[13px]" data-testid="activity-list">
+    <ul className="divide-border -my-1 divide-y text-base" data-testid="activity-list">
       {activity.map((a) => (
         <li key={a.hash} className="flex items-center gap-3 py-2">
           <span className="grid min-w-0 flex-1">
             <span className={cn(!a.ok && "text-warning")}>{a.label}</span>
-            <span className="text-muted-foreground truncate text-[12px]">
+            <span className="text-muted-foreground truncate text-sm">
               {a.detail ? `${a.detail} · ` : ""}
               {formatDate(a.at)}
             </span>
@@ -74,7 +74,7 @@ export function ActivityList({ activity }: { activity: Activity[] }) {
             href={expertTxUrl(a.hash)}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-muted-foreground hover:text-foreground font-mono text-[12px]"
+            className="text-muted-foreground hover:text-foreground font-mono text-sm"
           >
             {a.hash.slice(0, 6)}…{a.hash.slice(-4)}
           </a>

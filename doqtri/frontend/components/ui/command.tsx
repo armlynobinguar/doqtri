@@ -80,7 +80,7 @@ function CommandInput({
         <CommandPrimitive.Input
           data-slot="command-input"
           className={cn(
-            "w-full text-base outline-hidden disabled:cursor-not-allowed lg:text-sm disabled:opacity-50",
+            "w-full text-[16px]/[calc(24/16)] outline-hidden disabled:cursor-not-allowed lg:text-md/[calc(20/14)] disabled:opacity-50",
             className
           )}
           {...props}
@@ -90,7 +90,7 @@ function CommandInput({
         </InputGroupAddon>
         {shortcut ? (
           <InputGroupAddon align="inline-end" className="pr-2! pointer-coarse:hidden">
-            <kbd className="flex h-5 min-w-5 items-center justify-center rounded-md border border-[var(--glass-lo)] bg-[var(--glass-strong)] px-1 font-mono text-[11px] text-muted-foreground">
+            <kbd className="flex h-5 min-w-5 items-center justify-center rounded-md border border-glass-lo bg-glass-strong px-1 font-mono text-xs text-muted-foreground">
               {shortcut}
             </kbd>
           </InputGroupAddon>
@@ -123,7 +123,7 @@ function CommandEmpty({
   return (
     <CommandPrimitive.Empty
       data-slot="command-empty"
-      className={cn("py-6 text-center text-sm", className)}
+      className={cn("py-6 text-center text-md/[calc(20/14)]", className)}
       {...props}
     />
   )
@@ -137,7 +137,7 @@ function CommandGroup({
     <CommandPrimitive.Group
       data-slot="command-group"
       className={cn(
-        "overflow-hidden p-1 text-foreground **:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:py-1.5 **:[[cmdk-group-heading]]:text-[10px] **:[[cmdk-group-heading]]:font-medium **:[[cmdk-group-heading]]:uppercase **:[[cmdk-group-heading]]:tracking-[0.24em] **:[[cmdk-group-heading]]:text-label",
+        "overflow-hidden p-1 text-foreground **:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:py-1.5 **:[[cmdk-group-heading]]:text-2xs **:[[cmdk-group-heading]]:font-medium **:[[cmdk-group-heading]]:uppercase **:[[cmdk-group-heading]]:tracking-[0.24em] **:[[cmdk-group-heading]]:text-label",
         className
       )}
       {...props}
@@ -167,7 +167,7 @@ function CommandItem({
     <CommandPrimitive.Item
       data-slot="command-item"
       className={cn(
-        "group/command-item relative flex cursor-default items-center gap-2 rounded-lg px-2 py-1.5 text-sm outline-hidden select-none pointer-coarse:py-2.5 pointer-coarse:text-[15px] in-data-[slot=dialog-content]:rounded-lg! data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-selected:bg-[var(--glass-strong)] data-selected:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-selected:*:[svg]:text-foreground",
+        "group/command-item relative flex cursor-default items-center gap-2 rounded-lg px-2 py-1.5 text-md/[calc(20/14)] outline-hidden select-none pointer-coarse:py-2.5 pointer-coarse:text-lg in-data-[slot=dialog-content]:rounded-lg! data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-selected:bg-glass-strong data-selected:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-selected:*:[svg]:text-foreground",
         className
       )}
       {...props}
@@ -186,7 +186,7 @@ function CommandShortcut({
     <span
       data-slot="command-shortcut"
       className={cn(
-        "ml-auto text-xs tracking-widest text-muted-foreground group-data-selected/command-item:text-foreground",
+        "ml-auto text-sm/[calc(16/12)] tracking-widest text-muted-foreground group-data-selected/command-item:text-foreground",
         className
       )}
       {...props}

@@ -15,11 +15,11 @@ export function AuthCard({
     <div className="glass-float flex w-full max-w-[380px] flex-col gap-3 rounded-3xl p-7 sm:p-8">
       <div className="mb-4 flex items-center gap-2">
         <DoqtriMark className="text-foreground h-auto w-7 [--mark-fill:var(--brand-elevated)]" glow={false} title="" />
-        <span className="text-[17px] font-extrabold tracking-[-0.045em]">doqtri</span>
+        <span className="text-xl font-extrabold tracking-[-0.045em]">doqtri</span>
       </div>
       <div className="mb-3 flex flex-col gap-2">
         <h1 className="display text-[28px] leading-[1.05]">{title}</h1>
-        <p className="text-muted-foreground text-[13px] leading-relaxed">{description}</p>
+        <p className="text-muted-foreground text-base leading-relaxed">{description}</p>
       </div>
       {children}
     </div>
@@ -43,7 +43,7 @@ export function AuthPage({ children }: { children: React.ReactNode }) {
 /** The line under an auth card that swaps between sign-in and sign-up. */
 export function AuthSwitch({ prompt, href, label }: { prompt: string; href: string; label: string }) {
   return (
-    <p className="text-muted-foreground mt-3 text-center text-[12px]">
+    <p className="text-muted-foreground mt-3 text-center text-sm">
       {prompt}{" "}
       <Link href={href} className="text-foreground underline-offset-2 hover:underline">
         {label}

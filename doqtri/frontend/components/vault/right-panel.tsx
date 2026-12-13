@@ -42,13 +42,13 @@ export function RightPanel({
           <TabsList className="h-8">
             <TabsTrigger
               value="graph"
-              className="text-muted-foreground px-3 text-[12px]"
+              className="text-muted-foreground px-3 text-sm"
             >
               Graph
             </TabsTrigger>
             <TabsTrigger
               value="mindmap"
-              className="text-muted-foreground px-3 text-[12px]"
+              className="text-muted-foreground px-3 text-sm"
             >
               Mindmap
             </TabsTrigger>

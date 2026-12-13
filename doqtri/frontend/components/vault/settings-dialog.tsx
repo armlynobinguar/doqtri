@@ -38,7 +38,7 @@ export function SettingsDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <dl className="flex flex-col gap-2 text-[13px]">
+        <dl className="flex flex-col gap-2 text-base">
           <div className="flex justify-between gap-4">
             <dt className="text-muted-foreground">{wallet ? "Wallet" : "Email"}</dt>
             <dd className={wallet ? "truncate font-mono" : "truncate"} title={full}>
@@ -61,7 +61,7 @@ export function SettingsDialog({
           </div>
         </dl>
 
-        <p className="text-muted-foreground text-[12px]">
+        <p className="text-muted-foreground text-sm">
           {wallet
             ? "Balance, reconnect and Log out are in the account menu: the profile button at the bottom of the left bar."
             : "Log out is in the account menu: the profile button at the bottom of the left bar."}

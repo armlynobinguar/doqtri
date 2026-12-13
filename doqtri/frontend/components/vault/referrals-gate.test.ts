@@ -195,7 +195,7 @@ describe("Profile → Invite", () => {
 
   it("stays byte-identical while off", () => {
     expect(render(false)).toBe(
-      '<p class="text-muted-foreground text-[13px]">Share your link, let someone scan your QR code, or give them your code to enter when they sign up. Anyone who then creates an account is counted as your referral.</p>',
+      '<p class="text-muted-foreground text-base">Share your link, let someone scan your QR code, or give them your code to enter when they sign up. Anyone who then creates an account is counted as your referral.</p>',
     );
   });
 

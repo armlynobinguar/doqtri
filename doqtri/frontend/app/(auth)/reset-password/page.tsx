@@ -20,7 +20,7 @@ export default async function ResetPasswordPage() {
     return (
       <AuthPage>
         <AuthCard title="Reset link expired" description="This reset link expired or was already used.">
-          <p data-testid="reset-expired" className="text-muted-foreground text-[13px]">
+          <p data-testid="reset-expired" className="text-muted-foreground text-base">
             <Link href="/forgot-password" className="text-foreground underline-offset-2 hover:underline">
               Send a new reset link
             </Link>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2Icon, MilestoneIcon, PlugIcon, RefreshCwIcon } from "lucide-react";
+import { MilestoneIcon, PlugIcon, RefreshCwIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { StatusTag } from "@/components/ui/status-tag";
@@ -287,27 +287,29 @@ export function QditLinks({
       action={
         canEdit && pending.length > 0 ? (
           <Button
+            loading={busy === "sync"}
             type="button"
             size="sm"
             variant="ghost"
-            className="h-6 px-1.5 text-[11px] max-lg:h-9 max-lg:px-2.5"
+            className="h-6 px-1.5 text-xs max-lg:px-2.5"
             disabled={busy != null}
             onClick={() => void retry()}
           >
-            {busy === "sync" ? <Loader2Icon className="animate-spin" /> : <RefreshCwIcon />}
+            <RefreshCwIcon />
             Retry
           </Button>
         ) : links.length > 0 ? (
           <Button
+            loading={status.checking}
             type="button"
             size="sm"
             variant="ghost"
-            className="h-6 px-1.5 text-[11px] max-lg:h-9 max-lg:px-2.5"
+            className="h-6 px-1.5 text-xs max-lg:px-2.5"
             disabled={status.checking || status.signing}
             title="Read the milestones again from Stellar and qdit"
             onClick={() => void status.check()}
           >
-            {status.checking ? <Loader2Icon className="animate-spin" /> : <RefreshCwIcon />}
+            <RefreshCwIcon />
             Check
           </Button>
         ) : null
@@ -315,7 +317,7 @@ export function QditLinks({
     >
       {connection !== "loading" && !connected ? (
         <div className="grid grid-cols-1 gap-1.5">
-          <p className="text-muted-foreground text-[11px] leading-snug">
+          <p className="text-muted-foreground text-xs leading-snug">
             {connection === "needs_reconnect"
               ? "Your qdit connection has expired or was revoked. Reconnect to link headings to milestones."
               : "Connect your qdit account to link this note to a project and its headings to milestones."}
@@ -324,7 +326,7 @@ export function QditLinks({
             type="button"
             size="sm"
             variant="outline"
-            className="w-full max-lg:h-10"
+            className="w-full"
             render={<a href={CONNECT_URL} />}
           >
             <PlugIcon />
@@ -334,7 +336,7 @@ export function QditLinks({
       ) : null}
 
       {project ? (
-        <div className="flex flex-wrap items-center justify-between gap-1.5 text-[12px]">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 text-sm">
           <span className="text-muted-foreground min-w-0 truncate">
             Project{" "}
             {project.project_url ? (
@@ -352,20 +354,20 @@ export function QditLinks({
           </span>
           {role.admin && connected ? (
             <Button
+              loading={busy === "project"}
               type="button"
               size="sm"
               variant={confirmUnlink ? "destructive" : "ghost"}
-              className="h-6 px-1.5 text-[11px] max-lg:h-9 max-lg:px-2.5"
+              className="h-6 px-1.5 text-xs max-lg:px-2.5"
               disabled={busy != null}
               onClick={() => (confirmUnlink ? void unlinkProject() : setConfirmUnlink(true))}
             >
-              {busy === "project" ? <Loader2Icon className="animate-spin" /> : null}
               {confirmUnlink ? "Unlink, and every milestone link" : "Unlink project"}
             </Button>
           ) : null}
           {role.admin && connected && forgettable ? (
             <div className="flex w-full flex-wrap items-center justify-between gap-1.5">
-              <span className="text-muted-foreground min-w-0 flex-1 text-[11px]">
+              <span className="text-muted-foreground min-w-0 flex-1 text-xs">
                 qdit no longer shows you this project. Forgetting removes the link from Doqtri only; qdit may
                 still list this note and its milestone links, and linking the note to another project stays
                 blocked until qdit removes them.
@@ -374,7 +376,7 @@ export function QditLinks({
                 type="button"
                 size="sm"
                 variant={confirmForget ? "destructive" : "ghost"}
-                className="h-6 px-1.5 text-[11px] max-lg:h-9 max-lg:px-2.5"
+                className="h-6 px-1.5 text-xs max-lg:px-2.5"
                 disabled={busy != null}
                 onClick={() => (confirmForget ? void forgetProject() : setConfirmForget(true))}
               >
@@ -386,14 +388,14 @@ export function QditLinks({
       ) : connection === "loading" ? null : role.admin && connected ? (
         projects === null ? (
           <Button
+            loading={busy === "projects"}
             type="button"
             size="sm"
             variant="outline"
-            className="w-full max-lg:h-10"
+            className="w-full"
             disabled={busy != null}
             onClick={() => void chooseProject()}
           >
-            {busy === "projects" ? <Loader2Icon className="animate-spin" /> : null}
             Link to a qdit project
           </Button>
         ) : projects.some((p) => p.can_link) ? (
@@ -407,24 +409,24 @@ export function QditLinks({
               />
             </div>
             <Button
+              loading={busy === "project"}
               type="button"
               size="sm"
               variant="outline"
-              className="h-8 max-lg:h-10"
+              className="h-8"
               disabled={busy != null || !projectChoice}
               onClick={() => void linkProject()}
             >
-              {busy === "project" ? <Loader2Icon className="animate-spin" /> : null}
               Link
             </Button>
           </div>
         ) : (
-          <p className="text-muted-foreground text-[11px] leading-snug">
+          <p className="text-muted-foreground text-xs leading-snug">
             You aren&apos;t an admin or owner of any qdit project, so there is none to link this note to.
           </p>
         )
       ) : (
-        <p className="text-muted-foreground text-[11px] leading-snug">
+        <p className="text-muted-foreground text-xs leading-snug">
           An admin of this workspace links the note to a qdit project. Then its headings can become milestones.
         </p>
       )}
@@ -464,7 +466,7 @@ export function QditLinks({
                   fallbackUrl={link.qdit_url}
                 />
                 {text.note ? (
-                  <p className={problem ? "text-warning text-[11px] leading-snug" : "text-muted-foreground text-[11px] leading-snug"}>
+                  <p className={problem ? "text-warning text-xs leading-snug" : "text-muted-foreground text-xs leading-snug"}>
                     {text.note}
                   </p>
                 ) : null}
@@ -487,14 +489,14 @@ export function QditLinks({
                       />
                     </div>
                     <Button
+                      loading={busy === `relink:${link.id}`}
                       type="button"
                       size="sm"
                       variant="outline"
-                      className="h-8 max-lg:h-10"
+                      className="h-8"
                       disabled={busy != null || !choice}
                       onClick={() => void relink(link, choice)}
                     >
-                      {busy === `relink:${link.id}` ? <Loader2Icon className="animate-spin" /> : null}
                       Relink
                     </Button>
                   </div>
@@ -507,22 +509,22 @@ export function QditLinks({
 
       {canSign && status.ready.length > 1 ? (
         <Button
+          loading={status.signing}
           type="button"
           size="sm"
-          className="w-full max-lg:h-10"
+          className="w-full"
           disabled={signDisabled}
           onClick={() => void status.sign(status.ready)}
         >
-          {status.signing ? <Loader2Icon className="animate-spin" /> : null}
           {status.progress ?? `Sign ${status.ready.length} status updates`}
         </Button>
       ) : status.progress ? (
-        <p className="text-muted-foreground text-[11px]" role="status">
+        <p className="text-muted-foreground text-xs" role="status">
           {status.progress}
         </p>
       ) : null}
       {canSign && status.ready.length > 0 ? (
-        <p className="text-muted-foreground text-[11px]">
+        <p className="text-muted-foreground text-xs">
           Parent headings that roll up from these are signed in the same transaction.
         </p>
       ) : null}
@@ -531,14 +533,14 @@ export function QditLinks({
         <div className="grid grid-cols-1 gap-1.5">
           <HeadingSelect nodes={unlinked} value={selectedNode} onChange={setNodeChoice} />
           <Button
+            loading={busy === "create"}
             type="button"
             size="sm"
             variant="outline"
-            className="w-full max-lg:h-10"
+            className="w-full"
             disabled={busy != null || !selectedNode}
             onClick={() => void createMilestone()}
           >
-            {busy === "create" ? <Loader2Icon className="animate-spin" /> : null}
             Create milestone
           </Button>
           {showExisting ? (
@@ -554,7 +556,7 @@ export function QditLinks({
                 type="button"
                 size="sm"
                 variant="outline"
-                className="h-8 max-lg:h-10"
+                className="h-8"
                 disabled={busy != null || !existingId.trim()}
                 onClick={() => void createMilestone(existingId.trim())}
               >
@@ -564,7 +566,7 @@ export function QditLinks({
           ) : (
             <button
               type="button"
-              className="text-muted-foreground justify-self-start text-[11px] hover:underline"
+              className="text-muted-foreground justify-self-start text-xs hover:underline"
               onClick={() => setShowExisting(true)}
             >
               Link an existing milestone instead

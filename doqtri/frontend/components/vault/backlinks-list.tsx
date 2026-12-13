@@ -27,14 +27,14 @@ export function BacklinksList({
     >
       <header className="flex h-9 shrink-0 items-center gap-2 px-3">
         <span className="eyebrow">Backlinks</span>
-        <span className="text-label text-[11px] tabular-nums">
+        <span className="text-label text-xs tabular-nums">
           {backlinks.length}
         </span>
       </header>
 
       <ScrollArea className="min-h-0 flex-1">
         {backlinks.length === 0 ? (
-          <p className="text-label px-3 pb-2 text-[12px] leading-relaxed">
+          <p className="text-label px-3 pb-2 text-sm leading-relaxed">
             No other note links here yet.
           </p>
         ) : (
@@ -43,7 +43,7 @@ export function BacklinksList({
               <li key={doc.id}>
                 <NoteLink
                   noteId={doc.id}
-                  className="text-muted-foreground hover:text-foreground mx-1.5 flex items-center gap-1.5 rounded-lg px-2 py-1 text-[12.5px] transition-colors hover:bg-[var(--glass)]"
+                  className="text-muted-foreground hover:text-foreground mx-1.5 flex items-center gap-1.5 rounded-lg px-2 py-1 text-base transition-colors hover:bg-glass"
                 >
                   <CornerDownLeftIcon
                     className="size-3 shrink-0 opacity-50"

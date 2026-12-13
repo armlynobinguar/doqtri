@@ -501,7 +501,7 @@ export default function DocsPage() {
               <OpenVaultLink size="lg" label="Open your vault" className={styles.cta} />
             </div>
           </div>
-          {legalPagesLive() && <LegalLinks className="text-muted-foreground mt-6 text-[13px]" />}
+          {legalPagesLive() && <LegalLinks className="text-muted-foreground mt-6 text-base" />}
         </main>
       </div>
     </div>

@@ -365,7 +365,7 @@ export function ProofChainView({
     <VerifiedBody key="verified" step={verified} approved={approved} removals={removals} />,
   ];
   return (
-    <details data-testid="proof-chain" className="text-[12px]">
+    <details data-testid="proof-chain" className="text-sm">
       <summary className="text-primary cursor-pointer select-none">
         Full proof chain: {chain.done} of 4 steps done
       </summary>

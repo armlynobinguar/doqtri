@@ -44,10 +44,10 @@ export function HashCheck({
   return (
     <div className="grid gap-3">
       <label
-        className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border border-dashed bg-[var(--glass)] px-4 py-7 text-center text-[13px] transition-colors ${
+        className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border border-dashed bg-glass px-4 py-7 text-center text-base transition-colors ${
           dragging
-            ? "border-foreground/60 bg-[var(--glass-strong)]"
-            : "border-[var(--glass-hi)] hover:border-foreground/40 hover:bg-[var(--glass-strong)]"
+            ? "border-foreground/60 bg-glass-strong"
+            : "border-glass-hi hover:border-foreground/40 hover:bg-glass-strong"
         }`}
         onDragOver={(e) => {
           e.preventDefault();
@@ -63,7 +63,7 @@ export function HashCheck({
       >
         <FileIcon className="text-foreground size-5" strokeWidth={1.5} />
         <span>Drop the .md file you received, or click to choose it</span>
-        <span className="text-muted-foreground text-[12px]">
+        <span className="text-muted-foreground text-sm">
           Hashed locally in your browser — nothing is uploaded
         </span>
         <input
@@ -79,7 +79,7 @@ export function HashCheck({
 
       <div className="grid gap-2">
         <textarea
-          className="placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 min-h-24 rounded-xl border border-[var(--glass-lo)] bg-[var(--glass)] px-3 py-2 shadow-[inset_0_1px_0_0_var(--glass-hi)] font-mono text-[12px] outline-none focus-visible:ring-3"
+          className="placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 min-h-24 rounded-xl border border-glass-lo bg-glass px-3 py-2 shadow-[inset_0_1px_0_0_var(--glass-hi)] font-mono text-sm outline-none focus-visible:ring-3"
           placeholder="…or paste the document text"
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -88,7 +88,7 @@ export function HashCheck({
           type="button"
           disabled={!text}
           onClick={() => void checkText()}
-          className="text-foreground h-8 justify-self-start rounded-full border border-[var(--glass-lo)] bg-[var(--glass)] px-4 text-[12px] font-medium shadow-[inset_0_1px_0_0_var(--glass-hi)] transition-colors hover:border-[var(--glass-hi)] hover:bg-[var(--glass-strong)] disabled:opacity-50"
+          className="text-foreground h-8 justify-self-start rounded-full border border-glass-lo bg-glass px-4 text-sm font-medium shadow-[inset_0_1px_0_0_var(--glass-hi)] transition-colors hover:border-glass-hi hover:bg-glass-strong disabled:opacity-50"
         >
           Check pasted text
         </button>
@@ -97,7 +97,7 @@ export function HashCheck({
       {result ? (
         <div
           role="status"
-          className={`glass rounded-xl border-l-2 px-4 py-3 text-[13px] ${
+          className={`glass rounded-xl border-l-2 px-4 py-3 text-base ${
             result.match != null ? "border-l-success" : "border-l-destructive"
           }`}
         >
@@ -111,11 +111,11 @@ export function HashCheck({
               No match — {result.source} does not equal any anchored version.
             </p>
           )}
-          <p className="text-muted-foreground mt-1 font-mono text-[11px] break-all">
+          <p className="text-muted-foreground mt-1 font-mono text-xs break-all">
             sha256 {result.hash}
           </p>
           {result.match == null ? (
-            <p className="text-muted-foreground mt-1 text-[12px]">
+            <p className="text-muted-foreground mt-1 text-sm">
               Any change counts, including Windows (CRLF) line endings or a
               trailing newline added by an editor.
             </p>

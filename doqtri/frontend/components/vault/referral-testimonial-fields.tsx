@@ -49,17 +49,17 @@ export function TestimonialFields({
 
   return (
     <div
-      className="grid min-w-0 gap-3 border-t border-[var(--glass-lo)] pt-4"
+      className="grid min-w-0 gap-3 border-t border-glass-lo pt-4"
       role="group"
       aria-labelledby={`${idPrefix}-testimonial-heading`}
       data-testid="testimonial-fields"
     >
-      <p id={`${idPrefix}-testimonial-heading`} className="text-foreground text-[13px] font-medium">
+      <p id={`${idPrefix}-testimonial-heading`} className="text-foreground text-base font-medium">
         Your feedback
       </p>
 
       <div className="grid min-w-0 gap-1">
-        <label htmlFor={feedbackId} className="text-muted-foreground text-[12px]">
+        <label htmlFor={feedbackId} className="text-muted-foreground text-sm">
           Feedback<span className="text-label"> (optional)</span>
         </label>
         <Textarea
@@ -78,7 +78,7 @@ export function TestimonialFields({
         />
         <p
           id={`${feedbackId}-hint`}
-          className={length > TESTIMONIAL_FEEDBACK_MAX ? "text-destructive text-[12px]" : "text-label text-[12px]"}
+          className={length > TESTIMONIAL_FEEDBACK_MAX ? "text-destructive text-sm" : "text-label text-sm"}
         >
           {length}/{TESTIMONIAL_FEEDBACK_MAX} characters. How has Doqtri helped you? Your reward doesn&apos;t depend on
           it.
@@ -89,7 +89,7 @@ export function TestimonialFields({
       <div className="grid min-w-0 gap-1">
         <label
           htmlFor={consentId}
-          className="has-[:disabled]:text-muted-foreground flex cursor-pointer items-start gap-2.5 text-[13px] has-[:disabled]:cursor-not-allowed"
+          className="has-[:disabled]:text-muted-foreground flex cursor-pointer items-start gap-2.5 text-base has-[:disabled]:cursor-not-allowed"
         >
           <input
             id={consentId}
@@ -104,12 +104,12 @@ export function TestimonialFields({
           />
           <span>{TESTIMONIAL_CONSENT_LABEL}</span>
         </label>
-        <p id={`${consentId}-hint`} className="text-label pl-6.5 text-[12px]" data-testid="testimonial-consent-hint">
+        <p id={`${consentId}-hint`} className="text-label pl-6.5 text-sm" data-testid="testimonial-consent-hint">
           Optional, and your reward never depends on it. The name shown is the name in this form. An admin reviews it
           first, and again after any edit. Untick this, or delete your account, and it comes off the site.
         </p>
         {note ? (
-          <p className="text-muted-foreground pl-6.5 text-[12px]" data-testid="testimonial-status">
+          <p className="text-muted-foreground pl-6.5 text-sm" data-testid="testimonial-status">
             {note}
           </p>
         ) : null}
@@ -122,7 +122,7 @@ export function TestimonialFields({
 function FieldError({ id, message, className }: { id: string; message?: string; className?: string }) {
   if (!message) return null;
   return (
-    <p id={id} role="alert" className={`text-destructive text-[12px] ${className ?? ""}`}>
+    <p id={id} role="alert" className={`text-destructive text-sm ${className ?? ""}`}>
       {message}
     </p>
   );

@@ -47,17 +47,17 @@ function CheckRow({ check }: { check: OpsCheck }) {
   return (
     <li
       className={cn(
-        "flex flex-col gap-1.5 rounded-xl border border-[var(--glass-lo)] bg-[var(--glass)] px-4 py-3",
+        "flex flex-col gap-1.5 rounded-xl border border-glass-lo bg-glass px-4 py-3",
         check.status === "off" && "opacity-60",
       )}
     >
       <div className="flex items-start justify-between gap-3">
-        <span className="text-[14px] font-medium">{check.label}</span>
+        <span className="text-md font-medium">{check.label}</span>
         <StatusTag tone={OPS_TONE[check.status]}>{check.status}</StatusTag>
       </div>
-      <div className="font-mono text-[15px] tabular-nums">{check.value}</div>
-      {check.detail && <p className="text-muted-foreground text-[12.5px] leading-snug break-words">{check.detail}</p>}
-      {check.threshold && <p className="text-muted-foreground/80 text-[11.5px] leading-snug">{check.threshold}</p>}
+      <div className="font-mono text-lg tabular-nums">{check.value}</div>
+      {check.detail && <p className="text-muted-foreground text-base leading-snug break-words">{check.detail}</p>}
+      {check.threshold && <p className="text-muted-foreground/80 text-sm leading-snug">{check.threshold}</p>}
     </li>
   );
 }
@@ -94,7 +94,7 @@ export function OpsBoard({ initial, billing }: { initial: OpsReport; billing: Bi
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-2">
-          <p className="text-muted-foreground text-[13px]">
+          <p className="text-muted-foreground text-base">
             <code className="font-mono">{report.environment}</code> · network{" "}
             <code className="font-mono">{report.network}</code>
             {report.commit && (
@@ -114,7 +114,7 @@ export function OpsBoard({ initial, billing }: { initial: OpsReport; billing: Bi
       </div>
 
       {error && (
-        <p role="alert" className="text-destructive text-[13px]">
+        <p role="alert" className="text-destructive text-base">
           {error}. Showing the report from {generated}.
         </p>
       )}
@@ -125,10 +125,10 @@ export function OpsBoard({ initial, billing }: { initial: OpsReport; billing: Bi
           <section key={section.id} aria-labelledby={`ops-${section.id}`} className="flex flex-col gap-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
-                <h2 id={`ops-${section.id}`} className="text-xl font-semibold tracking-tight">
+                <h2 id={`ops-${section.id}`} className="text-[20px]/[calc(28/20)] font-semibold tracking-tight">
                   {section.title}
                 </h2>
-                <p className="text-muted-foreground text-[13px]">{section.blurb}</p>
+                <p className="text-muted-foreground text-base">{section.blurb}</p>
               </div>
               <Tally checks={checks} />
             </div>
@@ -148,10 +148,10 @@ export function OpsBoard({ initial, billing }: { initial: OpsReport; billing: Bi
 
       <section aria-labelledby="ops-billing" className="flex flex-col gap-3">
         <div>
-          <h2 id="ops-billing" className="text-xl font-semibold tracking-tight">
+          <h2 id="ops-billing" className="text-[20px]/[calc(28/20)] font-semibold tracking-tight">
             Billing
           </h2>
-          <p className="text-muted-foreground text-[13px]">
+          <p className="text-muted-foreground text-base">
             Not readable from the app; open each provider&apos;s usage page.
           </p>
         </div>
@@ -162,7 +162,7 @@ export function OpsBoard({ initial, billing }: { initial: OpsReport; billing: Bi
                 href={link.href}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--glass-lo)] bg-[var(--glass)] px-3 py-1.5 text-[13px] hover:border-[var(--glass-hi)]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-glass-lo bg-glass px-3 py-1.5 text-base hover:border-glass-hi"
               >
                 {link.label}
                 <ExternalLinkIcon className="size-3.5" />

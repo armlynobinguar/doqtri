@@ -40,10 +40,10 @@ export function OpsChannelsSection({ channels }: { channels: OpsChannels }) {
     <section aria-labelledby="ops-channels" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h2 id="ops-channels" className="text-xl font-semibold tracking-tight">
+          <h2 id="ops-channels" className="text-[20px]/[calc(28/20)] font-semibold tracking-tight">
             Relay channels
           </h2>
-          <p className="text-muted-foreground text-[13px]">
+          <p className="text-muted-foreground text-base">
             Each channel account&apos;s spendable XLM and lease. Refilled only by the seed script.
           </p>
         </div>
@@ -56,10 +56,10 @@ export function OpsChannelsSection({ channels }: { channels: OpsChannels }) {
                 aria-pressed={sort === option}
                 onClick={() => setSort(option)}
                 className={cn(
-                  "rounded-full border px-3 py-1 text-[12.5px] transition-colors",
+                  "rounded-full border px-3 py-1 text-base transition-colors",
                   sort === option
-                    ? "border-[var(--glass-hi)] bg-[var(--glass-strong)] text-foreground"
-                    : "text-muted-foreground border-[var(--glass-lo)] hover:text-foreground",
+                    ? "border-glass-hi bg-glass-strong text-foreground"
+                    : "text-muted-foreground border-glass-lo hover:text-foreground",
                 )}
               >
                 {option === "index" ? "By index" : "Lowest first"}
@@ -70,11 +70,11 @@ export function OpsChannelsSection({ channels }: { channels: OpsChannels }) {
       </div>
 
       {!channels.ok ? (
-        <p role="alert" className="text-muted-foreground text-[13px]">
+        <p role="alert" className="text-muted-foreground text-base">
           {channels.error}
         </p>
       ) : channels.rows.length === 0 ? (
-        <p className="text-muted-foreground text-[13px]">No channels are seeded on this network.</p>
+        <p className="text-muted-foreground text-base">No channels are seeded on this network.</p>
       ) : (
         <ChannelTable channels={channels} sort={sort} />
       )}
@@ -87,15 +87,15 @@ function ChannelTable({ channels, sort }: { channels: Extract<OpsChannels, { ok:
   const rows = sortChannels(channels.rows, sort);
   return (
     <>
-      <p className="text-muted-foreground text-[13px]">
+      <p className="text-muted-foreground text-base">
         {channels.rows.length} channels · lowest {s.min === null ? "—" : formatXlm(s.min)} · total {formatXlm(s.total)} ·{" "}
         {s.below} below {formatXlm(channels.limits.crit)} · {s.leased} leased
         {s.unreadable > 0 && <> · {s.unreadable} unreadable</>} · RELAY_POOL {channels.poolOn ? "on" : "off"}
       </p>
-      <div className="overflow-x-auto rounded-xl border border-[var(--glass-lo)]">
-        <table className="w-full min-w-[560px] text-[13px]">
+      <div className="overflow-x-auto rounded-xl border border-glass-lo">
+        <table className="w-full min-w-[560px] text-base">
           <caption className="sr-only">Relay channel balances</caption>
-          <thead className="text-muted-foreground bg-[var(--glass)] text-left text-[12px]">
+          <thead className="text-muted-foreground bg-glass text-left text-sm">
             <tr>
               <th scope="col" className="px-3 py-2 font-medium">#</th>
               <th scope="col" className="px-3 py-2 font-medium">Account</th>
@@ -106,7 +106,7 @@ function ChannelTable({ channels, sort }: { channels: Extract<OpsChannels, { ok:
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.idx} className="border-t border-[var(--glass-lo)]">
+              <tr key={row.idx} className="border-t border-glass-lo">
                 <td className="px-3 py-2 font-mono tabular-nums">{row.idx}</td>
                 <td className="px-3 py-2">
                   <a

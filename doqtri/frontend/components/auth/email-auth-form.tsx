@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2Icon, LogInIcon, MailCheckIcon, MailIcon, UserPlusIcon } from "lucide-react";
+import { LogInIcon, MailCheckIcon, MailIcon, UserPlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Turnstile, TURNSTILE_SITE_KEY, type TurnstileHandle } from "@/components/auth/turnstile";
@@ -112,7 +112,7 @@ export function EmailAuthForm({ mode, next = "/vault" }: { mode: Mode; next?: st
 
   if (sentTo) {
     return (
-      <div data-testid="check-inbox" className="flex flex-col gap-2 text-[13px]">
+      <div data-testid="check-inbox" className="flex flex-col gap-2 text-base">
         <p className="flex items-center gap-2 font-medium">
           <MailCheckIcon className="size-4" /> Check your inbox
         </p>
@@ -135,8 +135,8 @@ export function EmailAuthForm({ mode, next = "/vault" }: { mode: Mode; next?: st
 
   return (
     <form className="flex flex-col gap-2.5" onSubmit={(e) => void submit(e)} noValidate>
-      <label className="flex flex-col gap-2 text-[12px]">
-        <span className="eyebrow text-[10px]">Email</span>
+      <label className="flex flex-col gap-2 text-sm">
+        <span className="eyebrow text-2xs">Email</span>
         <Input
           type="email"
           name="email"
@@ -147,8 +147,8 @@ export function EmailAuthForm({ mode, next = "/vault" }: { mode: Mode; next?: st
           onChange={(e) => setEmail(e.target.value)}
         />
       </label>
-      <label className="flex flex-col gap-2 text-[12px]">
-        <span className="eyebrow flex justify-between text-[10px]">
+      <label className="flex flex-col gap-2 text-sm">
+        <span className="eyebrow flex justify-between text-2xs">
           Password
           {!signUp ? (
             <Link href="/forgot-password" className="hover:text-foreground underline-offset-2 hover:underline">
@@ -168,7 +168,7 @@ export function EmailAuthForm({ mode, next = "/vault" }: { mode: Mode; next?: st
       </label>
 
       {error ? (
-        <p role="alert" className="text-destructive text-[12px]">
+        <p role="alert" className="text-destructive text-sm">
           {error}
         </p>
       ) : null}
@@ -187,14 +187,8 @@ export function EmailAuthForm({ mode, next = "/vault" }: { mode: Mode; next?: st
         </Button>
       ) : null}
 
-      <Button type="submit" size="lg" disabled={busy || waitingForCaptcha} className="mt-2 w-full rounded-full">
-        {busy ? (
-          <Loader2Icon className="animate-spin" />
-        ) : signUp ? (
-          <UserPlusIcon strokeWidth={1.5} />
-        ) : (
-          <LogInIcon strokeWidth={1.5} />
-        )}
+      <Button type="submit" size="lg" loading={busy} disabled={waitingForCaptcha} className="mt-2 w-full rounded-full">
+        {signUp ? <UserPlusIcon strokeWidth={1.5} /> : <LogInIcon strokeWidth={1.5} />}
         {signUp ? "Create account" : "Sign in"}
       </Button>
     </form>

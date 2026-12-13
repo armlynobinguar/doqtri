@@ -24,7 +24,7 @@ export function LoginForm({
   return (
     <AuthCard title="Welcome back" description={signInDescription(next)}>
       {notice ? (
-        <p role="alert" className="glass rounded-xl px-3 py-2.5 text-[12px] before:mr-2 before:inline-block before:size-1.5 before:rounded-full before:bg-warning before:align-middle">
+        <p role="alert" className="glass rounded-xl px-3 py-2.5 text-sm before:mr-2 before:inline-block before:size-1.5 before:rounded-full before:bg-warning before:align-middle">
           {notice}
         </p>
       ) : null}

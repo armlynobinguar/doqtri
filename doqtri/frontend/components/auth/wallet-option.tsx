@@ -5,7 +5,7 @@ import { VarialMark } from "@/components/brand/varial-mark";
 export function WalletOption({ next }: { next?: string }) {
   return (
     <>
-      <div className="eyebrow my-2 flex items-center gap-3 text-[10px]">
+      <div className="eyebrow my-2 flex items-center gap-3 text-2xs">
         <span className="bg-border h-px flex-1" />
         or
         <span className="bg-border h-px flex-1" />

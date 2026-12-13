@@ -68,7 +68,8 @@ function shell(referralsLive: boolean, pathname = "/vault/referrals") {
   );
 }
 
-const topBarTitle = (html: string) => /<h1[^>]*>([^<]*)<\/h1>/.exec(html)?.[1];
+// The phone top bar's title: a plain line, not a heading (DOQ-78).
+const topBarTitle = (html: string) => /<header[^>]*>[\s\S]*?<p[^>]*>([^<]*)<\/p>/.exec(html)?.[1];
 
 /** The classes of the ribbon button with this label: where it shows whether it's current. */
 const ribbonClasses = (html: string, label: string) =>
@@ -101,5 +102,15 @@ describe("once on", () => {
     const html = shell(true, "/vault/graph");
     expect(topBarTitle(html)).toBe("Graph view");
     expect(ribbonClasses(html, "Referrals")).toBe(ribbonClasses(html, "Templates"));
+  });
+});
+
+describe("landmarks (DOQ-78)", () => {
+  it("one main to skip to, the skip link first, and no heading in the top bar", () => {
+    const html = shell(true, "/vault/graph");
+    expect(html.match(/<main\b/g)).toHaveLength(1);
+    expect(html).toContain('<main id="main" tabindex="-1"');
+    expect(/<(a|button)\b[^>]*>([^<]*)/.exec(html)?.[2]).toBe("Skip to content");
+    expect(html).not.toContain("<h1");
   });
 });
