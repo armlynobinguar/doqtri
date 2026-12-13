@@ -101,7 +101,7 @@ export function ReferralsView({ inviteUrl }: { inviteUrl: string | null }) {
 
   return (
     <div className="h-full overflow-y-auto" data-testid="referrals-page">
-      <main className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6 sm:px-8 sm:py-8">
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6 sm:px-8 sm:py-8">
         <PageHeader
           title="Referrals"
           icon={<GiftIcon strokeWidth={1.5} />}
@@ -126,7 +126,7 @@ export function ReferralsView({ inviteUrl }: { inviteUrl: string | null }) {
         <footer className="text-muted-foreground mt-10 text-sm" data-testid="referrals-legal-links">
           <LegalLinks />
         </footer>
-      </main>
+      </div>
     </div>
   );
 }

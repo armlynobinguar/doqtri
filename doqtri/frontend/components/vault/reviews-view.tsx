@@ -13,7 +13,7 @@ import { PageHeader } from "@/components/ui/page-header";
  */
 export function ReviewsView({ items }: { items: InboxItem[] | null }) {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-8" data-testid="reviews-view">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-8" data-testid="reviews-view">
       <PageHeader
         title="Reviews"
         description="Notes you were invited to review. Each sign-off is a write-once attestation on DoqtriSignoff, signed by your wallet on the note's audit page."
@@ -60,6 +60,6 @@ export function ReviewsView({ items }: { items: InboxItem[] | null }) {
           ))}
         </ul>
       )}
-    </main>
+    </div>
   );
 }

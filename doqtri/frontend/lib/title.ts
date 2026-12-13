@@ -78,3 +78,8 @@ export function renameRefusal(title: string, others: string[]): string | null {
   if (isTitleTaken(title, others)) return `Another note is already called “${title}”`;
   return null;
 }
+
+/** The browser tab's title for a note, e.g. "Q3 plan · Doqtri" (DOQ-78). */
+export function noteTabTitle(title: string, suffix = ""): string {
+  return `${title}${suffix} · Doqtri`;
+}

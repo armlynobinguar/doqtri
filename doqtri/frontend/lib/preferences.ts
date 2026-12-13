@@ -67,16 +67,17 @@ export function applyPreferences(prefs: Preferences): void {
   root.style.colorScheme = theme;
   if (prefs.textSize === "medium") delete root.dataset.textSize;
   else root.dataset.textSize = prefs.textSize;
-  if (prefs.reduceMotion) root.dataset.reduceMotion = "";
+  // The OS setting counts too, as useReducedMotion() does: the switch can only add to it.
+  if (prefs.reduceMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches) root.dataset.reduceMotion = "";
   else delete root.dataset.reduceMotion;
   window.dispatchEvent(new CustomEvent("doqtri:preferences", { detail: prefs }));
 }
 
 /**
- * Runs inline in <head> before anything paints: the stored theme and text
- * size, without waiting for React. Must stay self-contained (it is stringified)
+ * Runs inline in <head> before anything paints: the stored theme, text size
+ * and motion (or the OS's reduced motion), without waiting for React. Must stay self-contained (it is stringified)
  * and agree with applyPreferences.
  */
 export const PREFERENCES_BOOT_SCRIPT = `(function(){try{var p=JSON.parse(localStorage.getItem(${JSON.stringify(
   PREFERENCES_KEY,
-)})||"{}");var t=p.theme==="light"||p.theme==="system"?p.theme:"dark";if(t==="system")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";var r=document.documentElement;r.classList.toggle("dark",t==="dark");r.classList.toggle("light",t==="light");r.dataset.colorMode=t;r.style.colorScheme=t;if(p.textSize==="small"||p.textSize==="large")r.dataset.textSize=p.textSize;if(p.reduceMotion===true)r.dataset.reduceMotion="";}catch(e){}})();`;
+)})||"{}");var t=p.theme==="light"||p.theme==="system"?p.theme:"dark";if(t==="system")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";var r=document.documentElement;r.classList.toggle("dark",t==="dark");r.classList.toggle("light",t==="light");r.dataset.colorMode=t;r.style.colorScheme=t;if(p.textSize==="small"||p.textSize==="large")r.dataset.textSize=p.textSize;if(p.reduceMotion===true||matchMedia("(prefers-reduced-motion: reduce)").matches)r.dataset.reduceMotion="";}catch(e){}})();`;

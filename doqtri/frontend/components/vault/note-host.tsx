@@ -1,9 +1,10 @@
 "use client";
 
-import { Component, type ReactNode } from "react";
+import { Component, useEffect, type ReactNode } from "react";
 import { DocWorkspace } from "@/components/vault/doc-workspace";
 import { useNoteStore } from "@/components/vault/note-store";
 import { VaultErrorNotice } from "@/components/vault/vault-error-notice";
+import { noteTabTitle } from "@/lib/title";
 
 /**
  * The open note's editor, in the vault shell's main pane (DOQ-43); see
@@ -13,10 +14,17 @@ import { VaultErrorNotice } from "@/components/vault/vault-error-notice";
  */
 export function NoteHost() {
   const store = useNoteStore();
+  // A client switch pushes the URL without new metadata, so the tab follows the note here.
+  const title = store?.shown?.title;
+  useEffect(() => {
+    if (title !== undefined) document.title = noteTabTitle(title);
+  }, [title]);
   if (!store?.shown) return null;
   const { shown, docs, unsaved, recheck, leave } = store;
   return (
     <NoteErrorBoundary key={shown.id}>
+      {/* The page's one heading; the visible title is an input in the title bar. */}
+      <h1 className="sr-only">{shown.title}</h1>
       <DocWorkspace
         key={shown.id}
         docs={docs}

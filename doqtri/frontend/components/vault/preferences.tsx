@@ -15,7 +15,8 @@ import {
  * Keeps this browser's display preferences in step with the account:
  * - a browser with nothing saved adopts the account's preferences (set on
  *   another device), and
- * - "Auto" follows the device switching between light and dark.
+ * - "Auto" follows the device switching between light and dark, and
+ * - the device's reduced-motion setting is followed as it changes.
  */
 export function PreferencesSync({ account }: { account: unknown }) {
   useEffect(() => {
@@ -32,8 +33,15 @@ export function PreferencesSync({ account }: { account: unknown }) {
       const prefs = readStoredPreferences();
       if (prefs?.theme === "system") applyPreferences(prefs);
     };
+    // The OS's reduced motion counts alongside the switch (DOQ-78), so follow it mid-session too.
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onMotion = () => applyPreferences(readStoredPreferences() ?? DEFAULT_PREFERENCES);
     media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
+    motion.addEventListener("change", onMotion);
+    return () => {
+      media.removeEventListener("change", onChange);
+      motion.removeEventListener("change", onMotion);
+    };
   }, []);
 
   return null;
