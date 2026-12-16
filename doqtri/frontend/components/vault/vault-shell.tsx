@@ -646,6 +646,8 @@ function VaultShellInner({
         <SettingsDialog
           identity={identity}
           noteCount={shownNotes.length}
+          workspaceName={workspace.name}
+          vaultExport={vaultExport}
           open={settingsOpen}
           onOpenChange={setSettingsOpen}
         />
