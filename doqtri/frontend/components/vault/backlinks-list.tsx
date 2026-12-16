@@ -3,6 +3,7 @@
 import { NoteLink } from "@/components/vault/note-store";
 import { useMemo } from "react";
 import { CornerDownLeftIcon } from "lucide-react";
+import { PanelSectionHeader } from "@/components/vault/panel-section";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { buildBacklinks } from "@/lib/wikilinks";
 import type { Doc } from "@/lib/types";
@@ -23,22 +24,21 @@ export function BacklinksList({
   return (
     <div
       data-testid="backlinks"
-      className="border-border flex h-[136px] shrink-0 flex-col border-t"
+      className="flex h-[136px] shrink-0 flex-col"
     >
-      <header className="flex h-9 shrink-0 items-center gap-2 px-3">
-        <span className="eyebrow">Backlinks</span>
-        <span className="text-label text-xs tabular-nums">
-          {backlinks.length}
-        </span>
-      </header>
+      <PanelSectionHeader
+        icon={<CornerDownLeftIcon />}
+        title="Backlinks"
+        action={<span className="text-label text-xs tabular-nums">{backlinks.length}</span>}
+      />
 
       <ScrollArea className="min-h-0 flex-1">
         {backlinks.length === 0 ? (
-          <p className="text-label px-3 pb-2 text-sm leading-relaxed">
+          <p className="text-label px-3 py-2 text-sm leading-relaxed">
             No other note links here yet.
           </p>
         ) : (
-          <ul className="pb-2">
+          <ul className="py-2">
             {backlinks.map((doc) => (
               <li key={doc.id}>
                 <NoteLink

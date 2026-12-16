@@ -11,8 +11,8 @@ import {
   LINK_INPUT_CLASS,
   LinkItemShell,
   LinkList,
-  LinkSection,
 } from "@/components/vault/node-link-list";
+import { PanelSection } from "@/components/vault/panel-section";
 import { DoqtriRegistry, type WriteReceipt } from "@/lib/stellar/contract-client";
 import { DoqtriError } from "@/lib/stellar/errors";
 import { loadWriteTarget, reportWorkspaceAssignment } from "@/lib/stellar/write-target";
@@ -299,8 +299,8 @@ export function GitHubLinks({
   }
 
   return (
-    <LinkSection
-      icon={<GitPullRequestIcon className="size-3.5" />}
+    <PanelSection
+      icon={<GitPullRequestIcon />}
       title="GitHub"
       action={
         links.length > 0 ? (
@@ -391,7 +391,7 @@ export function GitHubLinks({
       {canSign && ready.length > 1 ? (
         <p className="text-muted-foreground text-xs">Each node is a separate signature.</p>
       ) : null}
-    </LinkSection>
+    </PanelSection>
   );
 }
 

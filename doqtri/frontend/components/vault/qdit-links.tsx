@@ -11,8 +11,8 @@ import {
   LINK_INPUT_CLASS,
   LinkItemShell,
   LinkList,
-  LinkSection,
 } from "@/components/vault/node-link-list";
+import { PanelSection } from "@/components/vault/panel-section";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
   DOC_PROJECT_LINK_COLUMNS,
@@ -280,9 +280,9 @@ export function QditLinks({
     });
 
   return (
-    <LinkSection
+    <PanelSection
       testId="qdit-links"
-      icon={<MilestoneIcon className="size-3.5" />}
+      icon={<MilestoneIcon />}
       title="qdit"
       action={
         canEdit && pending.length > 0 ? (
@@ -574,6 +574,6 @@ export function QditLinks({
           )}
         </div>
       ) : null}
-    </LinkSection>
+    </PanelSection>
   );
 }
