@@ -61,3 +61,15 @@ export function noteFilenames(titles: string[]): string[] {
   }
   return names;
 }
+
+/** The zip's own name: the workspace and the (UTC) day, e.g. "Acme team - Doqtri 2026-12-16.zip". */
+export function archiveFilename(workspaceName: string, at: Date): string {
+  return `${safeName(workspaceName, "Vault")} - Doqtri ${at.toISOString().slice(0, 10)}.zip`;
+}
+
+/** Content-Disposition for a download called `filename`: an ASCII stand-in, then the real name (RFC 6266). */
+export function attachmentHeader(filename: string): string {
+  const ascii = filename.replace(/[^\x20-\x7e]/g, "_").replace(/["\\%]/g, "_");
+  const encoded = encodeURIComponent(filename).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${encoded}`;
+}
