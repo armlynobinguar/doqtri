@@ -6,39 +6,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import type { LinkableNode } from "@/lib/node-links";
 
 /**
- * The link list the ship panel shows for each provider (WP-2.5): a section
- * with a header, one card per linked heading, and a heading picker for the
- * next link. Split out of github-links.tsx, whose markup it keeps; each
+ * The link list the ship panel shows for each provider (WP-2.5): one card
+ * per linked heading, and a heading picker for the next link. Split out of github-links.tsx, whose markup it keeps; each
  * provider (GitHub, qdit) fills the cards and the form with its own parts.
  */
-
-export function LinkSection({
-  icon,
-  title,
-  action,
-  children,
-  testId,
-}: {
-  icon: ReactNode;
-  title: string;
-  /** Right of the title, e.g. GitHub's Check. */
-  action?: ReactNode;
-  children: ReactNode;
-  testId?: string;
-}) {
-  return (
-    <section className="border-border grid grid-cols-1 gap-2 border-t pt-3" data-testid={testId}>
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-foreground flex min-w-0 items-center gap-1.5 font-medium">
-          {icon}
-          {title}
-        </span>
-        {action ?? null}
-      </div>
-      {children}
-    </section>
-  );
-}
 
 /** The cards, or `empty` when there are none. */
 export function LinkList({ empty, children, count }: { empty: ReactNode; children: ReactNode; count: number }) {

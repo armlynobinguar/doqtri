@@ -7,8 +7,10 @@ import {
   FlagIcon,
   DownloadIcon,
   LinkIcon,
+  ListChecksIcon,
   Loader2Icon,
   RefreshCwIcon,
+  Share2Icon,
   StoreIcon,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -39,6 +41,7 @@ import { NODE_STATUSES, type NodeStatus } from "@/lib/stellar/types";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useWallet } from "@/components/vault/wallet-provider";
 import { NodeLinks } from "@/components/vault/node-links";
+import { PanelSection } from "@/components/vault/panel-section";
 import { IS_MAINNET, MARKET_CONTRACT_ID, SIGNOFF_CONTRACT_ID } from "@/lib/stellar/config";
 import { ReviewersPanel } from "@/components/vault/reviewers-panel";
 import { GithubPending } from "@/components/vault/github-pending";
@@ -695,350 +698,355 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
   }
 
   return (
-    <div className="border-border flex flex-col gap-3 border-t px-3 py-3.5 text-sm">
-      <div className="flex items-center justify-between gap-2">
-        <span className="eyebrow">Stellar proof</span>
-        <ProofStatus version={chainVersion} unanchored={unanchored} />
-      </div>
-
-      {noWallet ? (
-        <div
-          data-testid="no-wallet-notice"
-          className="glass text-muted-foreground grid gap-1.5 rounded-xl px-2.5 py-2 text-xs"
-        >
-          <span>
-            Anchoring on Stellar needs a wallet. Create one with a passkey — your fingerprint,
-            face, or device PIN. Doqtri covers the fees.
-          </span>
-          <Button
-            loading={creatingWallet}
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={creatingWallet}
-            className="h-6 justify-self-start px-2 text-xs max-lg:text-sm"
-            onClick={() => void createSmartWallet()}
+    <div className="text-sm">
+      <PanelSection
+        icon={<AnchorIcon />}
+        title="Stellar proof"
+        action={<ProofStatus version={chainVersion} unanchored={unanchored} />}
+      >
+        {noWallet ? (
+          <div
+            data-testid="no-wallet-notice"
+            className="glass text-muted-foreground grid gap-1.5 rounded-xl px-2.5 py-2 text-xs"
           >
-            {creatingWallet ? "Creating wallet…" : "Create passkey wallet"}
-          </Button>
-        </div>
-      ) : null}
-
-      {preparing ? (
-        <div
-          role="status"
-          data-testid="wallet-preparing-notice"
-          className="glass text-muted-foreground flex items-center gap-2 rounded-xl px-2.5 py-2 text-xs"
-        >
-          <Loader2Icon className="size-3.5 shrink-0 animate-spin" />
-          <span>
-            {smartWallet
-              ? "Getting your wallet ready: adding free test XLM for network fees. Usually about 10 seconds."
-              : "Funding your testnet account with Friendbot so it can pay network fees…"}
-          </span>
-        </div>
-      ) : null}
-
-      {lowBalance ? (
-        <div
-          role="alert"
-          data-testid="low-balance-notice"
-          className="glass relative grid gap-1.5 rounded-xl py-2 pr-2.5 pl-6 text-xs before:absolute before:top-[13px] before:left-2.5 before:size-1.5 before:rounded-full before:bg-warning before:shadow-[0_0_6px_var(--warning)]"
-        >
-          <span>
-            Your wallet has {formatXlm(wallet.walletXlm!)} XLM. Each write takes its network fee from the wallet, so
-            it needs at least {formatXlm(MAX_USER_FEE_STROOPS)} XLM to anchor.
-          </span>
-          <Button
-            loading={toppingUp}
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={toppingUp}
-            className="h-6 justify-self-start px-2 text-xs max-lg:text-sm"
-            onClick={() => void topUp()}
-          >
-            {toppingUp ? "Topping up…" : "Top up with test XLM"}
-          </Button>
-        </div>
-      ) : null}
-
-      {needsBackup && chainVersion != null ? (
-        <div
-          data-testid="backup-passkey-notice"
-          className="glass relative grid gap-1.5 rounded-xl py-2 pr-2.5 pl-6 text-xs before:absolute before:top-[13px] before:left-2.5 before:size-1.5 before:rounded-full before:bg-warning before:shadow-[0_0_6px_var(--warning)]"
-        >
-          <span>
-            This note is anchored with your only passkey. Add a backup on another device or a security key, so
-            losing this one doesn&apos;t lock it.
-          </span>
-          <Button
-            loading={addingPasskey}
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={addingPasskey}
-            className="h-6 justify-self-start px-2 text-xs max-lg:text-sm"
-            onClick={() => void addBackupPasskey()}
-          >
-            {addingPasskey ? "Adding passkey…" : "Add a backup passkey"}
-          </Button>
-        </div>
-      ) : null}
-
-      {!noWallet && !preparing && (fundingError || unfunded) ? (
-        <div
-          role="alert"
-          data-testid="funding-warning"
-          className="glass relative grid gap-1.5 rounded-xl py-2 pr-2.5 pl-6 text-xs before:absolute before:top-[13px] before:left-2.5 before:size-1.5 before:rounded-full before:bg-warning before:shadow-[0_0_6px_var(--warning)]"
-        >
-          <span>
-            {fundingError ??
-              "This wallet is not funded yet, so it cannot pay transaction fees."}
-          </span>
-          {!IS_MAINNET ? (
+            <span>
+              Anchoring on Stellar needs a wallet. Create one with a passkey — your fingerprint,
+              face, or device PIN. Doqtri covers the fees.
+            </span>
             <Button
-              loading={funding}
+              loading={creatingWallet}
               type="button"
               size="sm"
               variant="outline"
-              disabled={funding}
+              disabled={creatingWallet}
               className="h-6 justify-self-start px-2 text-xs max-lg:text-sm"
-              onClick={() => void fundAccount()}
+              onClick={() => void createSmartWallet()}
             >
-              Fund with Friendbot
+              {creatingWallet ? "Creating wallet…" : "Create passkey wallet"}
             </Button>
-          ) : null}
-        </div>
-      ) : null}
+          </div>
+        ) : null}
 
-      {markedDone ? (
-        <div
-          data-testid="marked-done"
-          className="glass flex items-center gap-2 rounded-xl px-2.5 py-2 text-sm max-lg:text-base"
-        >
-          <CircleCheckIcon className="text-success size-4 shrink-0" strokeWidth={2} aria-hidden />
-          <span className="flex-1">
-            Done · v{chainVersion}
-            {rootNode?.updatedAt ? (
-              <span className="text-muted-foreground"> · {new Date(rootNode.updatedAt * 1000).toLocaleDateString()}</span>
+        {preparing ? (
+          <div
+            role="status"
+            data-testid="wallet-preparing-notice"
+            className="glass text-muted-foreground flex items-center gap-2 rounded-xl px-2.5 py-2 text-xs"
+          >
+            <Loader2Icon className="size-3.5 shrink-0 animate-spin" />
+            <span>
+              {smartWallet
+                ? "Getting your wallet ready: adding free test XLM for network fees. Usually about 10 seconds."
+                : "Funding your testnet account with Friendbot so it can pay network fees…"}
+            </span>
+          </div>
+        ) : null}
+
+        {lowBalance ? (
+          <div
+            role="alert"
+            data-testid="low-balance-notice"
+            className="glass relative grid gap-1.5 rounded-xl py-2 pr-2.5 pl-6 text-xs before:absolute before:top-[13px] before:left-2.5 before:size-1.5 before:rounded-full before:bg-warning before:shadow-[0_0_6px_var(--warning)]"
+          >
+            <span>
+              Your wallet has {formatXlm(wallet.walletXlm!)} XLM. Each write takes its network fee from the wallet, so
+              it needs at least {formatXlm(MAX_USER_FEE_STROOPS)} XLM to anchor.
+            </span>
+            <Button
+              loading={toppingUp}
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={toppingUp}
+              className="h-6 justify-self-start px-2 text-xs max-lg:text-sm"
+              onClick={() => void topUp()}
+            >
+              {toppingUp ? "Topping up…" : "Top up with test XLM"}
+            </Button>
+          </div>
+        ) : null}
+
+        {needsBackup && chainVersion != null ? (
+          <div
+            data-testid="backup-passkey-notice"
+            className="glass relative grid gap-1.5 rounded-xl py-2 pr-2.5 pl-6 text-xs before:absolute before:top-[13px] before:left-2.5 before:size-1.5 before:rounded-full before:bg-warning before:shadow-[0_0_6px_var(--warning)]"
+          >
+            <span>
+              This note is anchored with your only passkey. Add a backup on another device or a security key, so
+              losing this one doesn&apos;t lock it.
+            </span>
+            <Button
+              loading={addingPasskey}
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={addingPasskey}
+              className="h-6 justify-self-start px-2 text-xs max-lg:text-sm"
+              onClick={() => void addBackupPasskey()}
+            >
+              {addingPasskey ? "Adding passkey…" : "Add a backup passkey"}
+            </Button>
+          </div>
+        ) : null}
+
+        {!noWallet && !preparing && (fundingError || unfunded) ? (
+          <div
+            role="alert"
+            data-testid="funding-warning"
+            className="glass relative grid gap-1.5 rounded-xl py-2 pr-2.5 pl-6 text-xs before:absolute before:top-[13px] before:left-2.5 before:size-1.5 before:rounded-full before:bg-warning before:shadow-[0_0_6px_var(--warning)]"
+          >
+            <span>
+              {fundingError ??
+                "This wallet is not funded yet, so it cannot pay transaction fees."}
+            </span>
+            {!IS_MAINNET ? (
+              <Button
+                loading={funding}
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={funding}
+                className="h-6 justify-self-start px-2 text-xs max-lg:text-sm"
+                onClick={() => void fundAccount()}
+              >
+                Fund with Friendbot
+              </Button>
             ) : null}
-          </span>
-        </div>
-      ) : canSign ? (
-        <Button
-          loading={doneStep !== null || preparing}
-          type="button"
-          size="sm"
-          data-testid="mark-done"
-          disabled={busy || unfunded || noWallet || lowBalance || preparing || signerLoading}
-          title="Save, anchor this version and record on Stellar that the mindmap is done"
-          className="w-full"
-          onClick={() => void markDone()}
-        >
-          <FlagIcon />
-          {doneStep === "saving"
-            ? "Saving…"
-            : doneStep === "anchoring"
-              ? "Anchoring…"
-              : preparing
-                  ? "Wallet getting ready…"
-                  : rootNode?.tool === DONE_TOOL
-                    ? "Mark this version done"
-                    : "Mark mindmap done"}
-        </Button>
-      ) : null}
+          </div>
+        ) : null}
 
-      {signingRefusal ? (
-        <p data-testid="signing-notice" className="glass text-muted-foreground rounded-xl px-2.5 py-2 text-xs">
-          {NOTE_SIGNING_NOTICE[signingRefusal]}
-        </p>
-      ) : (
-        <Button
-          loading={anchorStep !== null || preparing}
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={busy || unfunded || noWallet || lowBalance || preparing || upToDate || signerLoading}
-          title={
-            upToDate
-              ? "This version of the note is already anchored"
-              : preparing
-                ? "Your wallet is almost ready"
-                : undefined
-          }
-          className="w-full"
-          onClick={() => void saveAndAnchor()}
-        >
-          <AnchorIcon />
-          {anchorStep === "saving"
-            ? "Saving…"
-            : anchorStep === "signing"
-              ? "Signing & confirming…"
-              : preparing
-                ? "Wallet getting ready…"
-                : "Save & anchor"}
-        </Button>
-      )}
-      {canSign && paysOwnFees && !lowBalance ? (
-        <p className="text-muted-foreground text-xs" data-testid="fee-note">
-          Each write pays its network fee from your wallet, never more than {formatXlm(MAX_USER_FEE_STROOPS)} XLM.
-        </p>
-      ) : null}
-
-      {registrationPending ? (
-        <p data-testid="registration-pending" className="glass text-muted-foreground rounded-xl px-2.5 py-2 text-xs">
-          {REGISTRATION_PENDING}
-        </p>
-      ) : null}
-
-      {receipt ? (
-        <ReceiptCard receipt={receipt} onCopyHash={(hash) => void copy(hash, "Transaction hash")} />
-      ) : null}
-
-      {chainVersion != null ? (
-        <div className="flex gap-1.5">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="h-7 flex-1 px-2 text-xs max-lg:text-base"
-            onClick={() =>
-              void copy(`${window.location.origin}/d/${docId}`, "Audit link")
-            }
+        {markedDone ? (
+          <div
+            data-testid="marked-done"
+            className="glass flex items-center gap-2 rounded-xl px-2.5 py-2 text-sm max-lg:text-base"
           >
-            <LinkIcon />
-            Audit link
-          </Button>
+            <CircleCheckIcon className="text-success size-4 shrink-0" strokeWidth={2} aria-hidden />
+            <span className="flex-1">
+              Done · v{chainVersion}
+              {rootNode?.updatedAt ? (
+                <span className="text-muted-foreground"> · {new Date(rootNode.updatedAt * 1000).toLocaleDateString()}</span>
+              ) : null}
+            </span>
+          </div>
+        ) : canSign ? (
           <Button
+            loading={doneStep !== null || preparing}
+            type="button"
+            size="sm"
+            data-testid="mark-done"
+            disabled={busy || unfunded || noWallet || lowBalance || preparing || signerLoading}
+            title="Save, anchor this version and record on Stellar that the mindmap is done"
+            className="w-full"
+            onClick={() => void markDone()}
+          >
+            <FlagIcon />
+            {doneStep === "saving"
+              ? "Saving…"
+              : doneStep === "anchoring"
+                ? "Anchoring…"
+                : preparing
+                    ? "Wallet getting ready…"
+                    : rootNode?.tool === DONE_TOOL
+                      ? "Mark this version done"
+                      : "Mark mindmap done"}
+          </Button>
+        ) : null}
+
+        {signingRefusal ? (
+          <p data-testid="signing-notice" className="glass text-muted-foreground rounded-xl px-2.5 py-2 text-xs">
+            {NOTE_SIGNING_NOTICE[signingRefusal]}
+          </p>
+        ) : (
+          <Button
+            loading={anchorStep !== null || preparing}
             type="button"
             size="sm"
             variant="outline"
-            className="h-7 flex-1 px-2 text-xs max-lg:text-base"
-            disabled={unanchored || localHash == null}
+            disabled={busy || unfunded || noWallet || lowBalance || preparing || upToDate || signerLoading}
             title={
-              unanchored
-                ? "The note has changed since it was anchored. Save & anchor it first."
-                : "Download the exact text whose hash is on-chain"
+              upToDate
+                ? "This version of the note is already anchored"
+                : preparing
+                  ? "Your wallet is almost ready"
+                  : undefined
             }
-            onClick={downloadAnchored}
+            className="w-full"
+            onClick={() => void saveAndAnchor()}
           >
-            <DownloadIcon />
-            Anchored .md
+            <AnchorIcon />
+            {anchorStep === "saving"
+              ? "Saving…"
+              : anchorStep === "signing"
+                ? "Signing & confirming…"
+                : preparing
+                  ? "Wallet getting ready…"
+                  : "Save & anchor"}
           </Button>
-        </div>
-      ) : null}
-      {chainVersion != null ? <ShareEmbedButton docId={docId} /> : null}
+        )}
+        {canSign && paysOwnFees && !lowBalance ? (
+          <p className="text-muted-foreground text-xs" data-testid="fee-note">
+            Each write pays its network fee from your wallet, never more than {formatXlm(MAX_USER_FEE_STROOPS)} XLM.
+          </p>
+        ) : null}
 
-      {MARKET_CONTRACT_ID ? (
-        <>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={noWallet}
-            title={noWallet ? "Create a passkey wallet first" : "Share this note as a community template"}
-            className="h-7 w-full px-2 text-xs max-lg:text-base"
-            data-testid="publish-template"
-            onClick={() => setPublishOpen(true)}
-          >
-            <StoreIcon />
-            Publish as template
-          </Button>
-          {publishOpen ? (
-            <PublishTemplateDialog
-              key={docId}
-              open={publishOpen}
-              onOpenChange={setPublishOpen}
-              docId={docId}
-              title={title}
-              onSave={onSave}
-            />
+        {registrationPending ? (
+          <p data-testid="registration-pending" className="glass text-muted-foreground rounded-xl px-2.5 py-2 text-xs">
+            {REGISTRATION_PENDING}
+          </p>
+        ) : null}
+
+        {receipt ? (
+          <ReceiptCard receipt={receipt} onCopyHash={(hash) => void copy(hash, "Transaction hash")} />
+        ) : null}
+
+        {/* The version number lives with its history rather than in the header,
+            where it crowded the status and wrapped the "Stellar proof" title. */}
+        {hasVersionHistory(versionList) ? (
+          <VersionHistory
+            history={versionList}
+            current={chainVersion}
+            compareHref={diffHref(docId)}
+            stored={storedSnapshots}
+            onAddCopy={canSign && !history?.incomplete ? (version, file) => void addPastVersion(version, file) : null}
+          />
+        ) : chainVersion != null ? (
+          <div className="text-muted-foreground flex items-center justify-between gap-2 text-xs">
+            On-chain version
+            <StatusTag tone="onchain" className="font-mono">
+              v{chainVersion}
+            </StatusTag>
+          </div>
+        ) : null}
+      </PanelSection>
+
+      {chainVersion != null || MARKET_CONTRACT_ID ? (
+        <PanelSection icon={<Share2Icon />} title="Share">
+          {chainVersion != null ? (
+            <div className="flex gap-1.5">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-7 flex-1 px-2 text-xs max-lg:text-base"
+                onClick={() =>
+                  void copy(`${window.location.origin}/d/${docId}`, "Audit link")
+                }
+              >
+                <LinkIcon />
+                Audit link
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-7 flex-1 px-2 text-xs max-lg:text-base"
+                disabled={unanchored || localHash == null}
+                title={
+                  unanchored
+                    ? "The note has changed since it was anchored. Save & anchor it first."
+                    : "Download the exact text whose hash is on-chain"
+                }
+                onClick={downloadAnchored}
+              >
+                <DownloadIcon />
+                Anchored .md
+              </Button>
+            </div>
           ) : null}
-        </>
-      ) : null}
+          {chainVersion != null ? <ShareEmbedButton docId={docId} /> : null}
 
-      {chainVersion != null && publishHeadings !== undefined ? (
-        <label
-          className="text-muted-foreground flex items-center gap-2 text-xs"
-          title={canPublishHeadings ? undefined : "Only an admin of this workspace can change this"}
-        >
-          <input
-            type="checkbox"
-            className="accent-primary"
-            checked={publishHeadings === true}
-            disabled={publishHeadings === null || !canPublishHeadings}
-            onChange={(e) => (e.target.checked ? setConfirmPublic("headings") : void togglePublishHeadings(false))}
+          {MARKET_CONTRACT_ID ? (
+            <>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={noWallet}
+                title={noWallet ? "Create a passkey wallet first" : "Share this note as a community template"}
+                className="h-7 w-full px-2 text-xs max-lg:text-base"
+                data-testid="publish-template"
+                onClick={() => setPublishOpen(true)}
+              >
+                <StoreIcon />
+                Publish as template
+              </Button>
+              {publishOpen ? (
+                <PublishTemplateDialog
+                  key={docId}
+                  open={publishOpen}
+                  onOpenChange={setPublishOpen}
+                  docId={docId}
+                  title={title}
+                  onSave={onSave}
+                />
+              ) : null}
+            </>
+          ) : null}
+
+          {chainVersion != null && publishHeadings !== undefined ? (
+            <label
+              className="text-muted-foreground flex items-center gap-2 text-xs"
+              title={canPublishHeadings ? undefined : "Only an admin of this workspace can change this"}
+            >
+              <input
+                type="checkbox"
+                className="accent-primary"
+                checked={publishHeadings === true}
+                disabled={publishHeadings === null || !canPublishHeadings}
+                onChange={(e) => (e.target.checked ? setConfirmPublic("headings") : void togglePublishHeadings(false))}
+              />
+              Show headings on public page
+            </label>
+          ) : null}
+          {chainVersion != null && publishSnapshots !== undefined ? (
+            <label
+              className="text-muted-foreground flex items-center gap-2 text-xs"
+              title={
+                canPublishHeadings
+                  ? "Anyone can then read each anchored version's full text, and the plan vs shipped page checks it against the ledger in their browser"
+                  : "Only an admin of this workspace can change this"
+              }
+            >
+              <input
+                type="checkbox"
+                className="accent-primary"
+                checked={publishSnapshots === true}
+                disabled={publishSnapshots === null || !canPublishHeadings}
+                onChange={(e) => (e.target.checked ? setConfirmPublic("snapshots") : void togglePublishSnapshots(false))}
+                data-testid="publish-snapshots"
+              />
+              Publish anchored versions&apos; text
+            </label>
+          ) : null}
+          <ConfirmDialog
+            open={confirmPublic !== null}
+            onOpenChange={(open) => !open && setConfirmPublic(null)}
+            title={confirmPublic === "snapshots" ? "Publish the text of anchored versions?" : "Show headings on the public page?"}
+            description={
+              confirmPublic === "snapshots"
+                ? "Anyone who opens this note's public pages can read the full text of each anchored version. You can turn it off later, but anyone could have copied the text by then."
+                : "Anyone who opens this note's public page can read its title and headings. The rest of the text stays private."
+            }
+            confirmLabel={confirmPublic === "snapshots" ? "Publish text" : "Show headings"}
+            onConfirm={() =>
+              void (confirmPublic === "snapshots" ? togglePublishSnapshots(true) : togglePublishHeadings(true))
+            }
           />
-          Show headings on public page
-        </label>
-      ) : null}
-      {chainVersion != null && publishSnapshots !== undefined ? (
-        <label
-          className="text-muted-foreground flex items-center gap-2 text-xs"
-          title={
-            canPublishHeadings
-              ? "Anyone can then read each anchored version's full text, and the plan vs shipped page checks it against the ledger in their browser"
-              : "Only an admin of this workspace can change this"
-          }
-        >
-          <input
-            type="checkbox"
-            className="accent-primary"
-            checked={publishSnapshots === true}
-            disabled={publishSnapshots === null || !canPublishHeadings}
-            onChange={(e) => (e.target.checked ? setConfirmPublic("snapshots") : void togglePublishSnapshots(false))}
-            data-testid="publish-snapshots"
-          />
-          Publish anchored versions&apos; text
-        </label>
-      ) : null}
-      <ConfirmDialog
-        open={confirmPublic !== null}
-        onOpenChange={(open) => !open && setConfirmPublic(null)}
-        title={confirmPublic === "snapshots" ? "Publish the text of anchored versions?" : "Show headings on the public page?"}
-        description={
-          confirmPublic === "snapshots"
-            ? "Anyone who opens this note's public pages can read the full text of each anchored version. You can turn it off later, but anyone could have copied the text by then."
-            : "Anyone who opens this note's public page can read its title and headings. The rest of the text stays private."
-        }
-        confirmLabel={confirmPublic === "snapshots" ? "Publish text" : "Show headings"}
-        onConfirm={() =>
-          void (confirmPublic === "snapshots" ? togglePublishSnapshots(true) : togglePublishHeadings(true))
-        }
-      />
-
-      {/* The version number lives with its history rather than in the header,
-          where it crowded the status and wrapped the "Stellar proof" label. */}
-      {hasVersionHistory(versionList) ? (
-        <VersionHistory
-          history={versionList}
-          current={chainVersion}
-          compareHref={diffHref(docId)}
-          stored={storedSnapshots}
-          onAddCopy={canSign && !history?.incomplete ? (version, file) => void addPastVersion(version, file) : null}
-        />
-      ) : chainVersion != null ? (
-        <div className="text-muted-foreground flex items-center justify-between gap-2 text-xs">
-          On-chain version
-          <StatusTag tone="onchain" className="font-mono">
-            v{chainVersion}
-          </StatusTag>
-        </div>
-      ) : null}
-
-      {canSign && chainDoc ? (
-        <GithubPending
-          key={`github-pending-${docId}`}
-          docId={docId}
-          chainHash={chainDoc.contentHash}
-          labels={new Map(flatNodes.map((n) => [n.id, n.label]))}
-          onAnchored={() => void refreshChain()}
-        />
+        </PanelSection>
       ) : null}
 
       {canSign ? (
-        <>
+        <PanelSection icon={<ListChecksIcon />} title="Node status">
+          {chainDoc ? (
+            <GithubPending
+              key={`github-pending-${docId}`}
+              docId={docId}
+              chainHash={chainDoc.contentHash}
+              labels={new Map(flatNodes.map((n) => [n.id, n.label]))}
+              onAnchored={() => void refreshChain()}
+            />
+          ) : null}
+
           <label className="text-muted-foreground grid gap-1">
             Node
             <Select
@@ -1107,7 +1115,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
             <RefreshCwIcon />
             Sync node status
           </Button>
-        </>
+        </PanelSection>
       ) : null}
 
       {SIGNOFF_CONTRACT_ID && chainVersion != null ? (

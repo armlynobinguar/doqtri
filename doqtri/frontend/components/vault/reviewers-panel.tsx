@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { UserCheckIcon, XIcon } from "lucide-react";
+import { PanelSection } from "@/components/vault/panel-section";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -161,11 +162,7 @@ export function ReviewersPanel({ docId, owner, version }: { docId: string; owner
   const emailOf = new Map((invites ?? []).filter((i) => i.invitedEmail).map((i) => [i.reviewerAddress, i.invitedEmail!]));
 
   return (
-    <section aria-label="Reviewers" data-testid="reviewers-panel" className="grid gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <span className="eyebrow">Reviewers</span>
-        <SignoffStatus progress={progress} />
-      </div>
+    <PanelSection icon={<UserCheckIcon />} title="Reviewers" action={<SignoffStatus progress={progress} />} testId="reviewers-panel">
       {reviewers === null ? (
         <p className="text-muted-foreground text-xs">Reading reviewers from the ledger…</p>
       ) : reviewers === "error" ? (
@@ -290,6 +287,6 @@ export function ReviewersPanel({ docId, owner, version }: { docId: string; owner
           onCopyHash={(hash) => void navigator.clipboard.writeText(hash).then(() => toast.success("Transaction hash copied"))}
         />
       ) : null}
-    </section>
+    </PanelSection>
   );
 }

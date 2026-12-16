@@ -609,7 +609,7 @@ export function DocWorkspace({
           </div>
         )}
         {mobileView === "ship" && (
-          <div className="bg-sidebar min-h-0 flex-1 overflow-y-auto [&>*:first-child]:border-t-0">
+          <div className="bg-sidebar min-h-0 flex-1 overflow-y-auto">
             <ShipPanel docId={active.id} title={title} markdown={markdown} onSave={saveNow} />
           </div>
         )}
