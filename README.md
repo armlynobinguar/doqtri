@@ -102,6 +102,8 @@ Every semantic change bumps an on-chain version; every shipped node leaves a rec
 - **Imports that never lose your file:** PDF/DOCX → markdown with live per-step progress,
   retries, and an “import without AI” fallback
 - Rename and delete notes; anchored notes are protected from deletion
+- **Vault export:** download every note in a workspace as a zip of markdown files, each the note's exact
+  text, with a `doqtri-export.json` manifest of document ids and SHA-256 hashes
 
 **Mindmap Studio**
 - Themes (Monochrome, Neon Grid, Aurora, Blueprint, Paper…), fonts and layouts
@@ -602,10 +604,11 @@ Every gap the 50 testnet testers reported is now closed:
       and "Signed off by N" on the badge, embed card and diff, read from DoqtriSignoff (DOQ-75)
 - [x] Auto-verify from GitHub: a signed webhook moves linked nodes to Built and Verified, anchored by
       an opt-in, revocable bot editor or confirmed with one tap (DOQ-76)
+- [x] Undo for AI regenerate (DOQ-74, WP-4.9)
+- [x] Vault export: every note in a workspace as a markdown zip
 
 ### Next
 
-- [ ] Vault export to a markdown zip, and undo for AI regenerate
 - [ ] Run the live app on mainnet, with fee estimates shown before every write
 
 ## License
