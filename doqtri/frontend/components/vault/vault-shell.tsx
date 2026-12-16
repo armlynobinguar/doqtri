@@ -40,6 +40,7 @@ import type { FailedImport, NoteSummary, VaultIdentity } from "@/lib/types";
 import type { WorkspaceChoice } from "@/lib/workspace-scope";
 import { ActiveWorkspaceProvider, useActiveWorkspace } from "@/components/vault/workspace-context";
 import { WorkspaceSwitcher } from "@/components/vault/workspace-switcher";
+import { useVaultExport } from "@/components/vault/use-vault-export";
 import { vaultShortcut } from "@/lib/vault-shortcuts";
 import {
   NavigationOverlay,
@@ -134,6 +135,7 @@ function VaultShellInner({
   const { navigating, isNavigating } = useNavigationStatus();
   const { wordCount, saveState, retrySave } = useVaultStatus();
   const { active: workspace, canCreate } = useActiveWorkspace();
+  const vaultExport = useVaultExport();
   // The vault's copy of the notes, which the note host shows (DOQ-43).
   const noteStore = useNoteStore();
   const noteDeleted = noteStore?.deleted;
@@ -476,7 +478,7 @@ function VaultShellInner({
     <FileExplorer
       notes={shownNotes}
       activeId={activeId}
-      header={<WorkspaceSwitcher />}
+      header={<WorkspaceSwitcher vaultExport={vaultExport} noteCount={shownNotes.length} />}
       canCreate={canCreate}
       creating={creating}
       onNewNote={() => void handleNewNote()}
@@ -644,6 +646,8 @@ function VaultShellInner({
         <SettingsDialog
           identity={identity}
           noteCount={shownNotes.length}
+          workspaceName={workspace.name}
+          vaultExport={vaultExport}
           open={settingsOpen}
           onOpenChange={setSettingsOpen}
         />

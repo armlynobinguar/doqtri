@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BriefcaseIcon, CheckIcon, ChevronsUpDownIcon, Loader2Icon, PlusIcon, UserRoundIcon, UsersIcon } from "lucide-react";
+import { BriefcaseIcon, CheckIcon, ChevronsUpDownIcon, DownloadIcon, Loader2Icon, PlusIcon, UserRoundIcon, UsersIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -21,6 +21,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import type { VaultExportAction } from "@/components/vault/use-vault-export";
 import { useNavigate } from "@/components/vault/navigation";
 import { useActiveWorkspace } from "@/components/vault/workspace-context";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -43,11 +44,18 @@ const ROLE_LABEL: Record<WorkspaceChoice["role"], string> = {
 
 /**
  * Picks the workspace the vault shows (WP-1.7), opens its members screen,
- * and creates a new one. Sits
- * at the top of the file explorer, so it is in the docked explorer on a
+ * downloads its notes, and creates a new one. Sits at the top of the file explorer, so it is in the docked explorer on a
  * desktop and in the notes drawer on a phone.
  */
-export function WorkspaceSwitcher({ className }: { className?: string }) {
+export function WorkspaceSwitcher({
+  className,
+  vaultExport,
+  noteCount,
+}: {
+  className?: string;
+  vaultExport: VaultExportAction;
+  noteCount: number;
+}) {
   const { active, workspaces, switchingTo, switchTo } = useActiveWorkspace();
   const [creating, setCreating] = useState(false);
   const navigate = useNavigate();
@@ -95,6 +103,15 @@ export function WorkspaceSwitcher({ className }: { className?: string }) {
           <DropdownMenuItem data-testid="manage-members" disabled={busy} onClick={() => navigate(membersPath(active.id))}>
             <UsersIcon />
             Manage members
+          </DropdownMenuItem>
+          {/* Every member again: a viewer can read every note already. */}
+          <DropdownMenuItem
+            data-testid="export-notes"
+            disabled={busy || vaultExport.exporting || noteCount === 0}
+            onClick={vaultExport.exportNotes}
+          >
+            <DownloadIcon />
+            Export notes (.zip)
           </DropdownMenuItem>
           <DropdownMenuItem data-testid="new-workspace" disabled={busy} onClick={() => setCreating(true)}>
             <PlusIcon />

@@ -22,6 +22,7 @@ const TOC: [id: string, label: string][] = [
   ["quick-start", "Quick start"],
   ["notes", "Writing notes"],
   ["import", "Importing documents"],
+  ["export", "Exporting notes"],
   ["mindmaps", "Mindmaps"],
   ["anchor", "Anchoring on Stellar"],
   ["nodes", "Node status"],
@@ -180,6 +181,29 @@ export default function DocsPage() {
               <li>Mindmap — generated from the new headings</li>
             </ol>
             <p>If a stage fails, the import can be retried from the archived original without uploading again.</p>
+          </section>
+
+          <section id="export" className={styles.section}>
+            <h2>Exporting notes</h2>
+            <p>
+              <b>Export notes</b>, in the workspace menu above your notes and in Settings, downloads every note of the
+              workspace you&rsquo;re in as a zip. Anyone in the workspace can do it, viewers included.
+            </p>
+            <ul className={styles.list}>
+              <li>
+                One <code>.md</code> file per note, named after its title, so <code>[[links]]</code> keep working when
+                you open the folder in Obsidian. Characters a file name can&rsquo;t have, such as <code>/</code> and{" "}
+                <code>:</code>, become <code>-</code>.
+              </li>
+              <li>
+                Each file is the note&rsquo;s exact text. If a note hasn&rsquo;t changed since you anchored it, its file
+                has the same hash as its latest version on Stellar.
+              </li>
+              <li>
+                <code>doqtri-export.json</code> lists each note&rsquo;s title, file, document id, dates and SHA-256 hash.
+              </li>
+            </ul>
+            <p>Mindmap styles, node statuses, earlier versions and uploaded originals aren&rsquo;t in the zip.</p>
           </section>
 
           <section id="mindmaps" className={styles.section}>
