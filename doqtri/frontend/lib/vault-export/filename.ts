@@ -36,3 +36,28 @@ export function safeName(text: string, fallback: string): string {
   if (!name) return fallback;
   return RESERVED.test(name) ? `_${name}` : name;
 }
+
+/** Titles compare like this in the vault, and file names do on Windows and macOS. */
+const key = (value: string) => value.normalize("NFC").toLowerCase();
+
+/**
+ * One distinct `.md` name per title, in the order given. Titles are unique in
+ * a workspace but their cleaned names may not be ("a/b" and "a:b"), so later
+ * ones get a counter. A title that needed no cleaning claims its name first:
+ * [[links]] to it keep resolving to its own file.
+ */
+export function noteFilenames(titles: string[]): string[] {
+  const bases = titles.map((title) => safeName(title, "Untitled"));
+  const exact = bases.map((base, i) => base === titles[i].normalize("NFC").trim());
+  const order = [...titles.keys()].sort((a, b) => Number(exact[b]) - Number(exact[a]) || a - b);
+
+  const used = new Set<string>();
+  const names = new Array<string>(titles.length);
+  for (const i of order) {
+    let name = bases[i];
+    for (let counter = 2; used.has(key(name)); counter += 1) name = `${bases[i]} ${counter}`;
+    used.add(key(name));
+    names[i] = `${name}.md`;
+  }
+  return names;
+}

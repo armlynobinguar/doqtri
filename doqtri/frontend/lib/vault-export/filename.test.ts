@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { safeName } from "./filename";
+import { noteFilenames, safeName } from "./filename";
 
 const name = (title: string) => safeName(title, "Untitled");
 
@@ -34,5 +34,19 @@ describe("safeName", () => {
     const cut = name("🚀".repeat(100));
     expect(cut).toBe("🚀".repeat(50));
     expect(new TextEncoder().encode(cut).length).toBeLessThanOrEqual(200);
+  });
+});
+
+describe("noteFilenames", () => {
+  it("names each file after its note, in order", () => {
+    expect(noteFilenames(["Pricing", "Roadmap"])).toEqual(["Pricing.md", "Roadmap.md"]);
+  });
+
+  it("numbers names that only clash once cleaned, whatever their case", () => {
+    expect(noteFilenames(["a/b", "A:B", "a|b"])).toEqual(["a-b.md", "A-B 2.md", "a-b 3.md"]);
+  });
+
+  it("gives a name to the note really called that, even when it comes later", () => {
+    expect(noteFilenames(["a/b", "a-b", "a-b 2"])).toEqual(["a-b 3.md", "a-b.md", "a-b 2.md"]);
   });
 });
