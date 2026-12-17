@@ -531,9 +531,10 @@ function VaultShellInner({
 
         <div className="flex min-h-0 flex-1">
           <Ribbon
-            // On the vault-wide views the URL is the truth; elsewhere the last
-            // ribbon click is, since those actions only toggle panels.
-            active={routeAction ?? ribbonActive}
+            // On the vault-wide views and the account pages the URL is the
+            // truth; elsewhere the last ribbon click is, since those actions
+            // only toggle panels.
+            active={routeAction ?? (accountPage ? undefined : ribbonActive)}
             onAction={handleRibbonAction}
             isAdmin={isAdmin}
             referralsLive={referralsLive}

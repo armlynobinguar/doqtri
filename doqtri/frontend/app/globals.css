@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* An item whose track has no placed pill yet, so it marks itself active (components/ui/glide-pill.tsx). */
+@custom-variant unglided (&:not([data-glide] *));
 
 /*
  * The app's type scale, in px. Font size only: line height comes from the
@@ -280,9 +282,10 @@ html.light {
   color-scheme: light;
 }
 
-/* Motion: anything entering. */
+/* Motion: the edge that moves first (and anything entering), and the edge that catches up. */
 :root {
   --ease-lead: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-trail: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 /* Profile → Settings → Text size: the editor scales its font and line height together. */

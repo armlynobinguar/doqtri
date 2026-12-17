@@ -25,8 +25,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { GlidePill } from "@/components/ui/glide-pill";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
 
 export type RibbonAction = "files" | "search" | "templates" | "graph" | "mindmap" | "referrals" | "settings";
 
@@ -50,10 +50,9 @@ export function ribbonRouteAction(segment: string | undefined, referralsLive: bo
 }
 
 const BUTTON =
-  "text-sidebar-foreground/70 hover:text-foreground relative flex size-9 items-center justify-center rounded-[10px] border border-transparent transition-colors hover:bg-glass focus-visible:focus-ring";
-
-const ACTIVE =
-  "text-foreground bg-sidebar-accent border-glass-lo shadow-[inset_0_1px_0_0_var(--glass-hi)] before:bg-foreground before:absolute before:top-2 before:bottom-2 before:-left-[7px] before:w-0.5 before:rounded-full before:shadow-[0_0_8px_var(--foreground)]";
+  "text-sidebar-foreground/70 hover:text-foreground relative flex size-9 items-center justify-center rounded-[10px] border border-transparent transition-colors not-data-active:hover:bg-glass focus-visible:focus-ring data-active:text-foreground data-active:transition-[color] " +
+  // Until the pill is placed, the active item draws the same tile and light bar.
+  "unglided:data-active:border-glass-lo unglided:data-active:bg-sidebar-accent unglided:data-active:shadow-[inset_0_1px_0_0_var(--glass-hi)] unglided:data-active:before:bg-foreground unglided:data-active:before:absolute unglided:data-active:before:top-2 unglided:data-active:before:bottom-2 unglided:data-active:before:-left-[7px] unglided:data-active:before:w-0.5 unglided:data-active:before:rounded-full unglided:data-active:before:shadow-[0_0_8px_var(--foreground)]";
 
 export function Ribbon({
   active,
@@ -73,8 +72,10 @@ export function Ribbon({
   return (
     <nav
       aria-label="Primary"
-      className="bg-sidebar border-border hidden w-14 shrink-0 flex-col items-center gap-1.5 border-r py-3 lg:flex"
+      className="bg-sidebar border-border relative hidden w-14 shrink-0 flex-col items-center gap-1.5 border-r py-3 lg:flex"
     >
+      {/* The active item's tile, with a light bar on the rail's edge. */}
+      <GlidePill className="bg-sidebar-accent border-glass-lo rounded-[10px] border shadow-[inset_0_1px_0_0_var(--glass-hi)] before:bg-foreground before:absolute before:top-2 before:bottom-2 before:-left-[7px] before:w-0.5 before:rounded-full before:shadow-[0_0_8px_var(--foreground)]" />
       <Link
         href="/"
         aria-label="Doqtri home"
@@ -87,7 +88,8 @@ export function Ribbon({
           <TooltipTrigger
             aria-label={label}
             onClick={() => onAction(id)}
-            className={cn(BUTTON, active === id && ACTIVE)}
+            data-active={active === id ? "" : undefined}
+            className={BUTTON}
           >
             <Icon className="size-[17px]" strokeWidth={1.5} />
           </TooltipTrigger>
@@ -104,7 +106,7 @@ export function Ribbon({
           side="right"
           align="end"
           current={accountPage}
-          className={cn(BUTTON, accountPage && ACTIVE)}
+          className={BUTTON}
         />
       </div>
     </nav>

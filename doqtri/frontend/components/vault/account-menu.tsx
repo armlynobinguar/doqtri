@@ -419,7 +419,7 @@ function AccountTrigger({
   className?: string;
   label: string;
   tone: "ok" | "warn";
-  /** On an account page: the avatar shows as current. The ribbon styles its own. */
+  /** On an account page: the avatar shows as current. The ribbon marks its own by data-active. */
   active: boolean;
 }) {
   if (variant === "avatar") {
@@ -453,6 +453,7 @@ function AccountTrigger({
         render={<DropdownMenuTrigger />}
         aria-label={label}
         data-testid="ribbon-profile"
+        data-active={active ? "" : undefined}
         className={className}
       >
         <span className="relative flex">
