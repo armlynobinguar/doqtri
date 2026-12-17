@@ -25,6 +25,7 @@ const TOC: [id: string, label: string][] = [
   ["export", "Exporting notes"],
   ["mindmaps", "Mindmaps"],
   ["comments", "Comments"],
+  ["due", "Owners & due dates"],
   ["anchor", "Anchoring on Stellar"],
   ["nodes", "Node status"],
   ["audit", "Public audit"],
@@ -204,7 +205,7 @@ export default function DocsPage() {
                 <code>doqtri-export.json</code> lists each note&rsquo;s title, file, document id, dates and SHA-256 hash.
               </li>
             </ul>
-            <p>Comments, mindmap styles, node statuses, earlier versions and uploaded originals aren&rsquo;t in the zip.</p>
+            <p>Comments, owners and due dates, mindmap styles, node statuses, earlier versions and uploaded originals aren&rsquo;t in the zip.</p>
           </section>
 
           <section id="mindmaps" className={styles.section}>
@@ -249,6 +250,31 @@ export default function DocsPage() {
               Comments aren&rsquo;t part of the note: they never change its hash, never go on-chain and never show on
               public pages.
             </p>
+          </section>
+
+          <section id="due" className={styles.section}>
+            <h2>Owners &amp; due dates</h2>
+            <p>
+              Under <b>Owners &amp; dates</b> in a note&rsquo;s right panel, an editor gives the note or any heading an
+              owner from the workspace and a due date. The Mindmap tab shows both beside the node, in red when it is
+              late.
+            </p>
+            <ul className={styles.list}>
+              <li>
+                <b>Due</b> — in the ribbon (in the account menu on a phone): everything planned in the workspace, late
+                first. Narrow it to <b>Mine</b> or to what has <b>No owner</b>.
+              </li>
+              <li>
+                <b>Done</b> comes from Stellar, not from a checkbox: a heading is done once its Built or Verified status
+                is on-chain, or once the whole mindmap was marked done after it was planned.
+              </li>
+              <li>
+                <b>Late</b> means the day has passed where you are and the heading isn&rsquo;t done. Something due today
+                isn&rsquo;t late yet.
+              </li>
+              <li>Both follow their heading when it moves or is renamed, like comments do.</li>
+            </ul>
+            <p>Owners and due dates stay in the workspace: they aren&rsquo;t anchored and public pages don&rsquo;t show them.</p>
           </section>
 
           <section id="anchor" className={styles.section}>

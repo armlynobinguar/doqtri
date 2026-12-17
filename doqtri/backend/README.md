@@ -77,6 +77,7 @@ prompts/      The two AI prompts, mirrored from lib/openai.ts
 20261206120000_github_auto_verify.sql      # applied 2026-12-07 as `github_auto_verify` (WP-4.8, DOQ-76)
 20261210100000_keeper_runs.sql             # NOT yet applied (WP-4.8, DOQ-77): apply before the keeper reports to the app
 20261217100000_note_comments.sql           # NOT yet applied (WP-1.7): apply before deploying; until then the Comments section says it could not load
+20261217110000_node_plans.sql              # NOT yet applied (WP-1.7): apply after note_comments, before deploying; until then Owners & dates says it could not load
 ```
 
 Files marked "NOT recorded" were added without updating this list, so whether they are
@@ -391,6 +392,15 @@ Two supporting tables:
   inbox. Saves move threads with their headings through
   `remap_comment_threads()` (service role, `lib/node-anchor-save.ts`). Tests:
   `tests/note_comments.test.sql`.
+- `public.node_plans` — who owns a heading (or the note, `root`) and when it
+  is due (WP-1.7), one row per node. Members of the note's workspace read;
+  editors write, only through `set_node_plan()`, which also checks that an
+  owner is a member. Whether the work is done isn't stored: the app reads it
+  from the ledger (`lib/plans/progress.ts`). Because the ledger keeps statuses
+  by positional node id, `remap_node_plans()` (service role, on each save)
+  records in `trail` which ids a heading had and when, so a status signed for
+  another heading is never taken for this one's. Tests:
+  `tests/node_plans.test.sql`.
 
 The notes table itself is still the only live content store (snapshots hold past anchored versions). There are deliberately **no** graph tables: nodes and
 edges are parsed from `markdown` at render time by `lib/wikilinks.ts`, so the

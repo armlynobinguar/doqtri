@@ -7,10 +7,13 @@ import { GraphPanel } from "@/components/vault/graph-panel";
 import { MindmapPanel } from "@/components/vault/mindmap-panel";
 import { BacklinksList } from "@/components/vault/backlinks-list";
 import { CommentsPanel } from "@/components/vault/comments-panel";
+import { PlanChip } from "@/components/vault/plan-due";
+import { PlansPanel } from "@/components/vault/plans-panel";
 import { ShipPanel } from "@/components/vault/ship-panel";
 import { useVaultStatus, type RightTab } from "@/components/vault/vault-status";
 import type { MindmapRebuild } from "@/components/vault/use-mindmap-rebuild";
 import { useComments } from "@/hooks/use-comments";
+import { useNotePlans } from "@/hooks/use-plans";
 import { openThreadCounts } from "@/lib/comments/threads";
 import type { Doc } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -41,7 +44,17 @@ export function RightPanel({
   // The node being commented on: a heading, or the note itself.
   const [place, setPlace] = useState("root");
   const openThreads = useMemo(() => openThreadCounts(comments.threads), [comments.threads]);
+  const plans = useNotePlans(activeId);
+  // The node whose owner and due date are being set.
+  const [planned, setPlanned] = useState("root");
   const commentsRef = useRef<HTMLDivElement | null>(null);
+
+  const plansRef = useRef<HTMLDivElement | null>(null);
+
+  function showPlan(nodeId: string) {
+    setPlanned(nodeId);
+    plansRef.current?.scrollIntoView({ block: "start" });
+  }
 
   function commentOn(nodeId: string) {
     setPlace(nodeId);
@@ -97,18 +110,25 @@ export function RightPanel({
               title={title}
               markdown={markdown}
               concept={concept}
-              nodeAside={
-                comments.state === "ready"
-                  ? (heading) => (
+              nodeAside={(heading) => {
+                const plan = plans.plans.find((p) => p.nodeId === heading.id && !p.detached);
+                return (
+                  <span className="flex min-w-0 shrink-0 items-center">
+                    {plan ? <PlanChip plan={plan} today={plans.today} handles={plans.handles} onOpen={() => showPlan(heading.id)} /> : null}
+                    {comments.state === "ready" ? (
                       <NodeComments label={heading.label} count={openThreads.get(heading.id) ?? 0} onOpen={() => commentOn(heading.id)} />
-                    )
-                  : undefined
-              }
+                    ) : null}
+                  </span>
+                );
+              }}
             />
           )}
         </div>
 
         <BacklinksList docs={docs} activeId={activeId} />
+        <div className="shrink-0" ref={plansRef}>
+          <PlansPanel docId={activeId} title={title} markdown={markdown} plans={plans} node={planned} onNode={setPlanned} />
+        </div>
         <div className="shrink-0" ref={commentsRef}>
           <CommentsPanel title={title} markdown={markdown} notes={comments} place={place} onPlace={setPlace} />
         </div>

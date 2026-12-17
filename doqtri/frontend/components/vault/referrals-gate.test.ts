@@ -184,6 +184,7 @@ describe("the ribbon", () => {
       expect(ribbonRouteAction("graph", live)).toBe("graph");
       expect(ribbonRouteAction("mindmap", live)).toBe("mindmap");
       expect(ribbonRouteAction("templates", live)).toBe("templates");
+      expect(ribbonRouteAction("due", live)).toBe("due");
       expect(ribbonRouteAction("profile", live)).toBeUndefined();
       expect(ribbonRouteAction(undefined, live)).toBeUndefined();
     }

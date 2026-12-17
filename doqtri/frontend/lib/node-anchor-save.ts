@@ -4,8 +4,8 @@ import { headingsOf } from "@/lib/node-remap";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 /**
- * Moving comment threads with their headings on every save (WP-1.7, as R-03
- * does for links; server-only). Called by the routes that save through
+ * Moving comment threads, owners and due dates with their headings on every
+ * save (WP-1.7, as R-03 does for links; server-only). Called by the routes that save through
  * save_document(), around the save: the text it replaces settles what labels
  * alone cannot, and is gone afterwards.
  *
@@ -15,7 +15,10 @@ import { createSupabaseAdminClient } from "@/lib/supabase/server";
  */
 
 /** What can be attached to a heading, and the function that moves it. */
-const ATTACHED = [{ table: "comment_threads", remap: "remap_comment_threads" }] as const;
+const ATTACHED = [
+  { table: "comment_threads", remap: "remap_comment_threads" },
+  { table: "node_plans", remap: "remap_node_plans" },
+] as const;
 
 export type AnchorsBeforeSave = {
   title: string;
@@ -34,7 +37,8 @@ export async function anchorsBeforeSave(supabase: SupabaseClient, docId: string)
           .select("id, node_id, node_label, detached")
           .eq("document_id", docId)
           .neq("node_id", "root");
-        if (error) throw new Error(`${table}: ${error.message}`);
+        // One that can't be read doesn't keep the others from moving.
+        if (error) console.warn(`[node-anchors] ${table} not read for ${docId}: ${error.message}`);
         return { remap, rows: (data ?? []) as NodeAnchorRow[] };
       }),
     );
