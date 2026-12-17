@@ -194,6 +194,17 @@ function VaultShellInner({
     onRefresh: noteStore?.onRefresh,
     workspaceId: workspace.id,
   });
+  // `refresh` corrects only the history entry it runs on. A new note left before
+  // then, and come back to, still has the route of the page underneath, so ask
+  // again. This cannot loop: it runs when the URL or the router's page changes,
+  // and the refresh makes that page the note's own.
+  useEffect(() => {
+    const id = notePathId(pathname);
+    if (!id || notePathId(page)) return;
+    // A note being made gets its refresh when it exists; a refused one has no route.
+    const state = creationOf?.(id)?.state;
+    if (state !== "pending" && state !== "refused") requestRefresh();
+  }, [pathname, page, creationOf, requestRefresh]);
   const shownNotes = useMemo<NoteSummary[]>(() => overlayNotes(notes, overlay), [notes, overlay]);
   const vaultExport = useVaultExport(shownNotes.length);
   const shownImports = useMemo(

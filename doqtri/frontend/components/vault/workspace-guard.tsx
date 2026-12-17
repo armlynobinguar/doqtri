@@ -19,8 +19,9 @@ export function WorkspaceGuard({ workspaceId }: { workspaceId: string }) {
 
   useEffect(() => {
     // After the shell's own effects: they count a refresh out as replaced by
-    // the navigation that brought this page.
-    if (stale) queueMicrotask(refresh);
+    // the navigation that brought this page. At once, even while a new note is
+    // being made: until it lands the tab shows the old workspace.
+    if (stale) queueMicrotask(() => refresh({ withPush: true }));
   }, [stale, refresh]);
 
   return null;

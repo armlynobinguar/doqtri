@@ -12,7 +12,7 @@ import {
   testUserId,
   uniqueTitle,
 } from "./helpers";
-import { createTeamWorkspace, deleteWorkspace } from "./teams";
+import { activateWorkspace, createTeamWorkspace, deleteWorkspace } from "./teams";
 
 /*
  * A new note opens at once, before the server answers (DOQ-95). POST
@@ -483,6 +483,156 @@ for (const [from, heading] of [
   });
 }
 
+for (const pause of [true, false]) {
+  const pace = pause ? "one at a time" : "in quick succession";
+
+  for (const to of ["the global mindmap", "another note"]) {
+    test(`Back twice, ${pace}, from ${to}, opened before the new note was made, shows the page it was opened over`, async ({
+      page,
+    }) => {
+      const title = uniqueTitle("Left for");
+      const other = await seedNote(title, "other body\n");
+      ids.add(other);
+      await ready(page, "/vault/graph");
+      let release = () => {};
+      const held = new Promise<void>((resolve) => (release = resolve));
+      await onCreate(page, async () => {
+        await held;
+        return "send";
+      });
+      await page.keyboard.press("ControlOrMeta+n");
+      await expect(titleBar(page)).toBeFocused();
+      const id = openId(page);
+      if (to === "another note") {
+        await row(page, other).click();
+        await expectEditorText(page, /other body/);
+      } else {
+        await page.getByRole("button", { name: "Global mindmap" }).click();
+        await expect(page.getByRole("heading", { name: "Global mindmap" })).toBeVisible();
+      }
+      release();
+      await refreshedWith(page, id);
+      await backTwiceToGraph(page, id, pause);
+    });
+  }
+
+  test(`Back twice, ${pace}, after Forward to a note that was made meanwhile, and a refresh, shows the page it was opened over`, async ({
+    page,
+  }) => {
+    const title = uniqueTitle("Renamed meanwhile");
+    const other = await seedNote(title, "other body\n");
+    ids.add(other);
+    await ready(page, "/vault/graph");
+    await onCreate(page, slowly);
+    await page.keyboard.press("ControlOrMeta+n");
+    await expect(titleBar(page)).toBeFocused();
+    const id = openId(page);
+    await page.goBack();
+    await expect(page.getByRole("heading", { name: "Graph view" })).toBeVisible();
+    await refreshedWith(page, id);
+    await page.goForward();
+    await expect(titleBar(page)).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: "Global mindmap" }).click();
+    await expect(page.getByRole("heading", { name: "Global mindmap" })).toBeVisible();
+    const renamed = uniqueTitle("Renamed since");
+    await page.getByRole("button", { name: `Rename ${title}` }).click();
+    await page.getByRole("dialog").getByRole("textbox").fill(renamed);
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: `Delete ${renamed}` })).toBeEnabled({ timeout: 15_000 });
+    await page.waitForLoadState("networkidle");
+    await backTwiceToGraph(page, id, pause);
+  });
+}
+
+/** Waits until a refresh has brought the note `id`: its row can be acted on. */
+async function refreshedWith(page: Page, id: string) {
+  const item = page.locator("li").filter({ has: row(page, id) });
+  await expect(item.getByRole("button", { name: /^Delete/ })).toBeEnabled({ timeout: 15_000 });
+  await page.waitForLoadState("networkidle");
+}
+
+/** From the page after the new note `id` to the graph under it; with `pause`, seeing the note on the way. */
+async function backTwiceToGraph(page: Page, id: string, pause: boolean) {
+  if (pause) {
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`/vault/${id}$`));
+    await expect(titleBar(page)).toHaveValue(/^Untitled/);
+    // Until Next has the note's own route for this entry, going back again is not the same case.
+    await expect.poll(() => page.evaluate(() => JSON.stringify(history.state)), { timeout: 15_000 }).toContain(id);
+    await page.goBack();
+  } else {
+    await page.evaluate(() => {
+      history.back();
+      setTimeout(() => history.back(), 50);
+    });
+  }
+  await expect(page).toHaveURL(/\/vault\/graph$/);
+  await expect(page.getByRole("heading", { name: "Graph view" })).toBeVisible();
+  expect(await samePage(page)).toBe(true);
+}
+
+for (const { to, path, lands, click } of [
+  // Signed in, home is the vault's own first page.
+  { to: "Doqtri home", path: "/", lands: "/vault", click: (page: Page) => page.getByRole("link", { name: "Doqtri home" }).click() },
+  {
+    to: "an admin page",
+    path: "/admin/promo",
+    lands: "/admin/promo",
+    click: async (page: Page) => {
+      await page.getByTestId("ribbon-admin").click();
+      await page.getByRole("menuitem", { name: "Promo entries" }).click();
+    },
+  },
+]) {
+  test(`${to}, opened from a new note as it is made, is not cancelled by the refresh, and Back shows the vault`, async ({
+    page,
+  }) => {
+    await ready(page, "/vault/graph");
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await onCreate(page, async () => {
+      await held;
+      return "send";
+    });
+    let arrive = () => {};
+    const arrived = new Promise<void>((resolve) => (arrive = resolve));
+    await page.route(
+      (url) => url.pathname === path,
+      async (route) => {
+        await arrived;
+        await route.continue();
+      },
+    );
+    await page.keyboard.press("ControlOrMeta+n");
+    await expect(titleBar(page)).toBeFocused();
+    const answered = page.waitForResponse(CREATE);
+    await click(page);
+    release();
+    await answered;
+    // Long enough for a refresh that does not wait to go out.
+    await page.waitForTimeout(1_500);
+    arrive();
+    await expect.poll(() => new URL(page.url()).pathname, { timeout: 15_000 }).toBe(lands);
+    await page.goBack();
+    await expect(titleBar(page)).toHaveValue(/^Untitled/);
+    await expect(titleBar(page)).toBeVisible();
+    await page.getByRole("button", { name: "Global mindmap" }).click();
+    await expect(page.getByRole("heading", { name: "Global mindmap" })).toBeVisible();
+  });
+}
+
+test("a modifier-click on Doqtri home opens a new tab and leaves the vault as it was", async ({ page, context }) => {
+  await ready(page, "/vault/graph");
+  const opened = context.waitForEvent("page");
+  await page.getByRole("link", { name: "Doqtri home" }).click({ modifiers: ["ControlOrMeta"] });
+  const tab = await opened;
+  await expect.poll(() => new URL(tab.url()).pathname).toBe("/vault");
+  await tab.close();
+  await expect(page).toHaveURL(/\/vault\/graph$/);
+  await expect(page.getByRole("heading", { name: "Graph view" })).toBeVisible();
+});
+
 /** Opens a seeded note and renames it, holding the refresh that asks for; returns what lets it through. */
 async function renameWithRefreshHeld(page: Page, hash = "") {
   const first = await seedNote(uniqueTitle("Under refresh"), "first body\n");
@@ -671,6 +821,34 @@ test("a workspace switch does not wait for a new note that is still being made, 
     release();
     await expect.poll(async () => (await readNote(id))?.markdown, { timeout: 15_000 }).toMatch(/switched away$/);
     await expect(page).toHaveURL(/\/vault$/);
+    expect(await samePage(page)).toBe(true);
+  } finally {
+    await deleteWorkspace(team);
+  }
+});
+
+test("a workspace switched in another tab shows here at once, though a new note is still being made", async ({ page }) => {
+  const teamName = uniqueTitle("E2E Other Tab");
+  const team = await createTeamWorkspace(teamName, await testUserId());
+  try {
+    await ready(page, "/vault");
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const bodies = await onCreate(page, async () => {
+      await held;
+      return "send";
+    });
+    await page.keyboard.press("ControlOrMeta+n");
+    await expect(titleBar(page)).toBeFocused();
+    await setEditorSelection(page, -1);
+    await page.keyboard.type("other tab");
+    await activateWorkspace(page.request, team);
+    await page.getByRole("button", { name: "Graph view" }).click();
+    await expect(page.getByTestId("workspace-switcher")).toHaveAccessibleName(new RegExp(`Workspace: ${teamName}`));
+    await expect(page.getByRole("heading", { name: "Graph view" })).toBeVisible();
+    release();
+    const { id } = bodies[0];
+    await expect.poll(async () => (await readNote(id))?.markdown, { timeout: 15_000 }).toMatch(/other tab$/);
     expect(await samePage(page)).toBe(true);
   } finally {
     await deleteWorkspace(team);

@@ -13,10 +13,9 @@ import {
   GiftIcon,
   BanknoteIcon,
 } from "lucide-react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { DoqtriMark } from "@/components/brand/doqtri-mark";
 import { AccountMenu, type AccountPage } from "@/components/vault/account-menu";
+import { NavLink, useNavigate } from "@/components/vault/navigation";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -76,13 +75,13 @@ export function Ribbon({
     >
       {/* The active item's tile, with a light bar on the rail's edge. */}
       <GlidePill className="bg-sidebar-accent border-glass-lo rounded-[10px] border shadow-[inset_0_1px_0_0_var(--glass-hi)] before:bg-foreground before:absolute before:top-2 before:bottom-2 before:-left-[7px] before:w-0.5 before:rounded-full before:shadow-[0_0_8px_var(--foreground)]" />
-      <Link
+      <NavLink
         href="/"
         aria-label="Doqtri home"
         className="text-foreground mb-2 flex size-9 items-center justify-center rounded-lg focus-visible:focus-ring"
       >
         <DoqtriMark className="size-7" glow={false} title="" />
-      </Link>
+      </NavLink>
       {ITEMS.filter(({ id }) => id !== "referrals" || referralsLive).map(({ id, label, Icon }) => (
         <Tooltip key={id}>
           <TooltipTrigger
@@ -118,7 +117,7 @@ export function Ribbon({
  * vault and 404 for everyone else, so this is a shortcut, not the gate.
  */
 function AdminMenu() {
-  const router = useRouter();
+  const navigate = useNavigate();
   return (
     <DropdownMenu>
       <Tooltip>
@@ -135,19 +134,19 @@ function AdminMenu() {
       <DropdownMenuContent side="right" align="end" className="w-48">
         <DropdownMenuGroup>
           <DropdownMenuLabel>Admin</DropdownMenuLabel>
-          <DropdownMenuItem onClick={() => router.push("/admin/reports")}>
+          <DropdownMenuItem onClick={() => navigate("/admin/reports")}>
             <FlagIcon strokeWidth={1.5} />
             Template reports
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => router.push("/admin/promo")}>
+          <DropdownMenuItem onClick={() => navigate("/admin/promo")}>
             <ImageIcon strokeWidth={1.5} />
             Promo entries
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => router.push("/admin/referrals")}>
+          <DropdownMenuItem onClick={() => navigate("/admin/referrals")}>
             <GiftIcon strokeWidth={1.5} />
             Referrals
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => router.push("/admin/referrals/payouts")}>
+          <DropdownMenuItem onClick={() => navigate("/admin/referrals/payouts")}>
             <BanknoteIcon strokeWidth={1.5} />
             Referral payouts
           </DropdownMenuItem>
