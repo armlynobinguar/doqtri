@@ -3,7 +3,8 @@
 import { useMemo } from "react";
 import { NavLink } from "@/components/vault/navigation";
 import { Loader2Icon, Maximize2Icon, RefreshCwIcon } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { useNoteStore } from "@/components/vault/note-store";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { mindmapFromHeadings, type ConceptNode } from "@/lib/mindmap-types";
@@ -34,6 +35,8 @@ export function MindmapPanel({
   concept: MindmapRebuild;
 }) {
   const { mindmap, stale, building, rebuild } = concept;
+  // That page would be a 404 until the server has the note (DOQ-95).
+  const creating = useNoteStore()?.creations.get(docId)?.state === "pending";
 
   const fallback = useMemo(
     () => mindmapFromHeadings(title, markdown),
@@ -95,13 +98,20 @@ export function MindmapPanel({
       </ScrollArea>
 
       <div className="border-border/60 shrink-0 border-t p-2">
-        <NavLink
-          href={`/vault/${docId}/mindmap`}
-          className={buttonVariants({ variant: "outline", size: "sm", className: "w-full" })}
-        >
-          <Maximize2Icon strokeWidth={1.5} />
-          Open full mindmap
-        </NavLink>
+        {creating ? (
+          <Button variant="outline" size="sm" className="w-full" disabled>
+            <Maximize2Icon strokeWidth={1.5} />
+            Open full mindmap
+          </Button>
+        ) : (
+          <NavLink
+            href={`/vault/${docId}/mindmap`}
+            className={buttonVariants({ variant: "outline", size: "sm", className: "w-full" })}
+          >
+            <Maximize2Icon strokeWidth={1.5} />
+            Open full mindmap
+          </NavLink>
+        )}
       </div>
     </div>
   );

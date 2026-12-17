@@ -18,6 +18,7 @@ import { RenameNoteDialog } from "@/components/vault/rename-note-dialog";
 import { SettingsDialog } from "@/components/vault/settings-dialog";
 import type { AccountPage } from "@/components/vault/account-menu";
 import type { NoteTemplate } from "@/lib/templates";
+import { planNotes } from "@/lib/template-notes";
 import { MobileTabBar, MobileTopBar } from "@/components/vault/mobile-chrome";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useIsCompactVault } from "@/hooks/use-mobile";
@@ -29,7 +30,6 @@ import {
   VaultStatusProvider,
   useVaultStatus,
 } from "@/components/vault/vault-status";
-import { createBlankNote } from "@/lib/create-note";
 import { deleteNote, DeleteNoteError } from "@/lib/delete-note";
 import { renameNote } from "@/lib/rename-note";
 import { isNoAnswer, NoResponseError, REQUEST_TIMEOUT_MS } from "@/lib/no-response";
@@ -50,9 +50,12 @@ import {
 } from "@/components/vault/navigation";
 import { NoteStoreProvider, useNoteStore, useOpenNote, useShownNoteId } from "@/components/vault/note-store";
 import { NoteHost } from "@/components/vault/note-host";
+import { CreateNoteProvider, useCreateNotes } from "@/components/vault/use-create-notes";
+import { notePathId } from "@/lib/note-store";
 import {
   NoteOverlayProvider,
   RenameNoteProvider,
+  VaultRefreshProvider,
   isNotePending,
   overlayNotes,
   useNoteOverlayState,
@@ -140,6 +143,7 @@ function VaultShellInner({
   const noteStore = useNoteStore();
   const noteDeleted = noteStore?.deleted;
   const noteRenamed = noteStore?.renamed;
+  const creationOf = noteStore?.creation;
   const shownNoteId = useShownNoteId();
 
   const isMobile = useIsCompactVault();
@@ -151,7 +155,6 @@ function VaultShellInner({
   const [retryTarget, setRetryTarget] = useState<RetryTarget | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [ribbonActive, setRibbonActive] = useState<RibbonAction>("files");
-  const [creating, setCreating] = useState(false);
   // Null until the ledger answers, or if it cannot: the explorer then lists
   // notes in one group instead of guessing which are on-chain.
   const [anchored, setAnchored] = useState<ReadonlySet<string> | null>(null);
@@ -164,15 +167,21 @@ function VaultShellInner({
   // reads the overlaid list, and the pages under `children` read the same
   // overlay from context.
   const refresh = useCallback(() => router.refresh(), [router]);
-  const { overlay, run } = useNoteOverlayState({
+  // Nor may a refresh ask for a note the server does not have yet (DOQ-95).
+  const holdRefresh = useCallback(
+    () => isNavigating() || creationOf?.(notePathId(window.location.pathname) ?? "")?.state === "pending",
+    [creationOf, isNavigating],
+  );
+  const { overlay, run, requestRefresh } = useNoteOverlayState({
     notes,
     failedImports,
     location: pathname,
     navigating,
-    isNavigating,
+    isNavigating: holdRefresh,
     refresh,
+    workspaceId: workspace.id,
   });
-  const shownNotes = useMemo(() => overlayNotes(notes, overlay), [notes, overlay]);
+  const shownNotes = useMemo<NoteSummary[]>(() => overlayNotes(notes, overlay), [notes, overlay]);
   const shownImports = useMemo(
     () => failedImports.filter((item) => !overlay.dismissed.has(item.id)),
     [failedImports, overlay],
@@ -216,32 +225,6 @@ function VaultShellInner({
                 ? "Members"
                 : // With no note open, the phone says which workspace it is showing.
                   (shownNotes.find((note) => note.id === activeId)?.title ?? workspace.name);
-
-  // Blank by default; a template seeds the title and body instead. Into the
-  // workspace on screen, named explicitly so a switch in another tab cannot
-  // send it elsewhere.
-  const handleNewNote = useCallback(async (template?: NoteTemplate) => {
-    if (creating) return;
-    if (!canCreate) {
-      toast.error(`You're a viewer in ${workspace.name}, so you can't add notes to it.`);
-      return;
-    }
-    setCreating(true);
-    setDrawerOpen(false);
-    try {
-      const { id, title } = await createBlankNote(template?.title, template?.body, workspace.id);
-      toast.success(`Created “${title}”`);
-      // Navigate first, then refresh: a refresh issued before the push is
-      // superseded by it, and the push reuses the cached layout, so the
-      // explorer (rendered by the layout) would never list the new note.
-      navigate(`/vault/${id}`);
-      router.refresh();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not create note");
-    } finally {
-      setCreating(false);
-    }
-  }, [canCreate, creating, navigate, router, workspace.id, workspace.name]);
 
   // Whether a note is anchored decides whether it can be deleted at all, and
   // only the ledger knows. One batched read covers the whole vault; the string
@@ -351,14 +334,24 @@ function VaultShellInner({
   // title changes: the note's text, open in an editor or not, is left alone.
   const handleRenameNote = useCallback<RenameNote>(
     (note, title) => {
+      // A note the server does not have yet (DOQ-95) is renamed once it does,
+      // to the last title typed; one it refused keeps the title for Retry.
+      const creation = creationOf?.(note.id);
+      if (creation?.state === "refused") {
+        creation.title = title;
+        return;
+      }
+      const waiting = creation?.state === "pending" ? creation : null;
       // One change per note at a time: the explorer's row waits for it, and so
       // must the title bar, or two renames could land in either order.
-      if (isNotePending(latest.current.overlay, note.id)) {
+      const { titles, deleted } = latest.current.overlay;
+      if (!waiting && (titles.has(note.id) || deleted.has(note.id))) {
         throw new NoteChangePendingError(`“${note.title}” is still being changed. Try again in a moment.`);
       }
       const others = shownNotes.filter((other) => other.id !== note.id).map((other) => other.title);
       const refused = renameRefusal(title, others);
       if (refused) throw new Error(refused);
+      if (waiting) waiting.title = title;
 
       const retry = {
         action: {
@@ -382,6 +375,7 @@ function VaultShellInner({
       run(
         { kind: "rename", id: note.id, title, previousTitle: note.title },
         async () => {
+          if (waiting && (!(await waiting.done) || waiting.title !== title)) return;
           // Only the title changes (D-121); the vault's copy takes it (DOQ-43).
           noteRenamed?.(note.id, await renameNote(note.id, title));
         },
@@ -394,7 +388,23 @@ function VaultShellInner({
         },
       );
     },
-    [noteRenamed, run, shownNotes],
+    [creationOf, noteRenamed, run, shownNotes],
+  );
+
+  // Blank by default; a template seeds the title and body instead. Into the
+  // workspace on screen, named explicitly so a switch in another tab cannot
+  // send it elsewhere.
+  const createNotes = useCreateNotes({ run, rename: handleRenameNote });
+  const handleNewNote = useCallback(
+    (template?: NoteTemplate) => {
+      if (!canCreate) {
+        toast.error(`You're a viewer in ${workspace.name}, so you can't add notes to it.`);
+        return;
+      }
+      setDrawerOpen(false);
+      createNotes(planNotes(template, latest.current.shownNotes.map((note) => note.title)), workspace.id);
+    },
+    [canCreate, createNotes, workspace.id, workspace.name],
   );
 
   const handleDismissImport = useCallback(
@@ -434,7 +444,7 @@ function VaultShellInner({
       if (!shortcut) return;
       event.preventDefault();
       if (shortcut === "switcher") setSwitcherOpen((open) => !open);
-      else void handleNewNote();
+      else handleNewNote();
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -480,8 +490,7 @@ function VaultShellInner({
       activeId={activeId}
       header={<WorkspaceSwitcher vaultExport={vaultExport} noteCount={shownNotes.length} />}
       canCreate={canCreate}
-      creating={creating}
-      onNewNote={() => void handleNewNote()}
+      onNewNote={() => handleNewNote()}
       onUploadClick={() => {
         setDrawerOpen(false);
         setRetryTarget(null);
@@ -522,9 +531,8 @@ function VaultShellInner({
           title={mobileTitle}
           // Desktop shows this in the status bar; one live "Saved" is enough.
           saveState={isMobile ? saveState : "idle"}
-          creating={creating}
           canCreate={canCreate}
-          onNewNote={() => void handleNewNote()}
+          onNewNote={() => handleNewNote()}
           accountPage={currentAccountPage}
         />
         <LegalUpdateNotice />
@@ -563,10 +571,15 @@ function VaultShellInner({
 
             <ResizablePanel id="main-panel" data-testid="main" className="relative min-h-0">
               <main id="main" tabIndex={-1} className="relative h-full outline-hidden">
-                <RenameNoteProvider value={handleRenameNote}>
-                  {children}
-                  <NoteHost />
-                </RenameNoteProvider>
+                <VaultRefreshProvider value={requestRefresh}>
+                  <CreateNoteProvider value={handleNewNote}>
+                    <RenameNoteProvider value={handleRenameNote}>
+                      {/* A new note opens over any page (DOQ-95), which stays under it until the router moves on. */}
+                      <div className={shownNoteId ? "hidden" : "contents"}>{children}</div>
+                      <NoteHost />
+                    </RenameNoteProvider>
+                  </CreateNoteProvider>
+                </VaultRefreshProvider>
               </main>
               <NavigationOverlay />
             </ResizablePanel>
@@ -611,6 +624,7 @@ function VaultShellInner({
           workspaceId={workspace.id}
           open={uploadOpen}
           retry={retryTarget}
+          refresh={requestRefresh}
           onOpenChange={(next) => {
             setUploadOpen(next);
             if (!next) setRetryTarget(null);

@@ -27,14 +27,12 @@ import { cn } from "@/lib/utils";
 export function MobileTopBar({
   title,
   saveState,
-  creating,
   canCreate = true,
   onNewNote,
   accountPage,
 }: {
   title: string;
   saveState: SaveState;
-  creating: boolean;
   /** False for a viewer of the active workspace (D-14): nothing to add to. */
   canCreate?: boolean;
   onNewNote: () => void;
@@ -62,15 +60,11 @@ export function MobileTopBar({
       <button
         type="button"
         aria-label="New note"
-        disabled={creating || !canCreate}
+        disabled={!canCreate}
         onClick={onNewNote}
         className="text-sidebar-foreground hover:text-foreground active:bg-sidebar-accent flex size-10 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:focus-ring disabled:opacity-50"
       >
-        {creating ? (
-          <Loader2Icon className="size-5 animate-spin" strokeWidth={1.5} />
-        ) : (
-          <FilePlusIcon className="size-5" strokeWidth={1.5} />
-        )}
+        <FilePlusIcon className="size-5" strokeWidth={1.5} />
       </button>
 
       {/* The account popover on a phone (profile, members, apps, wallet,

@@ -41,7 +41,6 @@ export function FileExplorer({
   onNewNote,
   onUploadClick,
   onTemplatesClick,
-  creating = false,
   failedImports = [],
   onRetryImport,
   onDismissImport,
@@ -64,7 +63,6 @@ export function FileExplorer({
   onNewNote: () => void;
   onUploadClick: () => void;
   onTemplatesClick?: () => void;
-  creating?: boolean;
   failedImports?: FailedImport[];
   onRetryImport?: (target: RetryTarget) => void;
   onDismissImport?: (id: string) => void;
@@ -72,7 +70,7 @@ export function FileExplorer({
   anchoredIds?: ReadonlySet<string>;
   onDeleteNote?: (note: NoteSummary) => void;
   /**
-   * Whether a rename or delete of this note has not yet shown in server data.
+   * Whether this note is new, or a rename or delete of it has not yet shown in server data.
    * Its row offers neither until then, so a second one cannot race the first.
    */
   isPending?: (id: string) => boolean;
@@ -113,7 +111,7 @@ export function FileExplorer({
             <TooltipTrigger
               // TooltipTrigger's own `disabled` only stops the tooltip; the button needs it.
               render={
-                <IconButton aria-label="New note" size="icon-sm" loading={creating} disabled={!canCreate} className={SIDEBAR_ICON} />
+                <IconButton aria-label="New note" size="icon-sm" disabled={!canCreate} className={SIDEBAR_ICON} />
               }
               onClick={onNewNote}
             >

@@ -3,9 +3,11 @@ import type { DocLockStatus } from "@/lib/doc-lock";
 import {
   createDocLockApi,
   createDocLockController,
+  lockOnceCreated,
   stopAfterLastSave,
   type DocLockApi,
 } from "@/lib/doc-lock-client";
+import type { CreatedNote, NoteCreation } from "@/lib/template-notes";
 
 const DOC = "30000000-0000-4000-8000-000000000010";
 const ME = "00000000-0000-4000-8000-000000000003";
@@ -259,6 +261,52 @@ describe("while someone else edits", () => {
     expect(await c.takeOver()).toBe(false);
     expect(api.take).not.toHaveBeenCalled();
     c.stop();
+  });
+});
+
+describe("a note the server does not have yet (DOQ-95)", () => {
+  function pendingNote() {
+    let answer!: (created: CreatedNote | null) => void;
+    const creation: NoteCreation = { state: "pending", done: new Promise((resolve) => (answer = resolve)) };
+    const { api, calls } = fakeApi();
+    const lock = controllerFor(lockOnceCreated(api, DOC, creation));
+    const settle = async (created: boolean) => {
+      creation.state = created ? "created" : "refused";
+      answer(created ? { title: "Untitled", markdown: "", retitled: new Map() } : null);
+      await vi.advanceTimersByTimeAsync(0);
+    };
+    return { lock, calls, settle };
+  }
+
+  it("is editable at once and asks nothing, then takes the lock its first edit wanted", async () => {
+    const { lock, calls, settle } = pendingNote();
+    lock.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(lock.getState()).toMatchObject({ phase: "free", canEdit: true, version: 1 });
+    const held = lock.noteEdit();
+    await vi.advanceTimersByTimeAsync(5 * POLL);
+    expect(lock.getState().phase).toBe("taking");
+    expect(calls).toEqual([]);
+
+    await settle(true);
+    expect(await held).toBe(true);
+    expect(calls).toEqual(["take"]);
+    lock.stop();
+    expect(calls).toEqual(["take", "release"]);
+  });
+
+  it("takes and releases nothing for an editor left meanwhile, or a note refused", async () => {
+    for (const created of [true, false]) {
+      const { lock, calls, settle } = pendingNote();
+      lock.start();
+      await vi.advanceTimersByTimeAsync(0);
+      const held = lock.noteEdit();
+      if (created) lock.stop({ keepalive: true });
+      await settle(created);
+      expect(await held).toBe(false);
+      expect(calls).toEqual([]);
+      lock.stop();
+    }
   });
 });
 

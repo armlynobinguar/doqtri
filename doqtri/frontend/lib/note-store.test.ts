@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  addNotes,
   dropNote,
   EMPTY_HOST,
   EMPTY_NOTE_STORE,
@@ -89,6 +90,30 @@ describe("seedNotes", () => {
     const next = seedNotes(store, { workspaceId: "w1", loadedAt: 200, docs: [doc(A, "a theirs", 2)] });
     expect(find(next, A)).toMatchObject({ markdown: "a theirs", version: 2 });
     expect(next.unsaved.get(A)).toEqual({ text: "a typed", version: 1 });
+  });
+});
+
+describe("new notes the server does not list yet (DOQ-95)", () => {
+  it("adds them with or without a snapshot, once each", () => {
+    expect(addNotes(EMPTY_NOTE_STORE, "w1", [doc(A, "a", 1)])).toMatchObject({ workspaceId: "w1", docs: [{ id: A }] });
+    const store = addNotes(seeded([doc(A, "a", 1)]), "w1", [doc(A, "other", 1), doc(B, "b", 1)]);
+    expect(store.docs.map((d) => d.markdown)).toEqual(["a", "b"]);
+    // Another workspace's copy is not added to.
+    expect(addNotes(store, "w2", [doc(C, "c", 1)]).docs.map((d) => d.id)).toEqual([C]);
+  });
+
+  it("keeps them, and what was typed in them, over a snapshot without them", () => {
+    let store = addNotes(seeded([doc(A, "a", 1)]), "w1", [doc(B, "b", 1)]);
+    store = keepEditorCopy(store, B, { saved: "b", version: 1, ...noMap, unsaved: { text: "typed", version: 1 } });
+    const snapshot = { workspaceId: "w1", loadedAt: 200, docs: [doc(A, "a2", 2)] };
+    const kept = seedNotes(store, snapshot, new Set([B]));
+    expect(kept.docs.map((d) => d.id)).toEqual([A, B]);
+    expect(kept.unsaved.get(B)?.text).toBe("typed");
+    // Any other note the server no longer lists goes.
+    expect(seedNotes(store, snapshot).docs.map((d) => d.id)).toEqual([A]);
+    // Listed, it is there once.
+    const listed = seedNotes(store, { ...snapshot, docs: [doc(B, "b", 1)] }, new Set([B]));
+    expect(listed.docs.map((d) => d.id)).toEqual([B]);
   });
 });
 
@@ -216,6 +241,17 @@ describe("losesTextOnUnload", () => {
     expect(losesTextOnUnload(none, B, [() => true])).toBe(false);
     expect(losesTextOnUnload(none, B, [])).toBe(false);
   });
+
+  it("asks while a new note is on its way, or refused with something typed in it (DOQ-95)", () => {
+    const creation = (state: "pending" | "created" | "refused", typed = {}) => [
+      { state, done: Promise.resolve(null), ...typed },
+    ];
+    expect(losesTextOnUnload(none, B, [], creation("pending"))).toBe(true);
+    expect(losesTextOnUnload(none, B, [], creation("created", { title: "Typed" }))).toBe(false);
+    expect(losesTextOnUnload(none, B, [], creation("refused"))).toBe(false);
+    expect(losesTextOnUnload(none, B, [], creation("refused", { title: "Typed" }))).toBe(true);
+    expect(losesTextOnUnload(none, B, [], creation("refused", { kept: { text: "x", version: 1 } }))).toBe(true);
+  });
 });
 
 describe("notePathId", () => {
@@ -257,6 +293,15 @@ describe("the note host", () => {
     const caughtUp = hostStep(state, { type: "router", pathname: pathB, location: pathB });
     expect(caughtUp.pushed).toBeNull();
     expect(hostShows(caughtUp, pathB)).toBe(B);
+  });
+
+  it("opens a note the server does not have yet from any page, with no row to read again (DOQ-95)", () => {
+    const onGraph = hostStep(loadedA, { type: "router", pathname: "/vault/graph", location: "/vault/graph" });
+    const opened = hostStep(onGraph, { type: "open", id: B, creating: true });
+    expect(hostShows(opened, "/vault/graph")).toBe(B);
+    expect(opened.trusted).toEqual({ id: B, recheck: false });
+    const back = hostStep(loadedA, { type: "popstate", id: B, fromNote: true, creating: true });
+    expect(back.trusted).toEqual({ id: B, recheck: false });
   });
 
   it("never shows a note the router passes through on quick switches", () => {

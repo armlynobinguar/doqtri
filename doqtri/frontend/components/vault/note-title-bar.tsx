@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { MAX_TITLE_LENGTH } from "@/lib/title";
 import { NoteChangePendingError } from "@/components/vault/note-overlay";
@@ -33,6 +33,8 @@ export const NOTE_TITLE_COLUMN = "mx-auto w-full max-w-[46rem] px-[var(--lp-pad-
  * a rename of the note is still on its way, another one is refused the same
  * way, but what was typed stays, to try again. Any later refusal is the
  * explorer's toast, and the title comes back with the vault's overlay.
+ * Closing the note (New note, Back) with a title still being typed is
+ * leaving the field too.
  *
  * `readOnly` (a conflict, the lock held elsewhere or loading, a viewer)
  * shows the title without letting it be changed.
@@ -42,19 +44,30 @@ export function NoteTitleBar({
   readOnly,
   onRename,
   onDone,
+  startHere = false,
 }: {
   title: string;
   readOnly: boolean;
+  /** Puts focus here with the title selected, so a new note can be named by typing (DOQ-95). */
+  startHere?: boolean;
   /** Renames the note; throws, renaming nothing, when the title is taken. */
   onRename: (title: string) => void;
   /** Enter: where focus goes next (the start of the text). */
   onDone?: () => void;
 }) {
   const field = useNoteTitleField({ title, readOnly, onRename, onDone });
+  const input = useRef<HTMLInputElement>(null);
+  const [starts] = useState(startHere);
+  useEffect(() => {
+    if (!starts) return;
+    input.current?.focus();
+    input.current?.select();
+  }, [starts]);
 
   return (
     <div className={NOTE_TITLE_COLUMN}>
       <input
+        ref={input}
         type="text"
         aria-label="Note title"
         data-testid="note-title"
@@ -164,6 +177,20 @@ export function useNoteTitleField({
     }
     return true;
   };
+
+  const closing = useRef<() => void>(() => {});
+  useEffect(() => {
+    closing.current = () => {
+      const next = value.trim();
+      if (readOnly || !next || next === title) return;
+      try {
+        onRename(next);
+      } catch {
+        // Refused, with no field left to say so: the title stays as it was.
+      }
+    };
+  });
+  useEffect(() => () => closing.current(), []);
 
   return {
     value,

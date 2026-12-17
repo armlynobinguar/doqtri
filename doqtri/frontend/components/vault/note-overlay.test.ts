@@ -44,7 +44,42 @@ const rename = (id: string, title: string) => ({
 const remove = (id: string) => ({ kind: "delete" as const, id });
 const dismiss = (id: string) => ({ kind: "dismiss" as const, id });
 
+const added = (id: string, title: string, workspaceId = "ws") => ({
+  kind: "create" as const,
+  id,
+  note: { id, title, markdown: "", updated_at: "2026-12-17" },
+  workspaceId,
+});
+
 describe("the overlay, as data", () => {
+  it("lists a new note where its title sorts until the server lists it, under the server's title (DOQ-95)", () => {
+    let overlay = applyChange(EMPTY_OVERLAY, added("n", "Apple"), 1);
+    const titles = (from: typeof notes) => overlayNotes(from, overlay).map((note) => note.title);
+    expect(titles(notes)).toEqual(["Alpha", "Apple", "Beta"]);
+    expect(isNotePending(overlay, "n")).toBe(true);
+    expect(settleOverlay(overlay, notes, imports, "ws")).toBe(overlay);
+
+    // The server had to give it another title; a rename typed meanwhile still shows.
+    overlay = applyChange(overlay, { kind: "rename", id: "n", title: "Typed", previousTitle: "Apple" }, 2);
+    overlay = confirmChange(overlay, added("n", "Apple"), 1, 5, "Apple 2");
+    expect(overlay.created.get("n")?.note.title).toBe("Apple 2");
+    expect(titles(notes)).toEqual(["Alpha", "Typed", "Beta"]);
+    expect(settleOverlay(overlay, notes, imports, "ws")).toBe(overlay);
+
+    // Listed, still under the title it was made with: the row is the server's, the rename holds.
+    const served = [...notes, { id: "n", title: "Apple 2", updated_at: "2026-12-17" }];
+    overlay = settleOverlay(confirmChange(overlay, { kind: "rename", id: "n", title: "Typed", previousTitle: "Apple" }, 2, 6), served, imports, "ws");
+    expect(overlay.created.size).toBe(0);
+    expect(titles(served)).toEqual(["Alpha", "Beta", "Typed"]);
+  });
+
+  it("drops a refused new note with its rename, and one of a workspace no longer shown (DOQ-95)", () => {
+    let overlay = applyChange(EMPTY_OVERLAY, added("n", "Apple"), 1);
+    overlay = applyChange(overlay, { kind: "rename", id: "n", title: "Typed", previousTitle: "Apple" }, 2);
+    expect(settleOverlay(dropChange(overlay, added("n", "Apple"), 1), notes, imports, "ws")).toEqual(EMPTY_OVERLAY);
+    expect(settleOverlay(overlay, notes, imports, "another")).toEqual(EMPTY_OVERLAY);
+  });
+
   it("applies a pending rename and leaves out a pending delete, in the same order", () => {
     let overlay = applyChange(EMPTY_OVERLAY, rename("b", "Bravo"), 1);
     expect(overlayNotes(notes, overlay).map((note) => note.title)).toEqual(["Alpha", "Bravo"]);

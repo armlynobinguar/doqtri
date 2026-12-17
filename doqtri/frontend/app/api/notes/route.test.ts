@@ -102,4 +102,40 @@ describe("POST /api/notes", () => {
     expect((await post({ title: "  Plan \n" })).status).toBe(200);
     expect(insertWorkspaceDocument.mock.calls[0][1]).toMatchObject({ title: "Plan" });
   });
+
+  describe("with the browser's id (DOQ-95)", () => {
+    const ID = "AAAAAAAA-1111-4111-8111-111111111111";
+
+    it("creates the note under it", async () => {
+      workspaceForCreate.mockResolvedValue({ ok: true, workspaceId: TEAM });
+      expect((await post({ id: ID, workspaceId: TEAM })).status).toBe(200);
+      expect(insertWorkspaceDocument.mock.calls[0][1]).toMatchObject({ id: ID.toLowerCase() });
+    });
+
+    it.each(["nope", "", 7, null, `${ID}0`])("refuses %j, which is not a UUID", async (id) => {
+      const res = await post({ id });
+      expect(res.status).toBe(400);
+      expect(insertWorkspaceDocument).not.toHaveBeenCalled();
+    });
+
+    it("answers 409 for an id that is not theirs, without the note's title", async () => {
+      workspaceForCreate.mockResolvedValue({ ok: true, workspaceId: TEAM });
+      insertWorkspaceDocument.mockResolvedValue({ error: "Could not create the note. Try again.", idTaken: true });
+      const res = await post({ id: ID });
+      expect(res.status).toBe(409);
+      expect(await res.json()).toEqual({ error: "Could not create the note. Try again." });
+    });
+
+    it("refuses a viewer before looking at the id", async () => {
+      workspaceForCreate.mockResolvedValue({ ok: false, status: 403, error: "You're a viewer" });
+      expect((await post({ id: ID, workspaceId: TEAM })).status).toBe(403);
+      expect(insertWorkspaceDocument).not.toHaveBeenCalled();
+    });
+
+    it("leaves the id to the database when none is named", async () => {
+      workspaceForCreate.mockResolvedValue({ ok: true, workspaceId: TEAM });
+      await post({ title: "Plan" });
+      expect(insertWorkspaceDocument.mock.calls[0][1].id).toBeUndefined();
+    });
+  });
 });
