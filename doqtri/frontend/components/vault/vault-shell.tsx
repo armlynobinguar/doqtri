@@ -40,7 +40,7 @@ import type { FailedImport, NoteSummary, VaultIdentity } from "@/lib/types";
 import type { WorkspaceChoice } from "@/lib/workspace-scope";
 import { ActiveWorkspaceProvider, useActiveWorkspace } from "@/components/vault/workspace-context";
 import { WorkspaceSwitcher } from "@/components/vault/workspace-switcher";
-import { useVaultExport } from "@/components/vault/use-vault-export";
+import { VaultExportContext, useVaultExport } from "@/components/vault/use-vault-export";
 import { vaultShortcut } from "@/lib/vault-shortcuts";
 import {
   NavigationOverlay,
@@ -135,7 +135,6 @@ function VaultShellInner({
   const { navigating, isNavigating } = useNavigationStatus();
   const { wordCount, saveState, retrySave } = useVaultStatus();
   const { active: workspace, canCreate } = useActiveWorkspace();
-  const vaultExport = useVaultExport();
   // The vault's copy of the notes, which the note host shows (DOQ-43).
   const noteStore = useNoteStore();
   const noteDeleted = noteStore?.deleted;
@@ -173,6 +172,7 @@ function VaultShellInner({
     refresh,
   });
   const shownNotes = useMemo(() => overlayNotes(notes, overlay), [notes, overlay]);
+  const vaultExport = useVaultExport(shownNotes.length);
   const shownImports = useMemo(
     () => failedImports.filter((item) => !overlay.dismissed.has(item.id)),
     [failedImports, overlay],
@@ -478,7 +478,7 @@ function VaultShellInner({
     <FileExplorer
       notes={shownNotes}
       activeId={activeId}
-      header={<WorkspaceSwitcher vaultExport={vaultExport} noteCount={shownNotes.length} />}
+      header={<WorkspaceSwitcher vaultExport={vaultExport} />}
       canCreate={canCreate}
       creating={creating}
       onNewNote={() => void handleNewNote()}
@@ -486,6 +486,10 @@ function VaultShellInner({
         setDrawerOpen(false);
         setRetryTarget(null);
         setUploadOpen(true);
+      }}
+      onSearchClick={() => {
+        setDrawerOpen(false);
+        setSwitcherOpen(true);
       }}
       onTemplatesClick={() => {
         setDrawerOpen(false);
@@ -564,7 +568,7 @@ function VaultShellInner({
             <ResizablePanel id="main-panel" data-testid="main" className="relative min-h-0">
               <main id="main" tabIndex={-1} className="relative h-full outline-hidden">
                 <RenameNoteProvider value={handleRenameNote}>
-                  {children}
+                  <VaultExportContext value={vaultExport}>{children}</VaultExportContext>
                   <NoteHost />
                 </RenameNoteProvider>
               </main>
@@ -646,8 +650,6 @@ function VaultShellInner({
         <SettingsDialog
           identity={identity}
           noteCount={shownNotes.length}
-          workspaceName={workspace.name}
-          vaultExport={vaultExport}
           open={settingsOpen}
           onOpenChange={setSettingsOpen}
         />

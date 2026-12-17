@@ -30,8 +30,16 @@ describe("recent on-chain activity", () => {
   it("marks a write that failed on-chain as failed", () => {
     const html = render("failed");
     expect(html).not.toContain("activity-pending");
-    expect(html).toContain("Anchored a note (failed)");
+    expect(html.replace(/<[^>]+>/g, "")).toContain("Anchored a note (failed)");
     expect(html).toContain("text-warning");
+  });
+
+  it("cuts a long label short instead of wrapping it, and never cuts off that the write failed", () => {
+    const failed = writeActivity({ ...row("failed"), fn: "update_document_as" }, "Plan");
+    const html = renderToStaticMarkup(createElement(ActivityList, { activity: [failed] }));
+    expect(html).toContain('title="Anchored a new version of a team note (failed)"');
+    expect(html).toContain('<span class="truncate">Anchored a new version of a team note</span>');
+    expect(html).toContain('<span class="shrink-0 whitespace-pre"> (failed)</span>');
   });
 
   it("maps a row to its label, note title and time", () => {

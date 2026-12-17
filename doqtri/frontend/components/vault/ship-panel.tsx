@@ -5,7 +5,7 @@ import {
   AnchorIcon,
   CircleCheckIcon,
   FlagIcon,
-  DownloadIcon,
+  ArrowUpFromLineIcon,
   LinkIcon,
   ListChecksIcon,
   Loader2Icon,
@@ -948,7 +948,7 @@ export function ShipPanel({ docId, title, markdown, onSave }: Props) {
                 }
                 onClick={downloadAnchored}
               >
-                <DownloadIcon />
+                <ArrowUpFromLineIcon />
                 Anchored .md
               </Button>
             </div>
