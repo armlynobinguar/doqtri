@@ -185,7 +185,7 @@ function VaultShellInner({
 
   // The shell lives in the layout, so the active note comes from the URL
   // rather than from props. `/vault/mindmap`, `/vault/graph` and
-  // `/vault/templates` are vault-wide views, not notes, and so is
+  // `/vault/templates` and `/vault/due` are vault-wide views, not notes, and so is
   // `/vault/referrals` when it exists; `/vault/profile` and
   // `/vault/earnings` and `/vault/workspace/members` are account pages, not
   // notes either.
@@ -208,14 +208,16 @@ function VaultShellInner({
         ? "Global mindmap"
         : routeAction === "templates"
           ? "Templates"
-          : routeAction === "referrals"
-            ? "Referrals"
-            : segment === "profile"
-              ? "Profile"
-              : segment === "workspace"
-                ? "Members"
-                : // With no note open, the phone says which workspace it is showing.
-                  (shownNotes.find((note) => note.id === activeId)?.title ?? workspace.name);
+          : routeAction === "due"
+            ? "Due"
+            : routeAction === "referrals"
+              ? "Referrals"
+              : segment === "profile"
+                ? "Profile"
+                : segment === "workspace"
+                  ? "Members"
+                  : // With no note open, the phone says which workspace it is showing.
+                    (shownNotes.find((note) => note.id === activeId)?.title ?? workspace.name);
 
   // Blank by default; a template seeds the title and body instead. Into the
   // workspace on screen, named explicitly so a switch in another tab cannot
@@ -462,6 +464,7 @@ function VaultShellInner({
           break;
         case "graph":
         case "mindmap":
+        case "due":
           // Routes rather than panel tabs: the vault-wide views need the whole
           // pane, and the ribbon's active state follows the URL below.
           navigate(`/vault/${action}`);

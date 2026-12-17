@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   ArrowLeftRightIcon,
   AtSignIcon,
+  CalendarClockIcon,
   CheckIcon,
   CopyIcon,
   DropletIcon,
@@ -525,6 +526,11 @@ function PageItems({ current }: { current?: AccountPage }) {
           {current === id ? <CheckIcon className="text-muted-foreground ml-auto" aria-hidden /> : null}
         </DropdownMenuItem>
       ))}
+      {/* On the desktop the ribbon has it. */}
+      <DropdownMenuItem data-testid="open-due" className="lg:hidden" onClick={() => navigate("/vault/due")}>
+        <CalendarClockIcon />
+        Due dates
+      </DropdownMenuItem>
       <DropdownMenuItem data-testid="open-mentions" onClick={() => navigate("/vault/mentions")}>
         <AtSignIcon />
         Mentions

@@ -5,6 +5,7 @@ import {
   SearchIcon,
   NetworkIcon,
   BrainIcon,
+  CalendarClockIcon,
   LayoutTemplateIcon,
   SettingsIcon,
   ShieldIcon,
@@ -28,7 +29,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
-export type RibbonAction = "files" | "search" | "templates" | "graph" | "mindmap" | "referrals" | "settings";
+export type RibbonAction = "files" | "search" | "templates" | "graph" | "mindmap" | "due" | "referrals" | "settings";
 
 const ITEMS: { id: RibbonAction; label: string; Icon: typeof FilesIcon }[] = [
   { id: "files", label: "Files", Icon: FilesIcon },
@@ -36,6 +37,7 @@ const ITEMS: { id: RibbonAction; label: string; Icon: typeof FilesIcon }[] = [
   { id: "templates", label: "Templates", Icon: LayoutTemplateIcon },
   { id: "graph", label: "Graph view", Icon: NetworkIcon },
   { id: "mindmap", label: "Global mindmap", Icon: BrainIcon },
+  { id: "due", label: "Due dates", Icon: CalendarClockIcon },
   { id: "referrals", label: "Referrals", Icon: GiftIcon },
   { id: "settings", label: "Settings", Icon: SettingsIcon },
 ];
@@ -45,7 +47,7 @@ const ITEMS: { id: RibbonAction; label: string; Icon: typeof FilesIcon }[] = [
  * `/vault/referrals` is a 404 like any other unknown note, so nothing marks it.
  */
 export function ribbonRouteAction(segment: string | undefined, referralsLive: boolean): RibbonAction | undefined {
-  if (segment === "mindmap" || segment === "graph" || segment === "templates") return segment;
+  if (segment === "mindmap" || segment === "graph" || segment === "templates" || segment === "due") return segment;
   return segment === "referrals" && referralsLive ? segment : undefined;
 }
 
