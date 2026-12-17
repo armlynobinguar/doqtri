@@ -8,7 +8,7 @@ import {
   ClipboardPasteIcon,
   CopyIcon,
   DicesIcon,
-  DownloadIcon,
+  ArrowUpFromLineIcon,
   EyeIcon,
   EyeOffIcon,
   Loader2Icon,
@@ -1881,7 +1881,7 @@ function SnapshotPanel({
           <CopyIcon className="size-3.5" /> Copy
         </PanelButton>
         <PanelButton onClick={() => run("download")} disabled={busy} primary>
-          {busy ? <Loader2Icon className="size-3.5 animate-spin" /> : <DownloadIcon className="size-3.5" />} Download
+          {busy ? <Loader2Icon className="size-3.5 animate-spin" /> : <ArrowUpFromLineIcon className="size-3.5" />} Download
         </PanelButton>
       </div>
     </div>

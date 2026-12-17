@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BriefcaseIcon, CheckIcon, ChevronsUpDownIcon, DownloadIcon, Loader2Icon, PlusIcon, UserRoundIcon, UsersIcon } from "lucide-react";
+import { ArrowUpFromLineIcon, BriefcaseIcon, CheckIcon, ChevronsUpDownIcon, Loader2Icon, PlusIcon, UserRoundIcon, UsersIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -50,11 +50,9 @@ const ROLE_LABEL: Record<WorkspaceChoice["role"], string> = {
 export function WorkspaceSwitcher({
   className,
   vaultExport,
-  noteCount,
 }: {
   className?: string;
   vaultExport: VaultExportAction;
-  noteCount: number;
 }) {
   const { active, workspaces, switchingTo, switchTo } = useActiveWorkspace();
   const [creating, setCreating] = useState(false);
@@ -107,10 +105,10 @@ export function WorkspaceSwitcher({
           {/* Every member again: a viewer can read every note already. */}
           <DropdownMenuItem
             data-testid="export-notes"
-            disabled={busy || vaultExport.exporting || noteCount === 0}
+            disabled={busy || vaultExport.exporting || vaultExport.empty}
             onClick={vaultExport.exportNotes}
           >
-            <DownloadIcon />
+            <ArrowUpFromLineIcon />
             Export notes (.zip)
           </DropdownMenuItem>
           <DropdownMenuItem data-testid="new-workspace" disabled={busy} onClick={() => setCreating(true)}>

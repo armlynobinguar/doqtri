@@ -4,9 +4,9 @@ import { useCallback, useEffect, useOptimistic, useState, useTransition } from "
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  ArrowUpFromLineIcon,
   CheckIcon,
   CopyIcon,
-  DownloadIcon,
   DropletIcon,
   ExternalLinkIcon,
   GiftIcon,
@@ -34,6 +34,7 @@ import { ConnectedApps, type ConnectedAppsData } from "@/components/vault/connec
 import { ActivityList, formatDate, writeActivity, type Activity } from "@/components/vault/activity-list";
 import { usePreferences } from "@/components/vault/preferences";
 import type { Preferences } from "@/lib/preferences";
+import { useSharedVaultExport } from "@/components/vault/use-vault-export";
 import { useWallet } from "@/components/vault/wallet-provider";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { expertAddressUrl, expertTxUrl, HORIZON_URL, IS_MAINNET, MARKET_CONTRACT_ID } from "@/lib/stellar/config";
@@ -173,6 +174,7 @@ export function ProfileView({
   const [noteCount, setNoteCount] = useState<number | null>(null);
   const [activity, setActivity] = useState<Activity[] | null>(null);
   const [activityError, setActivityError] = useState(false);
+  const vaultExport = useSharedVaultExport();
   const [busy, setBusy] = useState<string | null>(null);
   const [passkeysOpen, setPasskeysOpen] = useState(false);
   const [onChainSince, setOnChainSince] = useState<{ hash: string; at: string } | null | undefined>(undefined);
@@ -505,6 +507,25 @@ export function ProfileView({
               <Row label="Notes">{noteCount === null ? "…" : noteCount}</Row>
               <Row label="Network">{IS_MAINNET ? "Stellar Mainnet" : "Stellar Testnet"}</Row>
             </Section>
+            {vaultExport ? (
+              <Section title="Export notes" icon={ArrowUpFromLineIcon} data-testid="profile-export">
+                <Row label="Workspace" help="Every note in it, as markdown files in a zip.">
+                  <span className="[overflow-wrap:anywhere]">{vaultExport.workspaceName}</span>
+                </Row>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="justify-self-start"
+                  loading={vaultExport.exporting}
+                  disabled={vaultExport.empty}
+                  onClick={vaultExport.exportNotes}
+                >
+                  <ArrowUpFromLineIcon />
+                  {vaultExport.exporting ? "Exporting…" : "Export notes"}
+                </Button>
+              </Section>
+            ) : null}
             {MARKET_CONTRACT_ID ? (
               <Button
                 size="sm"
@@ -799,7 +820,7 @@ export function ProfileView({
                   nativeButton={false}
                   render={<a href={qrDataUrl} download={`doqtri-invite-${referral.code}.svg`} />}
                 >
-                  <DownloadIcon />
+                  <ArrowUpFromLineIcon />
                   Download
                 </Button>
               </span>
