@@ -6,6 +6,7 @@ import {
   readDocLockStatus,
   type DocLockStatus,
 } from "@/lib/doc-lock";
+import type { NoteCreation } from "@/lib/template-notes";
 
 /**
  * The editor's side of edit locking (WP-1.6, D-17), without React, so it can
@@ -301,6 +302,45 @@ export function createDocLockController(params: {
         // A take still in flight may land after that release: let go again.
         if (inflight) void inflight.then(release, release);
       }
+    },
+  };
+}
+
+/**
+ * `api` for a note the server does not have yet (DOQ-95): its maker may edit
+ * it at once, and nothing is asked until it exists. The take of the first
+ * edit waits for that, and with it every save; an editor left meanwhile
+ * takes nothing.
+ */
+export function lockOnceCreated(api: DocLockApi, documentId: string, creation: NoteCreation): DocLockApi {
+  let left = false;
+  return {
+    session: api.session,
+    async status() {
+      if (creation.state !== "pending") return api.status();
+      return {
+        documentId,
+        holder: null,
+        holderName: null,
+        acquiredAt: null,
+        heartbeatAt: null,
+        expiresAt: null,
+        mine: false,
+        mineElsewhere: false,
+        canEdit: true,
+        canTakeOver: false,
+        version: 1,
+      };
+    },
+    async take(takeover) {
+      left = false;
+      if (!(await creation.done) || left) throw new Error("This note is not open any more");
+      return api.take(takeover);
+    },
+    async release(options) {
+      // Nothing was ever taken.
+      if (left || creation.state !== "created") left = true;
+      else await api.release(options);
     },
   };
 }

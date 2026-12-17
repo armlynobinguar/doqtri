@@ -1,9 +1,10 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { toast } from "sonner";
 import { useNavigate } from "@/components/vault/navigation";
+import { useVaultRefresh } from "@/components/vault/note-overlay";
 import { canCreateIn, pathAfterSwitch, workspaceLabel, type WorkspaceChoice } from "@/lib/workspace-scope";
 
 /**
@@ -47,7 +48,7 @@ export function ActiveWorkspaceProvider({
   workspaces: WorkspaceChoice[];
   children: React.ReactNode;
 }) {
-  const router = useRouter();
+  const refresh = useVaultRefresh();
   const pathname = usePathname();
   const navigate = useNavigate();
   const [switchingTo, setSwitchingTo] = useState<string | null>(null);
@@ -61,7 +62,7 @@ export function ActiveWorkspaceProvider({
         // Navigate first, then refresh: the explorer lives in the layout,
         // and a refresh issued before the push is superseded by it.
         navigate(options.to ?? pathAfterSwitch(pathname));
-        router.refresh();
+        refresh({ withPush: true });
         if (workspace.id !== active.id) toast.success(`Switched to ${workspaceLabel(workspace)}`);
       } catch (error) {
         toast.error(error instanceof Error ? error.message : "Could not switch workspace");
@@ -69,7 +70,7 @@ export function ActiveWorkspaceProvider({
         setSwitchingTo(null);
       }
     },
-    [active.id, navigate, pathname, router],
+    [active.id, navigate, pathname, refresh],
   );
 
   const value = useMemo<ActiveWorkspaceValue>(

@@ -356,6 +356,8 @@ test.describe("editor toolbar", () => {
     await page.keyboard.press("ControlOrMeta+n");
     await page.waitForURL((url) => /^\/vault\/[0-9a-f-]{36}$/.test(url.pathname) && !url.pathname.endsWith(id));
     ids.push(new URL(page.url()).pathname.split("/")[2]);
+    // Made before it is cleaned up: it opens before the server has it (DOQ-95).
+    await expect(page.getByText(/^Created “/)).toBeVisible();
   });
 
   test("find and replace opens from the keyboard, matches the theme, and replaces all in one undo", async ({ page }) => {

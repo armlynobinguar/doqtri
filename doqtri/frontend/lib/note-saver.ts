@@ -1,6 +1,7 @@
 import { createSaveQueue, type SaveQueue } from "@/lib/save-queue";
 import { EDITING_ELSEWHERE, editingMessage } from "@/lib/doc-lock";
-import type { DocLockController } from "@/lib/doc-lock-client";
+import { createDocLockApi, createDocLockController, type DocLockController } from "@/lib/doc-lock-client";
+import type { EditorCopy, UnsavedText } from "@/lib/note-store";
 
 /**
  * The editor's save path (WP-1.6, D-17): a save queue whose writes hold the
@@ -44,6 +45,32 @@ const KEEPALIVE_BODY_LIMIT = 60_000;
 function leaveOptions(leaving: { signal: AbortSignal; keepalive: boolean }, body: string): RequestInit {
   leaving.keepalive = new TextEncoder().encode(body).length <= KEEPALIVE_BODY_LIMIT;
   return leaving.keepalive ? { signal: leaving.signal, keepalive: true } : { signal: leaving.signal };
+}
+
+/**
+ * Saves text typed in a new note that was left before the server had it
+ * (DOQ-95), as its own short edit session: lock, save, release. Resolves with
+ * what the vault's copy should hold, as a closing editor would.
+ */
+export async function saveKeptText(
+  docId: string,
+  markdown: string,
+  kept: UnsavedText,
+  lock: DocLockController = createDocLockController({ api: createDocLockApi(docId) }),
+): Promise<EditorCopy> {
+  const saver = createNoteSaver({ docId, markdown, version: kept.version, lock, onConflict: () => {} });
+  // Whether the lock may be taken is known from its status only.
+  await lock.refresh();
+  await saver.leave(kept.text).done.catch(() => {});
+  lock.stop();
+  const saved = saver.queue.saved;
+  return {
+    saved,
+    version: saver.version,
+    mindmap: null,
+    mindmapStale: false,
+    unsaved: saved === kept.text ? undefined : { text: kept.text, version: saver.version },
+  };
 }
 
 export function createNoteSaver(params: {

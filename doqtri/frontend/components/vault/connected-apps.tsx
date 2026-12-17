@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { QditMark } from "@/components/brand/qdit-mark";
 import { Button } from "@/components/ui/button";
 import { StatusTag } from "@/components/ui/status-tag";
+import { useVaultRefresh } from "@/components/vault/note-overlay";
 import {
   connectedAppsPath,
   describeQditOutcome,
@@ -37,6 +38,7 @@ export function ConnectedApps({ data }: { data: ConnectedAppsData }) {
   const router = useRouter();
   const params = useSearchParams();
   const [notice] = useState(() => describeQditOutcome(params.get("qdit"), params.get("reason"), data.qdit));
+  const refresh = useVaultRefresh();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const cleaned = useRef(false);
@@ -68,7 +70,7 @@ export function ConnectedApps({ data }: { data: ConnectedAppsData }) {
       );
       setConfirming(false);
       setOpen(false);
-      router.refresh();
+      refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Couldn't disconnect qdit.");
     } finally {

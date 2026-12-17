@@ -14,6 +14,7 @@ import {
   overlayNotes,
   settleOverlay,
   useNoteOverlayState,
+  VaultRefreshProvider,
   type NoteOverlay,
   type RunChange,
 } from "@/components/vault/note-overlay";
@@ -44,7 +45,42 @@ const rename = (id: string, title: string) => ({
 const remove = (id: string) => ({ kind: "delete" as const, id });
 const dismiss = (id: string) => ({ kind: "dismiss" as const, id });
 
+const added = (id: string, title: string, workspaceId = "ws") => ({
+  kind: "create" as const,
+  id,
+  note: { id, title, markdown: "", updated_at: "2026-12-17" },
+  workspaceId,
+});
+
 describe("the overlay, as data", () => {
+  it("lists a new note where its title sorts until the server lists it, under the server's title (DOQ-95)", () => {
+    let overlay = applyChange(EMPTY_OVERLAY, added("n", "Apple"), 1);
+    const titles = (from: typeof notes) => overlayNotes(from, overlay).map((note) => note.title);
+    expect(titles(notes)).toEqual(["Alpha", "Apple", "Beta"]);
+    expect(isNotePending(overlay, "n")).toBe(true);
+    expect(settleOverlay(overlay, notes, imports, "ws")).toBe(overlay);
+
+    // The server had to give it another title; a rename typed meanwhile still shows.
+    overlay = applyChange(overlay, { kind: "rename", id: "n", title: "Typed", previousTitle: "Apple" }, 2);
+    overlay = confirmChange(overlay, added("n", "Apple"), 1, 5, "Apple 2");
+    expect(overlay.created.get("n")?.note.title).toBe("Apple 2");
+    expect(titles(notes)).toEqual(["Alpha", "Typed", "Beta"]);
+    expect(settleOverlay(overlay, notes, imports, "ws")).toBe(overlay);
+
+    // Listed, still under the title it was made with: the row is the server's, the rename holds.
+    const served = [...notes, { id: "n", title: "Apple 2", updated_at: "2026-12-17" }];
+    overlay = settleOverlay(confirmChange(overlay, { kind: "rename", id: "n", title: "Typed", previousTitle: "Apple" }, 2, 6), served, imports, "ws");
+    expect(overlay.created.size).toBe(0);
+    expect(titles(served)).toEqual(["Alpha", "Beta", "Typed"]);
+  });
+
+  it("drops a refused new note with its rename, and one of a workspace no longer shown (DOQ-95)", () => {
+    let overlay = applyChange(EMPTY_OVERLAY, added("n", "Apple"), 1);
+    overlay = applyChange(overlay, { kind: "rename", id: "n", title: "Typed", previousTitle: "Apple" }, 2);
+    expect(settleOverlay(dropChange(overlay, added("n", "Apple"), 1), notes, imports, "ws")).toEqual(EMPTY_OVERLAY);
+    expect(settleOverlay(overlay, notes, imports, "another")).toEqual(EMPTY_OVERLAY);
+  });
+
   it("applies a pending rename and leaves out a pending delete, in the same order", () => {
     let overlay = applyChange(EMPTY_OVERLAY, rename("b", "Bravo"), 1);
     expect(overlayNotes(notes, overlay).map((note) => note.title)).toEqual(["Alpha", "Bravo"]);
@@ -113,6 +149,14 @@ describe("the overlay, as data", () => {
     // Still waiting on its request: not the fallback's to drop.
     expect(expired.deleted.has("b")).toBe(true);
   });
+
+  it("never expires a new note, nor its rename, however long its refresh is held back (DOQ-95)", () => {
+    let overlay = applyChange(EMPTY_OVERLAY, added("n", "Apple"), 1);
+    overlay = confirmChange(overlay, added("n", "Apple"), 1, 1_000, "Apple");
+    const renamed = { kind: "rename" as const, id: "n", title: "Typed", previousTitle: "Apple" };
+    overlay = confirmChange(applyChange(overlay, renamed, 2), renamed, 2, 1_000);
+    expect(expireOverlay(overlay, 1_000 + 10 * CONFIRMED_TTL_MS)).toBe(overlay);
+  });
 });
 
 describe("createRefreshScheduler", () => {
@@ -125,8 +169,10 @@ describe("createRefreshScheduler", () => {
     let navigating = false;
     let offline = false;
     const refresh = vi.fn();
+    const out: boolean[] = [];
     const scheduler = createRefreshScheduler({
       refresh,
+      onRefresh: (now) => out.push(now),
       isNavigating: () => navigating,
       isOffline: () => offline,
       probe: async () => true,
@@ -143,12 +189,16 @@ describe("createRefreshScheduler", () => {
     scheduler.flush();
     expect(refresh).toHaveBeenCalledTimes(1);
 
+    expect(out.at(-1)).toBe(true);
+
     // Asked again while that one is out: it waits for it.
     scheduler.want(true);
     expect(refresh).toHaveBeenCalledTimes(1);
     // That refresh never showed up: after a while the next one goes anyway.
     vi.advanceTimersByTime(REFRESH_WAIT_MS);
     expect(refresh).toHaveBeenCalledTimes(2);
+    // It may only be slow, so it is never reported as over (DOQ-95).
+    expect(out).toEqual([false, true, true]);
 
     // Asked for later, not now: only the next chance runs it.
     scheduler.settled();
@@ -156,6 +206,33 @@ describe("createRefreshScheduler", () => {
     expect(refresh).toHaveBeenCalledTimes(2);
     scheduler.flush();
     expect(refresh).toHaveBeenCalledTimes(3);
+    scheduler.dispose();
+  });
+
+  it("sends one that goes with a push at once, even while the rest is held, and counts it as out", () => {
+    let held = true;
+    const refresh = vi.fn();
+    const onRefresh = vi.fn();
+    const scheduler = createRefreshScheduler({
+      refresh,
+      onRefresh,
+      isNavigating: () => held,
+      isOffline: () => false,
+      probe: async () => true,
+    });
+    scheduler.request();
+    expect(refresh).not.toHaveBeenCalled();
+    scheduler.request({ withPush: true });
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(onRefresh).toHaveBeenLastCalledWith(true);
+
+    // It was the one held, too; another waits for it.
+    held = false;
+    scheduler.flush();
+    scheduler.request();
+    expect(refresh).toHaveBeenCalledTimes(1);
+    scheduler.settled();
+    expect(refresh).toHaveBeenCalledTimes(2);
     scheduler.dispose();
   });
 
@@ -278,7 +355,7 @@ function mountVault() {
     /** New server data (or pathname), as a refresh or navigation would bring. */
     serve: async (next: Partial<Server>) => {
       server = { ...server, ...next };
-      await act(async () => root.render(createElement(Vault, server)));
+      await act(async () => root.render(createElement(VaultRefreshProvider, null, createElement(Vault, server))));
     },
   };
 }
@@ -330,6 +407,25 @@ describe("useNoteOverlayState", () => {
     expect(v.overlays.at(-1)).toEqual(EMPTY_OVERLAY);
     const renamedAt = v.frames.findIndex((frame) => frame[0] === "Apex");
     expect(v.frames.slice(renamedAt).every((frame) => frame[0] === "Apex")).toBe(true);
+  });
+
+  it("keeps a confirmed change while refreshes are held back, and lets it go once they are not (DOQ-95)", async () => {
+    vi.useFakeTimers();
+    try {
+      const v = await mount();
+      await v.serve({ navigating: true });
+      await act(async () => v.run(rename("a", "Apex"), async () => {}, () => {}));
+      await act(async () => vi.advanceTimersByTime(3 * CONFIRMED_TTL_MS));
+      expect(v.refresh).not.toHaveBeenCalled();
+      expect(v.frames.at(-1)).toEqual(["Apex", "Beta"]);
+      // The refresh that runs now is lost.
+      await v.serve({ navigating: false });
+      expect(v.refresh).toHaveBeenCalled();
+      await act(async () => vi.advanceTimersByTime(CONFIRMED_TTL_MS));
+      expect(v.frames.at(-1)).toEqual(["Alpha", "Beta"]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("rolls back only the refused change while another is still in flight", async () => {
@@ -477,7 +573,7 @@ describe("with the real NavigationProvider", () => {
     }
 
     root = createRoot(stubContainer());
-    await act(async () => root!.render(createElement(Router)));
+    await act(async () => root!.render(createElement(VaultRefreshProvider, null, createElement(Router))));
 
     // Delete the open note: navigate away at once, then the DELETE answers
     // while the navigation is still out.

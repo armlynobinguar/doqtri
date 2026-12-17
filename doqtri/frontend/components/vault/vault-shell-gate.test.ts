@@ -16,6 +16,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => nav.pathname,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
+  useSelectedLayoutSegments: () => nav.pathname.split("/").slice(2),
 }));
 
 const nothing = () => null;
@@ -71,9 +72,9 @@ function shell(referralsLive: boolean, pathname = "/vault/referrals") {
 // The phone top bar's title: a plain line, not a heading (DOQ-78).
 const topBarTitle = (html: string) => /<header[^>]*>[\s\S]*?<p[^>]*>([^<]*)<\/p>/.exec(html)?.[1];
 
-/** The classes of the ribbon button with this label: where it shows whether it's current. */
-const ribbonClasses = (html: string, label: string) =>
-  new RegExp(`<button[^>]*aria-label="${label}"[^>]*class="([^"]*)"`).exec(html)?.[1];
+/** Whether the ribbon button with this label shows as the current one. */
+const ribbonActive = (html: string, label: string) =>
+  new RegExp(`<button[^>]*aria-label="${label}"[^>]*>`).exec(html)![0].includes(" data-active=");
 
 describe("while off", () => {
   it("the ribbon has no Referrals item, on any route", () => {
@@ -95,13 +96,15 @@ describe("once on", () => {
   it("on the page, the phone's title says so and the ribbon marks it", () => {
     const html = shell(true);
     expect(topBarTitle(html)).toBe("Referrals");
-    expect(ribbonClasses(html, "Referrals")).not.toBe(ribbonClasses(html, "Graph view"));
+    expect(ribbonActive(html, "Referrals")).toBe(true);
+    expect(ribbonActive(html, "Graph view")).toBe(false);
   });
 
   it("elsewhere, it doesn't", () => {
     const html = shell(true, "/vault/graph");
     expect(topBarTitle(html)).toBe("Graph view");
-    expect(ribbonClasses(html, "Referrals")).toBe(ribbonClasses(html, "Templates"));
+    expect(ribbonActive(html, "Referrals")).toBe(false);
+    expect(ribbonActive(html, "Graph view")).toBe(true);
   });
 });
 

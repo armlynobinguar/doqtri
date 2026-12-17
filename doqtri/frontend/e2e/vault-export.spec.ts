@@ -10,7 +10,7 @@ import { e2eKeypair, signedInContext } from "./wallet-session";
 
 /**
  * Exporting a workspace's notes as a zip (WP-1.7): from the workspace menu
- * and from Settings, as a viewer, and refused to anyone outside it. The
+ * and from the profile page, as owner and viewer, and refused to anyone outside it. The
  * notes live in a team of their own, so other specs' notes are not in it.
  */
 
@@ -51,6 +51,18 @@ async function exportFromMenu(page: Page): Promise<Download> {
   return download;
 }
 
+/** From the profile page's Account tab, which names the workspace it exports. */
+async function exportFromProfile(page: Page): Promise<Download> {
+  await page.goto("/vault/profile");
+  const section = page.getByTestId("profile-export");
+  await expect(section).toContainText(teamName);
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    section.getByRole("button", { name: "Export notes" }).click(),
+  ]);
+  return download;
+}
+
 test.describe("vault export", () => {
   test("the workspace menu downloads every note's exact text", async ({ page }) => {
     await openTeam(page);
@@ -66,16 +78,33 @@ test.describe("vault export", () => {
     expect(manifest.notes[0].sha256).toBe(createHash("sha256").update(TEXT).digest("hex"));
   });
 
-  test("Settings exports the workspace on screen", async ({ page }) => {
+  test("the profile page exports the workspace on screen, and Settings no longer does", async ({ page }) => {
     await openTeam(page);
+    expect((await readZip(await exportFromProfile(page))).manifest.notes).toHaveLength(2);
     await page.getByRole("button", { name: "Settings" }).click();
     const dialog = page.getByRole("dialog");
-    await expect(dialog).toContainText(`Every note in ${teamName}`);
-    const [download] = await Promise.all([
-      page.waitForEvent("download"),
-      dialog.getByRole("button", { name: "Export notes" }).click(),
-    ]);
-    expect((await readZip(download)).manifest.notes).toHaveLength(2);
+    await expect(dialog.getByRole("heading", { name: "Settings" })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Export notes" })).toHaveCount(0);
+  });
+
+  test("one export at a time: the menu waits for the profile page's", async ({ page }) => {
+    await openTeam(page);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(`**/api/workspaces/${team}/export`, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto("/vault/profile");
+    const section = page.getByTestId("profile-export");
+    await section.getByRole("button", { name: "Export notes" }).click();
+    await expect(section.getByRole("button", { name: "Exporting…" })).toBeDisabled();
+    await page.getByTestId("workspace-switcher").click();
+    await expect(page.getByTestId("export-notes")).toHaveAttribute("aria-disabled", "true");
+    const download = page.waitForEvent("download");
+    release();
+    await download;
+    await expect(page.getByTestId("export-notes")).not.toHaveAttribute("aria-disabled", "true");
   });
 
   test("a viewer can export; someone outside the workspace cannot", async ({ browser }) => {
@@ -88,6 +117,7 @@ test.describe("vault export", () => {
       const page = await context.newPage();
       await openTeam(page);
       expect((await readZip(await exportFromMenu(page))).manifest.notes).toHaveLength(2);
+      expect((await readZip(await exportFromProfile(page))).manifest.notes).toHaveLength(2);
     } finally {
       await context.close();
     }

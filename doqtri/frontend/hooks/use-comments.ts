@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNoteStore } from "@/components/vault/note-store";
 import { useActiveWorkspace } from "@/components/vault/workspace-context";
 import { loadComments, type LoadedComments } from "@/lib/comments/client";
 import { handlesOf } from "@/lib/comments/mentions";
@@ -30,6 +31,8 @@ export function useComments(docId: string): NoteComments {
   const [loaded, setLoaded] = useState<{ docId: string; data: LoadedComments } | null>(null);
   const [failed, setFailed] = useState(false);
   const [reads] = useState(() => new ReadSequence());
+  // The server has nothing to read, or to comment on, until it has the note (DOQ-95).
+  const creating = useNoteStore()?.creations.get(docId)?.state === "pending";
 
   const reload = useCallback(async () => {
     const ticket = reads.start();
@@ -44,6 +47,7 @@ export function useComments(docId: string): NoteComments {
   }, [docId, active.id, reads]);
 
   useEffect(() => {
+    if (creating) return;
     const refresh = () => {
       if (document.visibilityState === "visible") void reload();
     };
@@ -56,7 +60,7 @@ export function useComments(docId: string): NoteComments {
       document.removeEventListener("visibilitychange", refresh);
       reads.invalidate();
     };
-  }, [reload, reads]);
+  }, [creating, reload, reads]);
 
   const data = loaded?.docId === docId ? loaded.data : null;
   const people = data?.people;

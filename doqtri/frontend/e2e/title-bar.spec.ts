@@ -171,6 +171,8 @@ test.describe("the note title bar (D-121)", () => {
     ids.push(id);
 
     await expect(await editableTitleBar(page)).toHaveValue(/^Client Project/);
+    // The note opens before the server has it (DOQ-95).
+    await expect(page.getByText(/^Created “/)).toBeVisible();
     const { title, markdown } = await readNote(id);
     expect(title).toMatch(/^Client Project/);
     expect(markdown.startsWith("Client: ")).toBe(true);

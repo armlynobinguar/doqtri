@@ -115,6 +115,27 @@ test.describe("vault shell", () => {
     await expect(page.getByRole("tab", { name: title })).toBeVisible();
   });
 
+  test("the sidebar's search bar shows the shortcut and opens the quick switcher, ready to type", async ({ page }) => {
+    await page.goto(`/vault/${noteId}`);
+    const search = page.getByRole("button", { name: "Search notes", exact: true });
+    const mac = await page.evaluate(() => /Mac/.test(navigator.platform));
+    await expect(search).toContainText(mac ? "⌘K" : "Ctrl+K");
+
+    await search.focus();
+    await page.keyboard.press("Enter");
+    const input = page.getByPlaceholder("Go to note…");
+    await expect(input).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(input).toBeHidden();
+    await expect(search).toBeFocused();
+
+    await search.click();
+    await expect(input).toBeFocused();
+    await page.keyboard.type(title);
+    await page.keyboard.press("Enter");
+    await expect(input).toBeHidden();
+  });
+
   test("settings dialog shows the signed-in account", async ({ page }) => {
     await page.goto(`/vault/${noteId}`);
     await page.getByRole("button", { name: "Settings" }).click();
@@ -159,8 +180,8 @@ test.describe("vault shell", () => {
     const createdId = new URL(page.url()).pathname.split("/")[2];
 
     try {
-      // The explorer lives in the layout, so it only updates if the layout is
-      // re-rendered after navigating to the new note.
+      // The note opens before the server has it (DOQ-95).
+      await expect(page.getByText(/^Created “/)).toBeVisible();
       await expect(explorer.locator(`a[href="/vault/${createdId}"]`)).toBeVisible();
       await expect(explorer.locator('a[href^="/vault/"]')).toHaveCount(before + 1);
       await expect(page.getByRole("contentinfo")).toContainText(`${before + 1} notes`);
@@ -199,6 +220,7 @@ test.describe("vault shell", () => {
           timeout: 3_000,
         });
       }).toPass({ timeout: 20_000 });
+      await expect(page.getByText(/^Created “/)).toBeVisible();
       await deleteNote(new URL(page.url()).pathname.split("/")[2]);
     }
   });

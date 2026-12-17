@@ -16,7 +16,7 @@ import { isFeeDeclined } from "@/lib/stellar/fee-preview";
 import { DoqtriRegistry } from "@/lib/stellar/contract-client";
 import { expertTxUrl } from "@/lib/stellar/config";
 import { PageHeader } from "@/components/ui/page-header";
-import { SkeletonList } from "@/components/ui/skeleton";
+import { SkeletonHandoff, SkeletonList } from "@/components/ui/skeleton";
 
 /*
  * Settings → GitHub (WP-4.8, DOQ-76): connect a repository, set up its
@@ -173,60 +173,62 @@ export function GithubSettingsView({
 
       <section className="grid gap-3 text-base" data-testid="github-repos">
         <h2 className="text-lg font-extrabold">Repositories</h2>
-        {loaded === null ? (
-          <SkeletonList rows={2} label="Loading repositories" />
-        ) : loaded === "error" ? (
-          <p className="text-muted-foreground">GitHub connections couldn&apos;t be read just now.</p>
-        ) : loaded.connections.length === 0 ? (
-          <p className="text-muted-foreground">No repository connected yet.</p>
-        ) : (
-          <ul className="glass divide-y divide-glass-lo rounded-2xl">
-            {loaded.connections.map((c) => (
-              <li key={c.id} className="grid gap-2 px-4 py-3" data-testid="github-repo">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 font-mono">
-                    <GitBranchIcon className="size-3.5" /> {c.repo}
-                  </span>
-                  {canManage ? (
-                    <Button loading={busy === `disconnect:${c.id}`} type="button" size="sm" variant="ghost" disabled={busy !== null} onClick={() => setConfirmDisconnect(c)} aria-label={`Disconnect ${c.repo}`}>
-                      <XIcon />
-                      Disconnect
-                    </Button>
+        <SkeletonHandoff loading={loaded === null}>
+          {loaded === null ? (
+            <SkeletonList rows={2} label="Loading repositories" />
+          ) : loaded === "error" ? (
+            <p className="text-muted-foreground">GitHub connections couldn&apos;t be read just now.</p>
+          ) : loaded.connections.length === 0 ? (
+            <p className="text-muted-foreground">No repository connected yet.</p>
+          ) : (
+            <ul className="glass divide-y divide-glass-lo rounded-2xl">
+              {loaded.connections.map((c) => (
+                <li key={c.id} className="grid gap-2 px-4 py-3" data-testid="github-repo">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 font-mono">
+                      <GitBranchIcon className="size-3.5" /> {c.repo}
+                    </span>
+                    {canManage ? (
+                      <Button loading={busy === `disconnect:${c.id}`} type="button" size="sm" variant="ghost" disabled={busy !== null} onClick={() => setConfirmDisconnect(c)} aria-label={`Disconnect ${c.repo}`}>
+                        <XIcon />
+                        Disconnect
+                      </Button>
+                    ) : null}
+                  </div>
+                  {c.setup ? (
+                    <details open={shown[c.id]} className="text-sm">
+                      <summary className="text-muted-foreground cursor-pointer">Webhook setup on GitHub</summary>
+                      <ol className="text-muted-foreground mt-2 grid list-decimal gap-1 pl-5">
+                        <li>
+                          In <b>{c.repo}</b> → Settings → Webhooks → Add webhook.
+                        </li>
+                        <li>
+                          Payload URL: <code className="break-all">{c.setup.payloadUrl}</code>
+                        </li>
+                        <li>
+                          Content type: <code>{c.setup.contentType}</code>
+                        </li>
+                        <li>
+                          Secret:{" "}
+                          {c.setup.secret ? (
+                            <code className="break-all" data-testid="github-secret">
+                              {c.setup.secret}
+                            </code>
+                          ) : (
+                            <span>not available: the server has no GITHUB_WEBHOOK_SEED</span>
+                          )}
+                        </li>
+                        <li>
+                          Events: <i>Let me select individual events</i> → {c.setup.events.join(", ")}.
+                        </li>
+                      </ol>
+                    </details>
                   ) : null}
-                </div>
-                {c.setup ? (
-                  <details open={shown[c.id]} className="text-sm">
-                    <summary className="text-muted-foreground cursor-pointer">Webhook setup on GitHub</summary>
-                    <ol className="text-muted-foreground mt-2 grid list-decimal gap-1 pl-5">
-                      <li>
-                        In <b>{c.repo}</b> → Settings → Webhooks → Add webhook.
-                      </li>
-                      <li>
-                        Payload URL: <code className="break-all">{c.setup.payloadUrl}</code>
-                      </li>
-                      <li>
-                        Content type: <code>{c.setup.contentType}</code>
-                      </li>
-                      <li>
-                        Secret:{" "}
-                        {c.setup.secret ? (
-                          <code className="break-all" data-testid="github-secret">
-                            {c.setup.secret}
-                          </code>
-                        ) : (
-                          <span>not available: the server has no GITHUB_WEBHOOK_SEED</span>
-                        )}
-                      </li>
-                      <li>
-                        Events: <i>Let me select individual events</i> → {c.setup.events.join(", ")}.
-                      </li>
-                    </ol>
-                  </details>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </SkeletonHandoff>
         {canManage ? (
           <form
             className="flex flex-wrap gap-2"

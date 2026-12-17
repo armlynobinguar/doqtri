@@ -78,6 +78,7 @@ export function EditorPane({
   onOpenNote,
   onStats,
   banner,
+  startOnTitle = false,
 }: {
   /** The note's title: the title bar's, the tab's and the live mindmap root's. */
   title: string;
@@ -115,6 +116,8 @@ export function EditorPane({
   onStats?: (stats: EditorStats) => void;
   /** Shown between the tab strip and the editor, e.g. "<name> is editing". */
   banner?: ReactNode;
+  /** A note just made: focus starts on its title. */
+  startOnTitle?: boolean;
 }) {
   const mindmapShown = useSyncExternalStore(subscribeMindmapShown, readMindmapShown, () => true);
   const showMindmap = !compact && mindmapShown;
@@ -136,6 +139,7 @@ export function EditorPane({
           readOnly={readOnly || !onRename}
           onRename={(next) => onRename?.(next)}
           onDone={focusText}
+          startHere={startOnTitle}
         />
       )}
     />

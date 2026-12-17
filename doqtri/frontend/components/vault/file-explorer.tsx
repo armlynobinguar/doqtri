@@ -11,14 +11,18 @@ import {
   FilePlusIcon,
   PencilIcon,
   RotateCcwIcon,
+  SearchIcon,
   Trash2Icon,
   TriangleAlertIcon,
   XIcon,
 } from "lucide-react";
 import { useState } from "react";
+import { KeyChip } from "@/components/ui/command";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useShortcutLabel } from "@/hooks/use-shortcut-label";
 import { cn } from "@/lib/utils";
+import { SWITCHER_KEYS } from "@/lib/vault-shortcuts";
 import type { RetryTarget } from "@/components/vault/upload-dialog";
 import type { FailedImport, NoteSummary } from "@/lib/types";
 import { IconButton } from "@/components/ui/button";
@@ -40,8 +44,8 @@ export function FileExplorer({
   canCreate = true,
   onNewNote,
   onUploadClick,
+  onSearchClick,
   onTemplatesClick,
-  creating = false,
   failedImports = [],
   onRetryImport,
   onDismissImport,
@@ -63,8 +67,9 @@ export function FileExplorer({
   canCreate?: boolean;
   onNewNote: () => void;
   onUploadClick: () => void;
+  /** Opens the quick switcher. */
+  onSearchClick: () => void;
   onTemplatesClick?: () => void;
-  creating?: boolean;
   failedImports?: FailedImport[];
   onRetryImport?: (target: RetryTarget) => void;
   onDismissImport?: (id: string) => void;
@@ -72,7 +77,7 @@ export function FileExplorer({
   anchoredIds?: ReadonlySet<string>;
   onDeleteNote?: (note: NoteSummary) => void;
   /**
-   * Whether a rename or delete of this note has not yet shown in server data.
+   * Whether this note is new, or a rename or delete of it has not yet shown in server data.
    * Its row offers neither until then, so a second one cannot race the first.
    */
   isPending?: (id: string) => boolean;
@@ -113,7 +118,7 @@ export function FileExplorer({
             <TooltipTrigger
               // TooltipTrigger's own `disabled` only stops the tooltip; the button needs it.
               render={
-                <IconButton aria-label="New note" size="icon-sm" loading={creating} disabled={!canCreate} className={SIDEBAR_ICON} />
+                <IconButton aria-label="New note" size="icon-sm" disabled={!canCreate} className={SIDEBAR_ICON} />
               }
               onClick={onNewNote}
             >
@@ -144,6 +149,9 @@ export function FileExplorer({
           </Tooltip>
         </div>
       </header>
+
+      {/* An empty vault has nothing to search. */}
+      {notes.length > 0 ? <SearchButton onClick={onSearchClick} /> : null}
 
       <ScrollArea className="min-h-0 flex-1">
         <div className="pb-4">
@@ -187,6 +195,31 @@ export function FileExplorer({
         </div>
       </ScrollArea>
     </aside>
+  );
+}
+
+/** Looks like a search field, and opens the quick switcher, which is where the typing happens. */
+function SearchButton({ onClick }: { onClick: () => void }) {
+  const shortcut = useShortcutLabel(SWITCHER_KEYS);
+  return (
+    <div className="shrink-0 px-2 pt-2">
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-keyshortcuts="Meta+K Control+K"
+        data-testid="search-notes"
+        onClick={onClick}
+        className="border-input-border bg-glass text-muted-foreground hover:bg-glass-strong hover:text-foreground flex h-8 w-full items-center gap-2 rounded-[10px] border pr-1.5 pl-2.5 text-base shadow-[inset_0_1px_0_0_var(--glass-hi)] transition-colors focus-visible:focus-ring pointer-coarse:h-11 pointer-coarse:text-lg"
+      >
+        <SearchIcon aria-hidden className="size-3.5 shrink-0" strokeWidth={1.5} />
+        <span className="min-w-0 flex-1 truncate text-left">Search notes</span>
+        {shortcut ? (
+          <KeyChip aria-hidden className="shrink-0 pointer-coarse:hidden">
+            {shortcut}
+          </KeyChip>
+        ) : null}
+      </button>
+    </div>
   );
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { DownloadIcon } from "lucide-react";
+import { ArrowUpFromLineIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { exportBundleFilename, type ExportBundle } from "@/lib/stellar/export-bundle";
 
@@ -28,7 +28,7 @@ export function ExportBundleButton({ bundle }: { bundle: ExportBundle }) {
         title="Download this version's record, to check with @usedoqtri/stellar-verify"
         onClick={download}
       >
-        <DownloadIcon />
+        <ArrowUpFromLineIcon />
         Export bundle
       </Button>
       <span className="text-muted-foreground text-sm">

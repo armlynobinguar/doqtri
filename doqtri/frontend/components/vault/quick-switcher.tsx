@@ -12,6 +12,8 @@ import {
 } from "@/components/ui/command";
 import type { NoteSummary } from "@/lib/types";
 import { useOpenNote } from "@/components/vault/note-store";
+import { useShortcutLabel } from "@/hooks/use-shortcut-label";
+import { SWITCHER_KEYS } from "@/lib/vault-shortcuts";
 
 /** Obsidian-style quick switcher. Opened with ⌘K from the shell. */
 export function QuickSwitcher({
@@ -24,6 +26,7 @@ export function QuickSwitcher({
   onOpenChange: (open: boolean) => void;
 }) {
   const openNote = useOpenNote();
+  const shortcut = useShortcutLabel(SWITCHER_KEYS);
 
   return (
     <CommandDialog
@@ -40,7 +43,7 @@ export function QuickSwitcher({
         CommandInput has no store to subscribe to.
       */}
       <Command>
-        <CommandInput placeholder="Go to note…" shortcut="⌘K" />
+        <CommandInput placeholder="Go to note…" shortcut={shortcut} />
         <CommandList>
           <CommandEmpty className="text-muted-foreground">
             No notes found.

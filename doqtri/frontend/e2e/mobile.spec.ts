@@ -80,6 +80,28 @@ test.describe("mobile vault", () => {
     await expect(page.getByRole("banner").getByText(title, { exact: true })).toBeVisible();
   });
 
+  test("the drawer's search bar closes the drawer and opens the quick switcher, ready to type", async ({ page }) => {
+    await page.goto("/vault");
+    const search = page.getByRole("button", { name: "Search notes", exact: true });
+    await expect(async () => {
+      if (!(await search.isVisible())) {
+        await page.getByRole("button", { name: "Notes", exact: true }).tap({ timeout: 2_000 });
+      }
+      await expect(search).toBeVisible({ timeout: 2_000 });
+    }).toPass();
+    expect((await search.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(search.locator("kbd")).toBeHidden();
+
+    await search.tap();
+    const input = page.getByPlaceholder("Go to note…");
+    await expect(input).toBeFocused();
+    await expect(search).toBeHidden();
+    await expect(input).toBeFocused();
+    await page.keyboard.type(title);
+    await page.getByRole("option", { name: title }).first().tap();
+    await page.waitForURL(`**/vault/${noteId}`);
+  });
+
   test("a note splits into Note, Map and Ship views", async ({ page }) => {
     await page.goto(`/vault/${noteId}`);
 
@@ -213,7 +235,7 @@ test.describe("mobile: the title bar renames the note", () => {
     await page.getByTestId("right-panel").getByRole("tab", { name: "Mindmap" }).tap();
     const mindmap = page.getByTestId("right-panel").getByTestId("mindmap");
     await expect(mindmap.getByRole("paragraph").first()).toHaveText(renamed);
-    await expect(mindmap.locator(":scope > ul > li > span")).toHaveText(["Scope"]);
+    await expect(mindmap.locator(":scope > ul > li > div > span")).toHaveText(["Scope"]);
     await page.getByRole("tab", { name: "Note" }).tap();
     await expect(noteEditor(page)).toBeVisible();
     await expect(bar).toHaveValue(renamed);

@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useOptimistic, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useOptimistic, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  ArrowUpFromLineIcon,
   CheckIcon,
   CopyIcon,
-  DownloadIcon,
   DropletIcon,
   ExternalLinkIcon,
   GiftIcon,
@@ -27,23 +27,26 @@ import { useLegalLive } from "@/components/legal/legal-live";
 import { LegalLinks } from "@/components/legal/legal-links";
 import { Button } from "@/components/ui/button";
 import { StatusTag } from "@/components/ui/status-tag";
+import { GlidePill } from "@/components/ui/glide-pill";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PasskeysDialog } from "@/components/vault/passkeys-dialog";
 import { ReferralInviteIntro } from "@/components/vault/referral-invite-intro";
 import { ConnectedApps, type ConnectedAppsData } from "@/components/vault/connected-apps";
-import { ActivityList, formatDate, writeActivity, type Activity } from "@/components/vault/activity-list";
+import { ActivityList, ActivityPager, formatDate } from "@/components/vault/activity-list";
+import { createActivityPager } from "@/components/vault/activity-pager";
 import { usePreferences } from "@/components/vault/preferences";
 import type { Preferences } from "@/lib/preferences";
+import { useSharedVaultExport } from "@/components/vault/use-vault-export";
 import { useWallet } from "@/components/vault/wallet-provider";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { expertAddressUrl, expertTxUrl, HORIZON_URL, IS_MAINNET, MARKET_CONTRACT_ID } from "@/lib/stellar/config";
-import { MAX_USER_FEE_STROOPS, NETWORK, USER_PAYS_FEES } from "@/lib/stellar/smart-wallet-config";
+import { MAX_USER_FEE_STROOPS, USER_PAYS_FEES } from "@/lib/stellar/smart-wallet-config";
 import { formatXlm } from "@/lib/stellar/wallet-balance";
 import { shortenAddress } from "@/lib/wallet";
 import { cn } from "@/lib/utils";
 import { Section } from "@/components/ui/section";
 import { Switch } from "@/components/ui/switch";
-import { SkeletonList } from "@/components/ui/skeleton";
+import { SkeletonHandoff, SkeletonList } from "@/components/ui/skeleton";
 import { useSystemReducedMotion } from "@/hooks/use-reduced-motion";
 
 function formatLumens(value: number): string {
@@ -57,52 +60,6 @@ async function copy(text: string, what: string) {
   } catch {
     toast.error(`Could not copy ${what.toLowerCase()}`);
   }
-}
-
-/**
- * Recent on-chain writes. A passkey wallet's writes are sent from shared
- * relay accounts, so Horizon can't list them by owner; they come from
- * chain_writes (public, like the ledger itself), with a paid write still
- * pending marked as such (DOQ-5). A Freighter account is the transaction
- * source, so Horizon lists them directly.
- */
-async function loadActivity(address: string): Promise<Activity[]> {
-  if (address.startsWith("C")) {
-    const supabase = createSupabaseBrowserClient();
-    const { data, error } = await supabase
-      .from("chain_writes")
-      .select("tx_hash, fn, created_at, document_id, status")
-      .eq("network", NETWORK)
-      .eq("owner", address)
-      .order("created_at", { ascending: false })
-      .limit(10);
-    if (error) throw new Error(error.message);
-    const rows = data ?? [];
-    const ids = [...new Set(rows.map((r) => r.document_id as string))];
-    const { data: docs } = ids.length
-      ? await supabase.from("documents").select("id, title").in("id", ids)
-      : { data: [] as { id: string; title: string }[] };
-    const titles = new Map((docs ?? []).map((d) => [d.id as string, d.title as string]));
-    return rows.map((r) =>
-      writeActivity(
-        { tx_hash: r.tx_hash as string, fn: r.fn as string, created_at: r.created_at as string, status: r.status as string | null },
-        titles.get(r.document_id as string) ?? null,
-      ),
-    );
-  }
-  const res = await fetch(`${HORIZON_URL}/accounts/${address}/transactions?order=desc&limit=10`);
-  if (res.status === 404) return [];
-  if (!res.ok) throw new Error(`Horizon answered ${res.status}`);
-  const body = (await res.json()) as {
-    _embedded?: { records?: { hash: string; created_at: string; successful: boolean; operation_count: number }[] };
-  };
-  return (body._embedded?.records ?? []).map((t) => ({
-    hash: t.hash,
-    label: t.successful ? "Transaction" : "Failed transaction",
-    detail: `${t.operation_count} operation${t.operation_count === 1 ? "" : "s"}`,
-    at: t.created_at,
-    ok: t.successful,
-  }));
 }
 
 /**
@@ -171,12 +128,18 @@ export function ProfileView({
   const address = identity.kind === "wallet" ? identity.address : (smartWallet?.address ?? null);
 
   const [noteCount, setNoteCount] = useState<number | null>(null);
-  const [activity, setActivity] = useState<Activity[] | null>(null);
-  const [activityError, setActivityError] = useState(false);
+  const activityPager = useMemo(() => createActivityPager(address ?? ""), [address]);
+  const {
+    data: activity,
+    busy: activityBusy,
+    error: activityError,
+  } = useSyncExternalStore(activityPager.subscribe, activityPager.getState, activityPager.getState);
+  const activitySection = useRef<HTMLElement>(null);
+  const vaultExport = useSharedVaultExport();
   const [busy, setBusy] = useState<string | null>(null);
   const [passkeysOpen, setPasskeysOpen] = useState(false);
   const [onChainSince, setOnChainSince] = useState<{ hash: string; at: string } | null | undefined>(undefined);
-  const [prefs, setPreference] = usePreferences();
+  const [prefs, setPreference, prefsLoaded] = usePreferences();
   const systemReducedMotion = useSystemReducedMotion();
   const qrDataUrl = referral ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(referral.qrSvg)}` : "";
   const [savedAt, setSavedAt] = useState(0);
@@ -235,14 +198,18 @@ export function ProfileView({
   }, [address, createdTx, fundedKey]);
 
   const refreshActivity = useCallback(async () => {
-    if (!address) return;
-    try {
-      setActivity(await loadActivity(address));
-      setActivityError(false);
-    } catch {
-      setActivityError(true);
+    if (address) await activityPager.goTo(1);
+  }, [address, activityPager]);
+
+  // Try again goes away when it works, and a keyboard user's focus would go
+  // with it: hand that to the card it was in.
+  const hadActivityError = useRef(false);
+  useEffect(() => {
+    if (hadActivityError.current && !activityError && document.activeElement === document.body) {
+      activitySection.current?.focus({ preventScroll: true });
     }
-  }, [address]);
+    hadActivityError.current = Boolean(activityError);
+  }, [activityError]);
 
   useEffect(() => {
     let cancelled = false;
@@ -505,6 +472,25 @@ export function ProfileView({
               <Row label="Notes">{noteCount === null ? "…" : noteCount}</Row>
               <Row label="Network">{IS_MAINNET ? "Stellar Mainnet" : "Stellar Testnet"}</Row>
             </Section>
+            {vaultExport ? (
+              <Section title="Export notes" icon={ArrowUpFromLineIcon} data-testid="profile-export">
+                <Row label="Workspace" help="Every note in it, as markdown files in a zip.">
+                  <span className="[overflow-wrap:anywhere]">{vaultExport.workspaceName}</span>
+                </Row>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="justify-self-start"
+                  loading={vaultExport.exporting}
+                  disabled={vaultExport.empty}
+                  onClick={vaultExport.exportNotes}
+                >
+                  <ArrowUpFromLineIcon />
+                  {vaultExport.exporting ? "Exporting…" : "Export notes"}
+                </Button>
+              </Section>
+            ) : null}
             {MARKET_CONTRACT_ID ? (
               <Button
                 size="sm"
@@ -671,18 +657,32 @@ export function ProfileView({
             </Section>
 
             {address ? (
-              <Section title="Recent on-chain activity" icon={ExternalLinkIcon}>
-                {activityError ? (
-                  <p className="text-muted-foreground text-base">Activity couldn&apos;t be loaded right now.</p>
-                ) : activity === null ? (
-                  <SkeletonList rows={3} label="Loading activity" rowClassName="h-8" />
-                ) : activity.length === 0 ? (
-                  <p className="text-muted-foreground text-base" data-testid="activity-empty">
-                    Nothing yet. Save &amp; anchor a note and its receipt shows up here.
-                  </p>
-                ) : (
-                  <ActivityList activity={activity} />
-                )}
+              <Section
+                ref={activitySection}
+                tabIndex={-1}
+                className="outline-hidden"
+                title="Recent on-chain activity"
+                icon={ExternalLinkIcon}
+              >
+                <SkeletonHandoff loading={activity === null && !activityError}>
+                  {activity === null ? (
+                    activityError ? null : <SkeletonList rows={3} label="Loading activity" rowClassName="h-8" />
+                  ) : activity.page === 1 && activity.entries.length === 0 ? (
+                    <p className="text-muted-foreground text-base" data-testid="activity-empty">
+                      Nothing yet. Save &amp; anchor a note and its receipt shows up here.
+                    </p>
+                  ) : (
+                    <ActivityList activity={activity.entries} paged={activity.page > 1 || activity.hasNext} />
+                  )}
+                </SkeletonHandoff>
+                <ActivityPager
+                  page={activity?.page ?? 1}
+                  hasNext={activity?.hasNext ?? false}
+                  busy={activityBusy}
+                  error={activityError}
+                  onPage={(page) => void activityPager.goTo(page)}
+                  onRetry={() => void activityPager.retry()}
+                />
               </Section>
             ) : null}
           </>
@@ -690,6 +690,8 @@ export function ProfileView({
 
         {tab === "preferences" ? (
           <Section
+            // Remounted once the saved values are read, so the controls start on them instead of sliding there.
+            key={String(prefsLoaded)}
             title="Preferences"
             icon={Settings2Icon}
             aside={
@@ -799,7 +801,7 @@ export function ProfileView({
                   nativeButton={false}
                   render={<a href={qrDataUrl} download={`doqtri-invite-${referral.code}.svg`} />}
                 >
-                  <DownloadIcon />
+                  <ArrowUpFromLineIcon />
                   Download
                 </Button>
               </span>
@@ -846,18 +848,20 @@ function Choice<T extends Preferences[keyof Preferences] & string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <span role="radiogroup" aria-label={label} className="glass inline-flex rounded-lg p-0.5">
+    <span role="radiogroup" aria-label={label} className="glass relative inline-flex rounded-lg p-0.5">
+      <GlidePill className="rounded-md bg-primary" />
       {options.map(([option, text]) => (
         <button
           key={option}
           type="button"
           role="radio"
           aria-checked={value === option}
+          data-active={value === option ? "" : undefined}
           data-testid={`pref-${label.toLowerCase().replace(/\s+/g, "-")}-${option}`}
           onClick={() => onChange(option)}
           className={cn(
-            "rounded-md px-3 py-1 text-sm transition-colors",
-            value === option ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+            "relative rounded-md px-3 py-1 text-sm transition-[color] unglided:data-active:bg-primary",
+            value === option ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground",
           )}
         >
           {text}

@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   ResizableHandle,
@@ -26,11 +25,12 @@ import { useDocLock } from "@/hooks/use-doc-lock";
 import type { LastSave } from "@/lib/doc-lock-client";
 import { EditLockBanner } from "@/components/vault/edit-lock-banner";
 import { EDITING_ELSEWHERE, editingMessage } from "@/lib/doc-lock";
-import { useNoteTitle, useOverlaidNotes, useRenameNote } from "@/components/vault/note-overlay";
+import { useNoteTitle, useOverlaidNotes, useRenameNote, useVaultRefresh } from "@/components/vault/note-overlay";
 import { useMindmapRebuild } from "@/components/vault/use-mindmap-rebuild";
 import { linkedThread } from "@/lib/comments/link";
 import type { Doc } from "@/lib/types";
 import type { EditorCopy, UnsavedText } from "@/lib/note-store";
+import { relink, type NoteCreation } from "@/lib/template-notes";
 import type { EditorStats } from "@/lib/text-stats";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -72,21 +72,27 @@ const MOBILE_VIEWS: { id: MobileView; label: string }[] = [
  * so a rename shows here in the same frame as in the explorer. The title is
  * not in the text (D-121): the title bar above the editor renames the note
  * through the explorer's own rename, and nothing here writes the text for it.
+ *
+ * A new note opens before the server has it (DOQ-95, `creation`), editable at
+ * once: the lock and the saves wait until it exists. Closed before that, the
+ * editor hands its text back unsaved, for the note store to save.
  */
 export function DocWorkspace({
   docs: serverDocs,
   active,
   unsaved,
   recheck = false,
+  creation,
   onLeave,
 }: {
   docs: Doc[];
   active: Doc;
   unsaved?: UnsavedText;
   recheck?: boolean;
+  creation?: NoteCreation;
   onLeave?: (copy: EditorCopy | Promise<EditorCopy>, outlivesPage?: () => boolean) => void;
 }) {
-  const router = useRouter();
+  const refresh = useVaultRefresh();
   const docs = useOverlaidNotes(serverDocs);
   // Through the vault's pending renames (DOQ-32), so a rename from the
   // explorer or the title bar shows here in the same frame.
@@ -98,14 +104,18 @@ export function DocWorkspace({
     docId: active.id,
     stored: active.mindmap ?? null,
     stale: active.mindmapStale ?? false,
+    created: creation?.done,
   });
+  // The server does not have this note yet (DOQ-95).
+  const [creating, setCreating] = useState(creation?.state === "pending");
   const { setWordCount, setSaveState, setRetrySave, setEditorStats } = useVaultStatus();
 
   const [markdown, setMarkdown] = useState(unsaved?.text ?? active.markdown);
   const [regenerateOpen, setRegenerateOpen] = useState(false);
   const isMobile = useIsCompactVault();
-  // A link to a comment opens on the view that has the comments.
-  const [mobileView, setMobileView] = useState<MobileView>(() => (linkedThread() ? "map" : "note"));
+  // A link to a comment opens on the view that has the comments. A new note
+  // has none: the address may still be the last note's.
+  const [mobileView, setMobileView] = useState<MobileView>(() => (!creating && linkedThread() ? "map" : "note"));
   // A save was refused because someone else saved since this copy loaded.
   const [conflict, setConflict] = useState(false);
   // Read by the lock callbacks, which outlive a render.
@@ -117,7 +127,7 @@ export function DocWorkspace({
 
   // The last save, run as the editor closes, before the lock is released.
   const lastSave = useRef<(() => LastSave | null) | null>(null);
-  const { lock, controller } = useDocLock(active.id, lastSave);
+  const { lock, controller } = useDocLock(active.id, lastSave, creation);
 
   // The note host remounts this per note, so the saver never outlives its row.
   // Its writes hold the lock and send the version the text is based on.
@@ -160,6 +170,24 @@ export function DocWorkspace({
     },
     [saver, saves, setSaveState],
   );
+
+  // The note exists now. Links to notes made with it follow the titles those
+  // were given, where they are not the expected ones.
+  useEffect(() => {
+    if (creation?.state !== "pending") return;
+    let live = true;
+    void creation.done.then((created) => {
+      if (!live || !created) return;
+      setCreating(false);
+      if (created.retitled.size === 0) return;
+      saves.markSaved(created.markdown);
+      markdownRef.current = relink(markdownRef.current, created.retitled);
+      setMarkdown(markdownRef.current);
+    });
+    return () => {
+      live = false;
+    };
+  }, [creation, saves]);
 
   /** Replaces the editor's text with the stored note and its version; false when it could not. */
   const reloadLatest = useCallback(async (): Promise<boolean> => {
@@ -255,7 +283,8 @@ export function DocWorkspace({
         unsaved: text === saves.saved ? undefined : { text, version: saver.version },
         restored: unsaved,
       });
-      if (text === saves.saved || readOnlyRef.current) {
+      const unsent = creation !== undefined && creation.state !== "created";
+      if (text === saves.saved || readOnlyRef.current || unsent) {
         leaveRef.current?.(copy());
         return null;
       }
@@ -336,6 +365,8 @@ export function DocWorkspace({
     // A read-only copy has nothing of its own to save; a keystroke that lost
     // the race for the lock is about to be replaced by the holder's text.
     if (readOnly) return;
+    // Saved once there is a note to save to.
+    if (creating) return;
     // Text the editor no longer holds, e.g. the copy's from before a newer
     // row was adopted (DOQ-43): the debounce brings the current text next.
     if (settled !== markdownRef.current) return;
@@ -359,7 +390,7 @@ export function DocWorkspace({
     return () => {
       cancelled = true;
     };
-  }, [settled, saves, setSaveState, readOnly, noteFailure]);
+  }, [settled, saves, setSaveState, readOnly, creating, noteFailure]);
 
   /**
    * Writes the editor's text now instead of waiting for the debounce, and
@@ -537,8 +568,11 @@ export function DocWorkspace({
         },
       },
     });
-    router.refresh();
-  }, [active.id, controller, handleChange, router, saveNow, saver, saves, setSaveState]);
+    refresh();
+  }, [active.id, controller, handleChange, refresh, saveNow, saver, saves, setSaveState]);
+
+  // Not on a phone, where it would bring up the keyboard over the note.
+  const startOnTitle = creating && !restored && !isMobile;
 
   const regenerateDialog = (
     <RegenerateDialog
@@ -586,6 +620,7 @@ export function DocWorkspace({
             title={title}
             onRename={renameNote ? renameHere : undefined}
             concept={concept}
+            startOnTitle={startOnTitle}
             markdown={markdown}
             onChange={handleChange}
             onRegenerate={() => setRegenerateOpen(true)}
@@ -610,7 +645,7 @@ export function DocWorkspace({
             />
           </div>
         )}
-        {mobileView === "ship" && (
+        {mobileView === "ship" && !creating && (
           <div className="bg-sidebar min-h-0 flex-1 overflow-y-auto">
             <ShipPanel docId={active.id} title={title} markdown={markdown} onSave={saveNow} />
           </div>
@@ -629,6 +664,7 @@ export function DocWorkspace({
             title={title}
             onRename={renameNote ? renameHere : undefined}
             concept={concept}
+            startOnTitle={startOnTitle}
             markdown={markdown}
             onChange={handleChange}
             onRegenerate={() => setRegenerateOpen(true)}
@@ -657,6 +693,8 @@ export function DocWorkspace({
             markdown={markdown}
             concept={concept}
             onSave={saveNow}
+            // It reads the note's row as it opens.
+            showShip={!creating}
           />
         </ResizablePanel>
       </ResizablePanelGroup>

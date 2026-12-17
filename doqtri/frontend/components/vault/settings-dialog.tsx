@@ -7,27 +7,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import Link from "next/link";
-import { DownloadIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import type { VaultExportAction } from "@/components/vault/use-vault-export";
+import { NavLink } from "@/components/vault/navigation";
 import { shortenAddress } from "@/lib/wallet";
 import type { VaultIdentity } from "@/lib/types";
 
 export function SettingsDialog({
   identity,
   noteCount,
-  workspaceName,
-  vaultExport,
   open,
   onOpenChange,
 }: {
   identity: VaultIdentity;
   noteCount: number;
-  /** The workspace on screen: the one the note count and the export are for. */
-  workspaceName: string;
-  vaultExport: VaultExportAction;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -59,32 +51,12 @@ export function SettingsDialog({
             <dd className="tabular-nums">{noteCount}</dd>
           </div>
           <Separator />
-          <div className="flex items-center justify-between gap-4">
-            <dt className="text-muted-foreground min-w-0">
-              Export
-              <span className="block text-sm">Every note in {workspaceName}, as markdown files in a zip.</span>
-            </dt>
-            <dd className="shrink-0">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                loading={vaultExport.exporting}
-                disabled={noteCount === 0}
-                onClick={vaultExport.exportNotes}
-              >
-                <DownloadIcon />
-                Export notes
-              </Button>
-            </dd>
-          </div>
-          <Separator />
           <div className="flex justify-between gap-4">
             <dt className="text-muted-foreground">Theme, text size &amp; motion</dt>
             <dd>
-              <Link href="/vault/profile?tab=preferences" className="underline-offset-2 hover:underline" onClick={() => onOpenChange(false)}>
+              <NavLink href="/vault/profile?tab=preferences" className="underline-offset-2 hover:underline" onClick={() => onOpenChange(false)}>
                 Profile → Preferences
-              </Link>
+              </NavLink>
             </dd>
           </div>
         </dl>

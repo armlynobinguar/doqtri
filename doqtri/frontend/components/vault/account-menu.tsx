@@ -19,7 +19,6 @@ import {
   UserRoundIcon,
   UsersIcon,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   DropdownMenu,
@@ -384,10 +383,10 @@ function EmailAccountMenu({
 
 /** The creator's own templates and earnings: the Templates page's "Yours" tab (progress/004). */
 function EarningsItem() {
-  const router = useRouter();
+  const navigate = useNavigate();
   if (!MARKET_CONTRACT_ID) return null;
   return (
-    <DropdownMenuItem data-testid="open-earnings" onClick={() => router.push("/vault/templates?tab=yours")}>
+    <DropdownMenuItem data-testid="open-earnings" onClick={() => navigate("/vault/templates?tab=yours")}>
       <StoreIcon />
       Your templates
     </DropdownMenuItem>
@@ -396,10 +395,10 @@ function EarningsItem() {
 
 /** Notes the user was invited to review (DOQ-75), where DoqtriSignoff is configured. */
 function ReviewsItem() {
-  const router = useRouter();
+  const navigate = useNavigate();
   if (!SIGNOFF_CONTRACT_ID) return null;
   return (
-    <DropdownMenuItem data-testid="open-reviews" onClick={() => router.push("/vault/reviews")}>
+    <DropdownMenuItem data-testid="open-reviews" onClick={() => navigate("/vault/reviews")}>
       <StampIcon />
       Reviews
     </DropdownMenuItem>
@@ -421,7 +420,7 @@ function AccountTrigger({
   className?: string;
   label: string;
   tone: "ok" | "warn";
-  /** On an account page: the avatar shows as current. The ribbon styles its own. */
+  /** On an account page: the avatar shows as current. The ribbon marks its own by data-active. */
   active: boolean;
 }) {
   const unread = useUnreadMentions();
@@ -458,6 +457,7 @@ function AccountTrigger({
         render={<DropdownMenuTrigger />}
         aria-label={named}
         data-testid="ribbon-profile"
+        data-active={active ? "" : undefined}
         className={className}
       >
         <span className="relative flex">

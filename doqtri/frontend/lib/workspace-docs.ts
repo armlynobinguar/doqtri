@@ -121,7 +121,7 @@ export async function workspaceTitles(
   return { titles: (data ?? []).map((row: { title: string }) => row.title), error: null };
 }
 
-/** Postgres unique_violation: here, the per-workspace title index. */
+/** Postgres unique_violation: here, the per-workspace title index, or a document id already used. */
 export const UNIQUE_VIOLATION = "23505";
 
 /** Tries before giving up when concurrent creates keep taking the chosen title. */
@@ -134,6 +134,10 @@ const CREATE_ATTEMPTS = 3;
  * the insert fail; the titles are then re-read and the next free one taken.
  * The title is not written into `markdown` (D-121), so a suffixed title
  * changes nothing in the text.
+ *
+ * With an `id` (DOQ-95), asking again is safe: when that note is already
+ * there, by the same author in the same workspace, it is the answer.
+ * Anyone else's is `idTaken`, without a word on whose. Never an upsert.
  */
 export async function insertWorkspaceDocument(
   admin: SupabaseClient,
@@ -142,10 +146,11 @@ export async function insertWorkspaceDocument(
     workspaceId: string;
     title: string;
     markdown: string;
+    id?: string;
     extra?: Record<string, unknown>;
   },
-): Promise<{ id: string; title: string } | { error: string }> {
-  const { userId, workspaceId, markdown, extra } = params;
+): Promise<{ id: string; title: string } | { error: string; idTaken?: boolean }> {
+  const { userId, workspaceId, markdown, id, extra } = params;
   let lastError = "Could not save the note";
 
   for (let attempt = 0; attempt < CREATE_ATTEMPTS; attempt += 1) {
@@ -155,13 +160,27 @@ export async function insertWorkspaceDocument(
     const title = uniqueTitle(params.title, titles);
     const { data, error } = await admin
       .from("documents")
-      .insert({ ...extra, user_id: userId, workspace_id: workspaceId, title, markdown })
+      .insert({ ...extra, ...(id ? { id } : {}), user_id: userId, workspace_id: workspaceId, title, markdown })
       .select("id")
       .single();
     if (!error && data) return { id: data.id as string, title };
 
     lastError = error?.message ?? lastError;
     if (error?.code !== UNIQUE_VIOLATION) break;
+    if (!id) continue;
+
+    const { data: existing, error: existingError } = await admin
+      .from("documents")
+      .select("title, user_id, workspace_id")
+      .eq("id", id)
+      .maybeSingle();
+    if (existingError) return { error: existingError.message };
+    // No such note: it was the title that was taken.
+    if (!existing) continue;
+    if (existing.user_id === userId && existing.workspace_id === workspaceId) {
+      return { id, title: existing.title as string };
+    }
+    return { error: "Could not create the note. Try again.", idTaken: true };
   }
   return { error: lastError };
 }

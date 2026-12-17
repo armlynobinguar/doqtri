@@ -1,3 +1,5 @@
+import type { Keys } from "@/lib/editor-shortcuts";
+
 /**
  * The vault's global shortcuts: ⌘K/Ctrl-K toggles the quick switcher and
  * ⌘N/Ctrl-N makes a new note, from anywhere in the vault.
@@ -9,6 +11,9 @@
  * the quick switcher's own list keys, say — does not stop the shortcut.
  */
 export type VaultShortcut = "switcher" | "new-note";
+
+/** The quick switcher's shortcut, for the places that show it. */
+export const SWITCHER_KEYS: Keys = { key: "k", mod: true };
 
 type KeyEventLike = {
   key: string;

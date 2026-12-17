@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button";
 import { StatusTag } from "@/components/ui/status-tag";
 import { payoutCard } from "@/components/vault/referral-payout-client";
 import { ReferralPayoutDialog } from "@/components/vault/referral-payout-dialog";
-import { createReferralsPager, type ReferralsRead } from "@/components/vault/referrals-pager";
+import { createPager, type PageRead } from "@/components/vault/pager";
 import { useIsCompactVault } from "@/hooks/use-mobile";
 import type { ReferralDashboard, ReferralLimit, ReferralListRow, ReferralStatus } from "@/lib/referral-dashboard";
 import type { PayoutState, PayoutSummary } from "@/lib/referral-payout";
@@ -32,7 +32,7 @@ import { REFERRAL_ACTIVITY_THRESHOLD, REFERRAL_RESYNC_MINUTES, REFERRAL_REWARD_P
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
-import { SkeletonList } from "@/components/ui/skeleton";
+import { SkeletonHandoff, SkeletonList } from "@/components/ui/skeleton";
 
 /** The commitment in the Terms (DOQ-29), which the rules panel will link to once they merge. */
 const PAYOUT_WITHIN_DAYS = 30;
@@ -75,7 +75,7 @@ function rewards(count: number) {
  * reach the user: a dropped connection's message means nothing to them, and an
  * answer without totals would break the page rather than explain anything.
  */
-export async function readReferrals(page: number): Promise<ReferralsRead> {
+export async function readReferrals(page: number): Promise<PageRead<ReferralDashboard>> {
   try {
     const res = await fetch(`/api/referrals?page=${page}`, { cache: "no-store" });
     const body = (await res.json().catch(() => null)) as (ReferralDashboard & { error?: string }) | null;
@@ -92,7 +92,7 @@ export async function readReferrals(page: number): Promise<ReferralsRead> {
  * them (D-111).
  */
 export function ReferralsView({ inviteUrl }: { inviteUrl: string | null }) {
-  const [pager] = useState(() => createReferralsPager(readReferrals));
+  const [pager] = useState(() => createPager(readReferrals));
   const { data, busy, error } = useSyncExternalStore(pager.subscribe, pager.getState, pager.getState);
 
   useEffect(() => {
@@ -108,20 +108,22 @@ export function ReferralsView({ inviteUrl }: { inviteUrl: string | null }) {
           description="Who signed up with your link, and which of them earn you a reward."
         />
 
-        {data ? (
-          <ReferralsDashboard
-            data={data}
-            inviteUrl={inviteUrl}
-            busy={busy}
-            pageError={error}
-            onPage={(page) => void pager.goTo(page)}
-            onRetry={() => void pager.retry()}
-          />
-        ) : error ? (
-          <ReferralsError message={error} busy={busy} onRetry={() => void pager.retry()} />
-        ) : (
-          <SkeletonList label="Loading your referrals" className="mt-2" data-testid="referrals-loading" />
-        )}
+        <SkeletonHandoff loading={!data && !error} className="flex flex-col gap-4">
+          {data ? (
+            <ReferralsDashboard
+              data={data}
+              inviteUrl={inviteUrl}
+              busy={busy}
+              pageError={error}
+              onPage={(page) => void pager.goTo(page)}
+              onRetry={() => void pager.retry()}
+            />
+          ) : error ? (
+            <ReferralsError message={error} busy={busy} onRetry={() => void pager.retry()} />
+          ) : (
+            <SkeletonList label="Loading your referrals" className="mt-2" data-testid="referrals-loading" />
+          )}
+        </SkeletonHandoff>
 
         <footer className="text-muted-foreground mt-10 text-sm" data-testid="referrals-legal-links">
           <LegalLinks />

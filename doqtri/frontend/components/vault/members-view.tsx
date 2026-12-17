@@ -22,6 +22,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatusTag } from "@/components/ui/status-tag";
+import { useVaultRefresh } from "@/components/vault/note-overlay";
 import { useWallet } from "@/components/vault/wallet-provider";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { DoqtriRegistry } from "@/lib/stellar/contract-client";
@@ -60,7 +61,7 @@ import { ReadSequence } from "@/lib/read-sequence";
 import { mayHaveLanded, supabaseWriteError, WRITE_TIMEOUT_MS, writeFailureMessage } from "@/lib/write-outcome";
 import { isFeeDeclined } from "@/lib/stellar/fee-preview";
 import { Section } from "@/components/ui/section";
-import { SkeletonList } from "@/components/ui/skeleton";
+import { SkeletonHandoff, SkeletonList } from "@/components/ui/skeleton";
 
 /** A workspace the user belongs to, for the picker. */
 export type WorkspaceChoice = { id: string; name: string; personal: boolean; role: WorkspaceRole; former?: boolean };
@@ -186,6 +187,7 @@ export function MembersView({
   workspaceId: string;
 }) {
   const router = useRouter();
+  const refresh = useVaultRefresh();
   const { identity } = useWallet();
   const myAddress = identity.kind === "wallet" ? identity.address : (identity.smartWallet?.address ?? null);
   const workspace = workspaces.find((w) => w.id === workspaceId) ?? null;
@@ -348,7 +350,7 @@ export function MembersView({
           await syncChain(workspaceId);
           toast.success(`You left ${workspace?.name ?? "the workspace"}.`);
           router.push("/vault/workspace/members");
-          router.refresh();
+          refresh({ withPush: true });
         })
       : actOptimistic(
           `remove:${member.userId}`,
@@ -437,7 +439,7 @@ export function MembersView({
       if (!res.ok || !body.ok) throw new Error(body.error || "The transfer couldn't be completed.");
       toast.success(`You own ${workspace?.name ?? "the workspace"} now.`);
       setFollowUp(body.followUp ?? null);
-      router.refresh();
+      refresh();
       await reload();
     });
 
@@ -454,7 +456,7 @@ export function MembersView({
       const joined = (await rpc("accept_workspace_invite", { p_invite_id: inv.id })) as string;
       toast.success(`You joined ${inv.workspaceName}.`);
       router.push(`/vault/workspace/members?ws=${joined}`);
-      router.refresh();
+      refresh({ withPush: true });
     });
 
   const cancelInvite = (id: string, mine: boolean) =>
@@ -476,7 +478,7 @@ export function MembersView({
       setNewName("");
       toast.success(`${name} is ready. Invite your team.`);
       router.push(`/vault/workspace/members?ws=${row.id}`);
-      router.refresh();
+      refresh({ withPush: true });
     });
 
   const transfer = data.transfer;
@@ -597,81 +599,83 @@ export function MembersView({
         ) : null}
 
         <Section title="Members" icon={UsersIcon}>
-          {!loaded ? (
-            <SkeletonList rows={2} label="Loading members" rowClassName="h-10" />
-          ) : (
-            <ul className="divide-border -my-1 divide-y text-base" data-testid="members-list">
-              {data.roster.map((member) => {
-                const state = memberChainState(member, chain, data.jobs, { editors: REGISTRY_EDITORS, personal });
-                const self = member.userId === userId;
-                return (
-                  <li key={member.userId} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5" data-testid="member-row">
-                    <span className="grid min-w-[10rem] flex-1">
-                      <span className="truncate" title={member.label ?? member.address ?? undefined}>
-                        {nameOf(member.label, member.address)}
-                        {self ? <span className="text-muted-foreground"> (you)</span> : null}
+          <SkeletonHandoff loading={!loaded}>
+            {!loaded ? (
+              <SkeletonList rows={2} label="Loading members" rowClassName="h-10" />
+            ) : (
+              <ul className="divide-border -my-1 divide-y text-base" data-testid="members-list">
+                {data.roster.map((member) => {
+                  const state = memberChainState(member, chain, data.jobs, { editors: REGISTRY_EDITORS, personal });
+                  const self = member.userId === userId;
+                  return (
+                    <li key={member.userId} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5" data-testid="member-row">
+                      <span className="grid min-w-[10rem] flex-1">
+                        <span className="truncate" title={member.label ?? member.address ?? undefined}>
+                          {nameOf(member.label, member.address)}
+                          {self ? <span className="text-muted-foreground"> (you)</span> : null}
+                        </span>
+                        <span className="text-muted-foreground text-sm">
+                          Joined {new Date(member.joinedAt).toLocaleDateString(undefined, { dateStyle: "medium" })}
+                          {member.address ? ` · ${shortenAddress(member.address)}` : ""}
+                        </span>
                       </span>
-                      <span className="text-muted-foreground text-sm">
-                        Joined {new Date(member.joinedAt).toLocaleDateString(undefined, { dateStyle: "medium" })}
-                        {member.address ? ` · ${shortenAddress(member.address)}` : ""}
-                      </span>
-                    </span>
-                    <ChainChip state={state} />
-                    {state.kind === "grant" && canSignGrant(state.fn, myRole) ? (
-                      <Button
-                        loading={busy === `grant:${member.userId}`}
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={busy !== null}
-                        onClick={() => void grant(member, state.fn)}
-                        data-testid="member-grant"
-                      >
-                        <ShieldCheckIcon />
-                        {state.fn === "add_admin" ? "Sign admin role" : "Sign editor role"}
-                      </Button>
-                    ) : null}
-                    {canChangeRole(myRole, member) && !self ? (
-                      <Select
-                        value={member.role}
-                        onValueChange={(next) => next && next !== member.role && void changeRole(member, next as WorkspaceRole)}
-                        items={Object.fromEntries(roles.map((r) => [r, ROLE_LABELS[r]]))}
-                        disabled={busy !== null}
-                      >
-                        <SelectTrigger aria-label={`Role of ${nameOf(member.label)}`} size="sm" className="w-28">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {roles.map((r) => (
-                            <SelectItem key={r} value={r}>
-                              {ROLE_LABELS[r]}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    ) : (
-                      <span className="text-muted-foreground w-28 text-sm">{ROLE_LABELS[member.role]}</span>
-                    )}
-                    {canRemove(myRole, member, userId) ? (
-                      <Button
-                        type="button"
-                        size="icon-sm"
-                        variant="ghost"
-                        className="text-destructive"
-                        aria-label={self ? "Leave this workspace" : `Remove ${nameOf(member.label)}`}
-                        disabled={busy !== null}
-                        onClick={() => setConfirmRemove(member)}
-                      >
-                        {self ? <LogOutIcon /> : <UserMinusIcon />}
-                      </Button>
-                    ) : (
-                      <span className="size-7" aria-hidden />
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+                      <ChainChip state={state} />
+                      {state.kind === "grant" && canSignGrant(state.fn, myRole) ? (
+                        <Button
+                          loading={busy === `grant:${member.userId}`}
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={busy !== null}
+                          onClick={() => void grant(member, state.fn)}
+                          data-testid="member-grant"
+                        >
+                          <ShieldCheckIcon />
+                          {state.fn === "add_admin" ? "Sign admin role" : "Sign editor role"}
+                        </Button>
+                      ) : null}
+                      {canChangeRole(myRole, member) && !self ? (
+                        <Select
+                          value={member.role}
+                          onValueChange={(next) => next && next !== member.role && void changeRole(member, next as WorkspaceRole)}
+                          items={Object.fromEntries(roles.map((r) => [r, ROLE_LABELS[r]]))}
+                          disabled={busy !== null}
+                        >
+                          <SelectTrigger aria-label={`Role of ${nameOf(member.label)}`} size="sm" className="w-28">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {roles.map((r) => (
+                              <SelectItem key={r} value={r}>
+                                {ROLE_LABELS[r]}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <span className="text-muted-foreground w-28 text-sm">{ROLE_LABELS[member.role]}</span>
+                      )}
+                      {canRemove(myRole, member, userId) ? (
+                        <Button
+                          type="button"
+                          size="icon-sm"
+                          variant="ghost"
+                          className="text-destructive"
+                          aria-label={self ? "Leave this workspace" : `Remove ${nameOf(member.label)}`}
+                          disabled={busy !== null}
+                          onClick={() => setConfirmRemove(member)}
+                        >
+                          {self ? <LogOutIcon /> : <UserMinusIcon />}
+                        </Button>
+                      ) : (
+                        <span className="size-7" aria-hidden />
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </SkeletonHandoff>
           {removals.length > 0 ? (
             <div className="grid gap-1.5 pt-1" data-testid="pending-removals">
               <p className="text-muted-foreground text-sm">Removed here, still being removed on-chain:</p>

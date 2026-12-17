@@ -187,8 +187,8 @@ export default function DocsPage() {
           <section id="export" className={styles.section}>
             <h2>Exporting notes</h2>
             <p>
-              <b>Export notes</b>, in the workspace menu above your notes and in Settings, downloads every note of the
-              workspace you&rsquo;re in as a zip. Anyone in the workspace can do it, viewers included.
+              <b>Export notes</b>, in the workspace menu above your notes and on your profile page under Account, downloads
+              every note of the workspace you&rsquo;re in as a zip. Anyone in the workspace can do it, viewers included.
             </p>
             <ul className={styles.list}>
               <li>

@@ -233,4 +233,60 @@ describe("insertWorkspaceDocument", () => {
       await insertWorkspaceDocument(client, { userId: "u", workspaceId: "ws-1", title: "Plan", markdown: "" }),
     ).toEqual({ error: "boom" });
   });
+
+  describe("with the browser's id (DOQ-95)", () => {
+    const ID = "11111111-1111-4111-8111-111111111111";
+    const taken = { data: null, error: { message: "duplicate key", code: "23505" } };
+    const insert = (documents: Result[]) => {
+      const { client, calls } = fakeClient({ documents });
+      const result = insertWorkspaceDocument(client, {
+        userId: "u",
+        workspaceId: "ws-1",
+        title: "Plan",
+        markdown: "",
+        id: ID,
+      });
+      return { result, calls };
+    };
+
+    it("inserts under that id", async () => {
+      const { result, calls } = insert([
+        { data: [], error: null },
+        { data: { id: ID }, error: null },
+      ]);
+      expect(await result).toEqual({ id: ID, title: "Plan" });
+      expect(calls[1].insert).toMatchObject({ id: ID, title: "Plan" });
+    });
+
+    it("answers with the note when it is already there from the same request", async () => {
+      const { result, calls } = insert([
+        { data: [{ title: "Plan" }], error: null },
+        taken,
+        { data: { title: "Plan", user_id: "u", workspace_id: "ws-1" }, error: null },
+      ]);
+      expect(await result).toEqual({ id: ID, title: "Plan" });
+      expect(calls[2].filters).toEqual([["eq", "id", ID]]);
+      expect(calls).toHaveLength(3);
+    });
+
+    it.each([
+      ["someone else's", { title: "Secret", user_id: "other", workspace_id: "ws-1" }],
+      ["the same user's in another workspace", { title: "Secret", user_id: "u", workspace_id: "ws-2" }],
+    ])("refuses an id that is %s, saying nothing about it", async (_, existing) => {
+      const { result } = insert([{ data: [], error: null }, taken, { data: existing, error: null }]);
+      expect(await result).toEqual({ error: "Could not create the note. Try again.", idTaken: true });
+    });
+
+    it("still takes the next free title when it was the title that was taken", async () => {
+      const { result, calls } = insert([
+        { data: [], error: null },
+        taken,
+        { data: null, error: null },
+        { data: [{ title: "Plan" }], error: null },
+        { data: { id: ID }, error: null },
+      ]);
+      expect(await result).toEqual({ id: ID, title: "Plan 2" });
+      expect(calls[4].insert).toMatchObject({ id: ID, title: "Plan 2" });
+    });
+  });
 });

@@ -19,7 +19,11 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { isMindmapStaleWeb } from "@/lib/mindmap-hash-web";
 import { guardUnload } from "@/lib/save-retry";
 import { parseDocMindmap } from "@/lib/mindmap-types";
+import { saveKeptText } from "@/lib/note-saver";
+import { relink, type CreatedNote, type NewNote, type NoteCreation } from "@/lib/template-notes";
+import { useNoteOverlay } from "@/components/vault/note-overlay";
 import {
+  addNotes,
   dropNote,
   EMPTY_HOST,
   EMPTY_NOTE_STORE,
@@ -66,6 +70,14 @@ import type { Doc } from "@/lib/types";
  * Everything else (another workspace's note, an unknown id, every other
  * vault route) still goes through the server with the navigation loader.
  *
+ * A new note (DOQ-95) is added to the copy and opened before the server has
+ * it, from any vault page: the shell hides the page it was opened over. Until
+ * the create is answered nothing asks the server for the note or its route.
+ * Its editor waits to lock, save and rename (NoteCreation); text left behind
+ * by an editor that closed meanwhile is kept with the creation, and saved
+ * once the note exists. Opened while a refresh is out, its URL waits for that
+ * one (HostState.waiting).
+ *
  * Known and accepted:
  * - A direct load or reload shows the loader in the main pane until the page
  *   hydrates: the editor is no longer in the server's HTML (it rendered on
@@ -88,6 +100,36 @@ type NoteStoreValue = {
   /** The copy's notes, for the graph, backlinks and [[wikilinks]]. */
   docs: Doc[];
   unsaved: ReadonlyMap<string, UnsavedText>;
+  /** New notes the server has not listed yet (DOQ-95). */
+  creations: ReadonlyMap<string, NoteCreation>;
+  /** The same as of now, for handlers. */
+  creation: (id: string) => NoteCreation | undefined;
+  /** Whether the server has yet to answer for a new note, as of now. */
+  creating: () => boolean;
+  /** Told when the vault's router.refresh() goes out and when it is over; see open(). */
+  onRefresh: (out: boolean) => void;
+  /** Whether the shown note's URL waits for a refresh: a navigation under way then goes on under the note. */
+  waiting: boolean;
+  /**
+   * Shows new notes of `workspaceId` and opens the last, while `sent` creates
+   * them. Settles as `sent` does, once the copy has what the server answered
+   * or, refused, no longer has the notes. `rename` is for found().
+   */
+  create: (
+    notes: NewNote[],
+    workspaceId: string,
+    sent: Promise<Map<string, CreatedNote>>,
+    rename: NoteCreation["rename"],
+  ) => Promise<Map<string, CreatedNote>>;
+  /**
+   * The server lists these notes. A refused one among them exists after all
+   * (made before another of its template was refused, or by a request whose
+   * answer was lost): it is a note like any other from here, and what was
+   * typed in it is saved.
+   */
+  found: (listed: { id: string; title: string }[]) => void;
+  /** Lets go of what was typed in refused notes. */
+  forget: (ids: string[]) => void;
   open: (id: string) => void;
   seed: (snapshot: NoteSnapshot, docId: string) => void;
   reread: Reread;
@@ -101,6 +143,9 @@ type NoteStoreValue = {
 };
 
 const NoteStoreContext = createContext<NoteStoreValue | null>(null);
+
+/** A new note's row as the server makes it, text aside. */
+const NEW_ROW = { version: 1, mindmap: null, mindmapStale: false };
 
 /** Reads one note of the workspace through RLS, with its map's staleness decided here. */
 async function readRow(id: string, workspaceId: string): Promise<NoteRow | null | undefined> {
@@ -130,7 +175,7 @@ async function readRow(id: string, workspaceId: string): Promise<NoteRow | null 
 export function NoteStoreProvider({ workspaceId, children }: { workspaceId: string; children: React.ReactNode }) {
   const pathname = usePathname();
   const navigate = useNavigate();
-  const { isNavigating } = useNavigationStatus();
+  const { isNavigating, started, startedNow } = useNavigationStatus();
 
   // The refs are the truth, written only from handlers and effects; the
   // state mirrors them so the vault renders what they hold.
@@ -145,12 +190,27 @@ export function NoteStoreProvider({ workspaceId, children }: { workspaceId: stri
 
   const hostRef = useRef<HostState>(EMPTY_HOST);
   const [host, setHost] = useState<HostState>(EMPTY_HOST);
-  const step = useCallback((event: HostEvent) => {
-    const next = hostStep(hostRef.current, event);
-    if (next === hostRef.current) return;
-    hostRef.current = next;
-    setHost(next);
+  const step = useCallback(
+    (event: HostEvent) => {
+      const next = hostStep(hostRef.current, event, startedNow());
+      if (next === hostRef.current) return;
+      hostRef.current = next;
+      setHost(next);
+    },
+    [startedNow],
+  );
+
+  const creationsRef = useRef<ReadonlyMap<string, NoteCreation>>(new Map());
+  const [creations, setCreations] = useState<ReadonlyMap<string, NoteCreation>>(new Map());
+  const updateCreations = useCallback((change: (creations: Map<string, NoteCreation>) => void) => {
+    const next = new Map(creationsRef.current);
+    change(next);
+    creationsRef.current = next;
+    setCreations(next);
   }, []);
+  const creation = useCallback((id: string) => creationsRef.current.get(id), []);
+  const creating = useCallback(() => [...creationsRef.current.values()].some(({ state }) => state === "pending"), []);
+  const isCreating = useCallback((id: string) => creationsRef.current.get(id)?.state === "pending", []);
 
   // Notes whose editor closed and whose last save is still out: shown again
   // once it settles, from the text it stored.
@@ -165,11 +225,27 @@ export function NoteStoreProvider({ workspaceId, children }: { workspaceId: stri
     [store, shownId, leaving, workspaceId],
   );
 
-  // For handlers: the path as last rendered and the note shown then.
-  const rendered = useRef({ pathname, shownId });
+  // For handlers: the path as last rendered, the note shown then, and the one
+  // whose editor is open.
+  const editingId = shown?.id ?? null;
+  const rendered = useRef({ pathname, shownId, editingId });
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   useLayoutEffect(() => {
-    rendered.current = { pathname, shownId };
-  }, [pathname, shownId]);
+    rendered.current = { pathname, shownId, editingId };
+    // Its editor holds the text now, and hands it back as it closes.
+    const opened = editingId ? creationsRef.current.get(editingId) : undefined;
+    if (opened) opened.kept = undefined;
+    // For a vault that is left: nothing is open in it any more.
+    return () => {
+      rendered.current = { pathname, shownId: null, editingId: null };
+    };
+  }, [pathname, shownId, editingId]);
 
   // The router caught up with a pushed URL, or went elsewhere.
   useLayoutEffect(() => {
@@ -181,21 +257,46 @@ export function NoteStoreProvider({ workspaceId, children }: { workspaceId: stri
     [workspaceId],
   );
 
+  // A new note's URL pushed while a refresh is out makes Next ask the server
+  // for that URL, find nothing and load the page again, losing the note. So
+  // the note shows at once, and its URL waits for the refresh.
+  const refreshOut = useRef(false);
+  /** The id of the note whose URL waits, unless the user has gone elsewhere since. */
+  const waitingId = useCallback(() => {
+    const { waiting, trusted } = hostRef.current;
+    return waiting?.navigations === startedNow() ? (trusted?.id ?? null) : null;
+  }, [startedNow]);
+  const onRefresh = useCallback(
+    (out: boolean) => {
+      refreshOut.current = out;
+      if (out || !hostRef.current.waiting || isNavigating()) return;
+      const id = waitingId();
+      // The vault may show another workspace by now.
+      const pushed = id !== null && has(id);
+      step({ type: "waited", pushed });
+      if (pushed) window.history.pushState(null, "", `/vault/${id}`);
+    },
+    [has, isNavigating, step, waitingId],
+  );
+
   const open = useCallback(
     (id: string) => {
       const href = `/vault/${id}`;
       const here = rendered.current;
       if (here.shownId === id) return;
       // Only from a note shown here, to a note of the same workspace in the
-      // copy, and never over a server navigation still under way.
-      if (!here.shownId || isNavigating() || !has(id)) {
+      // copy, and never over a server navigation still under way. A note the
+      // server does not have yet can only be opened here.
+      const creating = isCreating(id);
+      if (!creating && (!here.shownId || isNavigating() || !has(id))) {
         navigate(href);
         return;
       }
-      step({ type: "open", id });
-      window.history.pushState(null, "", href);
+      const waits = creating && refreshOut.current;
+      step({ type: "open", id, creating, waiting: waits ? { navigating: isNavigating() } : undefined });
+      if (!waits) window.history.pushState(null, "", href);
     },
-    [has, isNavigating, navigate, step],
+    [has, isCreating, isNavigating, navigate, step],
   );
 
   // Back and forward to a note stay on the client. Next restores the history
@@ -203,55 +304,25 @@ export function NoteStoreProvider({ workspaceId, children }: { workspaceId: stri
   // router leads, and the host lets go when it gets there.
   useEffect(() => {
     const onPopState = () => {
+      step({ type: "waited", pushed: false });
       const path = window.location.pathname;
       const id = notePathId(path);
       const here = rendered.current;
       if (!id || id === here.shownId) return;
       if (!has(id)) {
-        // Deleted since, or another workspace's: the server decides.
-        navigate(path);
+        // Deleted since, or another workspace's: the server decides, unless it
+        // never had the note. (Next's own listener may ask it all the same;
+        // this navigation takes the place of that one.)
+        const state = creationsRef.current.get(id)?.state;
+        if (state === "pending" || state === "refused") navigate("/vault", { replace: true });
+        else navigate(path);
         return;
       }
-      step({ type: "popstate", id, fromNote: here.shownId !== null });
+      step({ type: "popstate", id, fromNote: here.shownId !== null, creating: isCreating(id) });
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
-  }, [has, navigate, step]);
-
-  const seed = useCallback(
-    (snapshot: NoteSnapshot, docId: string) => {
-      const before = storeRef.current;
-      const fresh = before.workspaceId !== snapshot.workspaceId || snapshot.loadedAt >= before.loadedAt;
-      update((store) => seedNotes(store, snapshot));
-      // The shell still shows another workspace: WorkspaceGuard refreshes it,
-      // and this runs again once it has.
-      if (snapshot.workspaceId !== workspaceId) return;
-      const location = window.location.pathname;
-      if (location === `/vault/${docId}` && !has(docId)) {
-        // A page brought back from the router's cache, for a note this copy
-        // no longer has: ask the server again.
-        if (!isNavigating()) navigate(location);
-        return;
-      }
-      step({ type: "seed", id: docId, location, fresh });
-    },
-    [has, isNavigating, navigate, step, update, workspaceId],
-  );
-
-  const reread = useCallback<Reread>(
-    async (id) => {
-      const row = await readRow(id, workspaceId);
-      if (row) update((store) => takeRow(store, id, row));
-      if (row === null) {
-        // Deleted, or no longer this workspace's: the server says which (a
-        // 404, or the workspace it is in now).
-        update((store) => dropNote(store, id));
-        if (hostRef.current.trusted?.id === id) navigate(`/vault/${id}`);
-      }
-      return row;
-    },
-    [navigate, update, workspaceId],
-  );
+  }, [has, isCreating, navigate, step]);
 
   // The same notes for the unload guard, each with whether its request
   // would survive the page unloading.
@@ -259,6 +330,9 @@ export function NoteStoreProvider({ workspaceId, children }: { workspaceId: stri
 
   const leave = useCallback(
     (id: string, copy: EditorCopy | Promise<EditorCopy>, outlivesPage: () => boolean = () => false) => {
+      // Not saved yet, since there was no note to save to: see create().
+      const creating = creationsRef.current.get(id);
+      if (creating && creating.state !== "created" && !(copy instanceof Promise)) creating.kept = copy.unsaved;
       // Nothing was left to save (also React's development double mount):
       // the copy is current at once, and the note never hides.
       if (!(copy instanceof Promise)) {
@@ -291,6 +365,149 @@ export function NoteStoreProvider({ workspaceId, children }: { workspaceId: stri
     [update],
   );
 
+  /** Saves text kept from a new note's editor that closed before the note existed. */
+  const saveKept = useCallback(
+    (id: string, markdown: string, kept: UnsavedText, text = kept.text) =>
+      leave(id, saveKeptText(id, markdown, { ...kept, text }).then((copy) => ({ ...copy, restored: kept }))),
+    [leave],
+  );
+
+  const found = useCallback(
+    (listed: { id: string; title: string }[]) => {
+      const refused = listed.flatMap(({ id, title }) => {
+        const creation = creationsRef.current.get(id);
+        return creation?.state === "refused" ? [{ id, title, creation }] : [];
+      });
+      if (refused.length === 0) return;
+      updateCreations((creations) => refused.forEach(({ id }) => creations.delete(id)));
+      // Saved now, not when it is reopened: `unsaved` goes with the workspace
+      // shown. In the copy, so a save that fails has where to leave the text.
+      for (const { id, title, creation } of refused) {
+        const { kept, markdown } = creation;
+        if (!kept) continue;
+        update((store) => addNotes(store, workspaceId, [{ ...NEW_ROW, id, title, markdown }], [[id, kept]]));
+        saveKept(id, markdown, kept);
+      }
+      for (const { id, title, creation } of refused) if (creation.title) creation.rename({ id, title }, creation.title);
+    },
+    [saveKept, update, updateCreations, workspaceId],
+  );
+
+  const seed = useCallback(
+    (snapshot: NoteSnapshot, docId: string) => {
+      const before = storeRef.current;
+      const fresh = before.workspaceId !== snapshot.workspaceId || snapshot.loadedAt >= before.loadedAt;
+      update((store) => seedNotes(store, snapshot, creationsRef.current));
+      const listed = snapshot.docs.filter((doc) => creationsRef.current.get(doc.id)?.state === "created");
+      if (listed.length > 0) updateCreations((creations) => listed.forEach((doc) => creations.delete(doc.id)));
+      // The shell still shows another workspace: WorkspaceGuard refreshes it,
+      // and this runs again once it has.
+      if (snapshot.workspaceId !== workspaceId) return;
+      // Before the host shows one: its editor must not wait for its create.
+      found(snapshot.docs);
+      const location = window.location.pathname;
+      if (location === `/vault/${docId}` && !has(docId)) {
+        // A page brought back from the router's cache, for a note this copy
+        // no longer has: ask the server again.
+        if (!isNavigating()) navigate(location);
+        return;
+      }
+      step({ type: "seed", id: docId, location, fresh });
+    },
+    [found, has, isNavigating, navigate, step, update, updateCreations, workspaceId],
+  );
+
+  const reread = useCallback<Reread>(
+    async (id) => {
+      const row = await readRow(id, workspaceId);
+      if (row) update((store) => takeRow(store, id, row));
+      if (row === null) {
+        // Deleted, or no longer this workspace's: the server says which (a
+        // 404, or the workspace it is in now).
+        update((store) => dropNote(store, id));
+        if (hostRef.current.trusted?.id === id) navigate(`/vault/${id}`);
+      }
+      return row;
+    },
+    [navigate, update, workspaceId],
+  );
+
+  const create = useCallback(
+    (
+      notes: NewNote[],
+      into: string,
+      sent: Promise<Map<string, CreatedNote>>,
+      rename: NoteCreation["rename"],
+    ) => {
+      // Tried again, some may be in the copy already: see found().
+      const made = notes.filter((note) => !has(note.id));
+      const ids = made.map((note) => note.id);
+      const settled = sent.then(
+        (created) => {
+          updateCreations((creations) => {
+            for (const id of ids) creations.get(id)!.state = "created";
+          });
+          for (const id of ids) {
+            const { title, markdown, retitled } = created.get(id)!;
+            update((store) => takeRename(takeRow(store, id, { ...NEW_ROW, markdown }), id, { title }));
+            const { kept } = creationsRef.current.get(id)!;
+            // Open again, its editor has the text and saves it itself.
+            if (!kept || rendered.current.editingId === id) continue;
+            saveKept(id, markdown, kept, relink(kept.text, retitled));
+          }
+          return created;
+        },
+        (error: unknown) => {
+          updateCreations((creations) => {
+            for (const id of ids) creations.get(id)!.state = "refused";
+          });
+          update((store) => ids.reduce(dropNote, store));
+          // Before anyone hears of it, so no refresh asks for the dead URL.
+          const waiting = waitingId();
+          if (mounted.current && ids.includes(waiting ?? notePathId(window.location.pathname) ?? "")) {
+            step({ type: "waited", pushed: false });
+            navigate("/vault", { replace: waiting === null });
+          }
+          throw error;
+        },
+      );
+      const now = new Date().toISOString();
+      updateCreations((creations) => {
+        for (const { id, markdown } of made) {
+          // Tried again: with what was typed the last time.
+          const { kept, title } = creations.get(id) ?? {};
+          const done = settled.then(
+            (created) => created.get(id) ?? null,
+            () => null,
+          );
+          creations.set(id, { state: "pending", done, markdown, kept, title, rename });
+        }
+      });
+      // Tried again from another workspace, or from outside the vault: made there, unseen.
+      if (into === workspaceId && mounted.current) {
+        update((store) => {
+          const docs = notes.map(({ id, title, markdown }) => ({ ...NEW_ROW, id, title, markdown, created_at: now }));
+          const typed = ids.flatMap((id): [string, UnsavedText][] => {
+            const kept = creationsRef.current.get(id)?.kept;
+            return kept ? [[id, kept]] : [];
+          });
+          return addNotes(store, into, docs, typed);
+        });
+        open(notes[notes.length - 1].id);
+      }
+      return settled;
+    },
+    [has, navigate, open, saveKept, step, update, updateCreations, waitingId, workspaceId],
+  );
+
+  // The creations stay, so Back knows their URLs are dead.
+  const forget = useCallback((ids: string[]) => {
+    for (const id of ids) {
+      const creation = creationsRef.current.get(id);
+      if (creation?.state === "refused") creation.kept = creation.title = undefined;
+    }
+  }, []);
+
   // The editor's own guard goes with it: text only the copy holds now, or a
   // last save still out, asks before the tab closes.
   const shownRef = useRef<string | null>(null);
@@ -298,7 +515,14 @@ export function NoteStoreProvider({ workspaceId, children }: { workspaceId: stri
     shownRef.current = shown?.id ?? null;
   }, [shown]);
   useEffect(
-    () => guardUnload(() => losesTextOnUnload(storeRef.current, shownRef.current, pendingLeaves.current.values())),
+    () => guardUnload(() =>
+        losesTextOnUnload(
+          storeRef.current,
+          shownRef.current,
+          pendingLeaves.current.values(),
+          creationsRef.current.values(),
+        ),
+      ),
     [],
   );
 
@@ -307,7 +531,13 @@ export function NoteStoreProvider({ workspaceId, children }: { workspaceId: stri
       update((store) => takeRename(store, id, next)),
     [update],
   );
-  const deleted = useCallback((id: string) => update((store) => dropNote(store, id)), [update]);
+  const deleted = useCallback(
+    (id: string) => {
+      update((store) => dropNote(store, id));
+      updateCreations((creations) => creations.delete(id));
+    },
+    [update, updateCreations],
+  );
 
   const value = useMemo<NoteStoreValue>(
     () => ({
@@ -315,6 +545,14 @@ export function NoteStoreProvider({ workspaceId, children }: { workspaceId: stri
       recheck: shown !== null && host.trusted?.recheck === true,
       docs: store.docs,
       unsaved: store.unsaved,
+      creations,
+      creation,
+      creating,
+      onRefresh,
+      waiting: host.waiting?.navigations === started,
+      create,
+      found,
+      forget,
       open,
       seed,
       reread,
@@ -322,7 +560,7 @@ export function NoteStoreProvider({ workspaceId, children }: { workspaceId: stri
       renamed,
       deleted,
     }),
-    [shown, host, store, open, seed, reread, leave, renamed, deleted],
+    [shown, host, started, store, creations, creation, creating, onRefresh, create, found, forget, open, seed, reread, leave, renamed, deleted],
   );
 
   return <NoteStoreContext.Provider value={value}>{children}</NoteStoreContext.Provider>;
@@ -352,7 +590,7 @@ export function useOpenNote(): (id: string) => void {
  * A link to a note that opens it through useOpenNote. The real `href` stays,
  * so modifier-clicks, middle-clicks and "open in new tab" load the note
  * page as before. While a note is shown a click never uses a prefetch, so
- * none is made.
+ * none is made; nor for a new note the server may not have yet (DOQ-95).
  */
 export function NoteLink({
   noteId,
@@ -361,9 +599,10 @@ export function NoteLink({
 }: Omit<React.ComponentProps<typeof Link>, "href"> & { noteId: string }) {
   const store = useContext(NoteStoreContext);
   const open = useOpenNote();
+  const added = useNoteOverlay().created.has(noteId);
   return (
     <Link
-      prefetch={store?.shown ? false : undefined}
+      prefetch={store?.shown || added ? false : undefined}
       {...props}
       href={`/vault/${noteId}`}
       onNavigate={(event) => {

@@ -66,6 +66,19 @@ function CommandDialog({
   )
 }
 
+/** A key hint, e.g. "⌘K". */
+function KeyChip({ className, ...props }: React.ComponentProps<"kbd">) {
+  return (
+    <kbd
+      className={cn(
+        "flex h-5 min-w-5 items-center justify-center rounded-md border border-glass-lo bg-glass-strong px-1 font-mono text-xs text-muted-foreground",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
 function CommandInput({
   className,
   shortcut,
@@ -90,9 +103,7 @@ function CommandInput({
         </InputGroupAddon>
         {shortcut ? (
           <InputGroupAddon align="inline-end" className="pr-2! pointer-coarse:hidden">
-            <kbd className="flex h-5 min-w-5 items-center justify-center rounded-md border border-glass-lo bg-glass-strong px-1 font-mono text-xs text-muted-foreground">
-              {shortcut}
-            </kbd>
+            <KeyChip>{shortcut}</KeyChip>
           </InputGroupAddon>
         ) : null}
       </InputGroup>
@@ -204,4 +215,5 @@ export {
   CommandItem,
   CommandShortcut,
   CommandSeparator,
+  KeyChip,
 }

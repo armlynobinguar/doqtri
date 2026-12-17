@@ -8,7 +8,7 @@ import {
   ClipboardPasteIcon,
   CopyIcon,
   DicesIcon,
-  DownloadIcon,
+  ArrowUpFromLineIcon,
   EyeIcon,
   EyeOffIcon,
   Loader2Icon,
@@ -67,6 +67,7 @@ import {
 } from "@/lib/mindmap-graph";
 import { searchNodes } from "@/lib/mindmap-search";
 import { cn } from "@/lib/utils";
+import { GlidePill } from "@/components/ui/glide-pill";
 import { Switch } from "@/components/ui/switch";
 import { Well } from "@/components/ui/well";
 
@@ -910,19 +911,19 @@ function Segmented<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <Well className="flex rounded-lg p-0.5">
+    <Well className="relative flex rounded-lg p-0.5">
+      <GlidePill className="rounded-md bg-glass-hi" />
       {options.map((option) => (
         <button
           key={option.value}
           type="button"
           title={option.title}
           aria-pressed={value === option.value}
+          data-active={value === option.value ? "" : undefined}
           onClick={() => onChange(option.value)}
           className={cn(
-            "flex-1 rounded-md px-1.5 py-1 text-xs font-medium transition-colors",
-            value === option.value
-              ? "text-foreground bg-glass-hi"
-              : "text-muted-foreground hover:text-foreground",
+            "relative flex-1 rounded-md px-1.5 py-1 text-xs font-medium transition-[color] unglided:data-active:bg-glass-hi",
+            value === option.value ? "text-foreground" : "text-muted-foreground hover:text-foreground",
           )}
         >
           {option.label}
@@ -1211,16 +1212,18 @@ function StudioPanel({
         </div>
       </header>
 
-      <nav className="flex shrink-0 gap-0.5 border-b border-glass-lo px-2 pb-1.5">
+      <nav className="relative flex shrink-0 gap-0.5 border-b border-glass-lo px-2 pb-1.5">
+        <GlidePill className="rounded-md bg-glass-strong" />
         {TABS.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => setTab(t.id)}
             aria-pressed={tab === t.id}
+            data-active={tab === t.id ? "" : undefined}
             className={cn(
-              "flex-1 rounded-md px-1 py-1 text-sm font-medium transition-colors",
-              tab === t.id ? "text-foreground bg-glass-strong" : "text-muted-foreground hover:text-foreground",
+              "relative flex-1 rounded-md px-1 py-1 text-sm font-medium transition-[color] unglided:data-active:bg-glass-strong",
+              tab === t.id ? "text-foreground" : "text-muted-foreground hover:text-foreground",
             )}
           >
             {t.label}
@@ -1881,7 +1884,7 @@ function SnapshotPanel({
           <CopyIcon className="size-3.5" /> Copy
         </PanelButton>
         <PanelButton onClick={() => run("download")} disabled={busy} primary>
-          {busy ? <Loader2Icon className="size-3.5 animate-spin" /> : <DownloadIcon className="size-3.5" />} Download
+          {busy ? <Loader2Icon className="size-3.5 animate-spin" /> : <ArrowUpFromLineIcon className="size-3.5" />} Download
         </PanelButton>
       </div>
     </div>

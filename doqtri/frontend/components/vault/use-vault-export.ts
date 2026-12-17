@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useNoteStore } from "@/components/vault/note-store";
 import type { SaveState } from "@/components/vault/status-bar";
@@ -26,18 +26,32 @@ export async function saveSettled(read: () => SaveState, waitMs = SAVE_WAIT_MS):
   return state === "saved" || state === "idle";
 }
 
-export type VaultExportAction = { exporting: boolean; exportNotes: () => void };
+export type VaultExportAction = {
+  /** The workspace on screen: the one exported. */
+  workspaceName: string;
+  /** It has no notes, so there is nothing to export. */
+  empty: boolean;
+  exporting: boolean;
+  exportNotes: () => void;
+};
+
+/** The shell's one export, for the pages inside it; null outside the vault shell. */
+export const VaultExportContext = createContext<VaultExportAction | null>(null);
+export const useSharedVaultExport = () => useContext(VaultExportContext);
 
 /**
  * Downloads the workspace on screen as a zip (WP-1.7). The shell holds the
  * one instance and hands it to each place that offers it, so two exports
  * cannot run at once.
  */
-export function useVaultExport(): VaultExportAction {
+export function useVaultExport(noteCount: number): VaultExportAction {
   const { active } = useActiveWorkspace();
   const { saveState } = useVaultStatus();
-  // Text a closed note's last save could not store (DOQ-43).
-  const keptText = (useNoteStore()?.unsaved.size ?? 0) > 0;
+  const store = useNoteStore();
+  // Text a closed note's last save could not store (DOQ-43), or a new note
+  // the server does not have yet (DOQ-95).
+  const keptText =
+    (store?.unsaved.size ?? 0) > 0 || [...(store?.creations.values() ?? [])].some(({ state }) => state === "pending");
   const latest = useRef({ saveState, keptText });
   useEffect(() => {
     latest.current = { saveState, keptText };
@@ -74,5 +88,9 @@ export function useVaultExport(): VaultExportAction {
   }, [id, name]);
 
   const exportNotes = useCallback(() => void run(), [run]);
-  return { exporting, exportNotes };
+  const empty = noteCount === 0;
+  return useMemo(
+    () => ({ workspaceName: name, empty, exporting, exportNotes }),
+    [name, empty, exporting, exportNotes],
+  );
 }

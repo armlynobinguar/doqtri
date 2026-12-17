@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { parseDocMindmap, type DocMindmap } from "@/lib/mindmap-types";
-import { useNavigationStatus } from "@/components/vault/navigation";
+import { useVaultRefresh } from "@/components/vault/note-overlay";
 
 /**
  * Rebuilds a note's concept map through /api/mindmap and shows the map the
@@ -20,27 +19,23 @@ import { useNavigationStatus } from "@/components/vault/navigation";
  * note's workspace calls it once and hands the result to every view of the
  * map it shows (the right panel's Mindmap tab and the live mindmap beside the
  * editor), so a rebuild from either shows in both.
+ *
+ * `created` is set for a note the server may not have yet (DOQ-95): a
+ * rebuild waits for it, and does nothing when the note was refused.
  */
 export function useMindmapRebuild({
   docId,
   stored,
   stale,
+  created,
 }: {
   docId: string;
   stored: DocMindmap | null;
   stale: boolean;
+  created?: Promise<unknown>;
 }) {
-  const router = useRouter();
-  const { navigating, isNavigating } = useNavigationStatus();
+  const refresh = useVaultRefresh();
   const [building, setBuilding] = useState(false);
-  // A refresh asked for during a navigation, which Next would batch with it
-  // and so hold the navigation up; it runs once the navigation commits.
-  const refreshAfterNavigation = useRef(false);
-  useEffect(() => {
-    if (navigating || !refreshAfterNavigation.current) return;
-    refreshAfterNavigation.current = false;
-    router.refresh();
-  }, [navigating, router]);
   const [rebuilt, setRebuilt] = useState<{ base: string; map: DocMindmap } | null>(null);
 
   const storedKey = useMemo(() => mindmapKey(stored), [stored]);
@@ -56,6 +51,7 @@ export function useMindmapRebuild({
   async function rebuild() {
     setBuilding(true);
     try {
+      if (created && !(await created)) return;
       const res = await fetch("/api/mindmap", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -78,8 +74,7 @@ export function useMindmapRebuild({
       if (map) setRebuilt({ base: latestKey.current, map });
 
       toast.success("Mindmap rebuilt");
-      if (isNavigating()) refreshAfterNavigation.current = true;
-      else router.refresh();
+      refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Mindmap failed");
     } finally {
