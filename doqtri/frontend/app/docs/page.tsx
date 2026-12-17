@@ -24,6 +24,7 @@ const TOC: [id: string, label: string][] = [
   ["import", "Importing documents"],
   ["export", "Exporting notes"],
   ["mindmaps", "Mindmaps"],
+  ["comments", "Comments"],
   ["anchor", "Anchoring on Stellar"],
   ["nodes", "Node status"],
   ["audit", "Public audit"],
@@ -203,7 +204,7 @@ export default function DocsPage() {
                 <code>doqtri-export.json</code> lists each note&rsquo;s title, file, document id, dates and SHA-256 hash.
               </li>
             </ul>
-            <p>Mindmap styles, node statuses, earlier versions and uploaded originals aren&rsquo;t in the zip.</p>
+            <p>Comments, mindmap styles, node statuses, earlier versions and uploaded originals aren&rsquo;t in the zip.</p>
           </section>
 
           <section id="mindmaps" className={styles.section}>
@@ -218,6 +219,36 @@ export default function DocsPage() {
               </li>
               <li>Node ids are positional (<code>h0</code>, <code>h1</code>, …), which is what the contract stores.</li>
             </ul>
+          </section>
+
+          <section id="comments" className={styles.section}>
+            <h2>Comments</h2>
+            <p>
+              Discuss a plan beside it. <b>Comments</b> in a note&rsquo;s right panel (under <b>Map</b> on a phone) holds
+              a thread for each question, on the whole note or on one heading. In the Mindmap tab, the bubble beside a
+              node opens its heading&rsquo;s threads and shows how many are open.
+            </p>
+            <ul className={styles.list}>
+              <li>
+                <b>Mention someone</b> — type <code>@</code> and pick a member of the workspace. They see a count on
+                their account button and the comment under <b>Mentions</b> in the account menu.
+              </li>
+              <li>
+                <b>Resolve</b> — an editor, or whoever started the thread, closes it. A reply opens it again.
+              </li>
+              <li>
+                <b>Who can comment</b> — every member of the workspace, viewers included. You can edit and delete your
+                own comments; admins can delete any.
+              </li>
+              <li>
+                <b>Headings that move</b> — a thread follows its heading when you move or rename it. If the heading is
+                deleted, the thread stays, marked <b>heading gone</b>.
+              </li>
+            </ul>
+            <p>
+              Comments aren&rsquo;t part of the note: they never change its hash, never go on-chain and never show on
+              public pages.
+            </p>
           </section>
 
           <section id="anchor" className={styles.section}>
