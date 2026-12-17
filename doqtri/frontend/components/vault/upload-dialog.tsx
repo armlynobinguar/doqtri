@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   CheckIcon,
   CircleIcon,
@@ -63,7 +62,6 @@ export function UploadDialog({
   /** The vault's router.refresh(), run once it is safe. */
   refresh: () => void;
 }) {
-  const router = useRouter();
   const navigate = useNavigate();
   const [file, setFile] = useState<File | null>(null);
   const [filename, setFilename] = useState<string | null>(null);
@@ -126,7 +124,7 @@ export function UploadDialog({
     // Push, then refresh, so the layout's note list includes the new note
     // (see the same ordering in vault-shell.tsx).
     navigate(`/vault/${outcome.id}`);
-    router.refresh();
+    refresh();
   }
 
   function upload() {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useVaultRefresh } from "@/components/vault/note-overlay";
 import { useActiveWorkspaceId } from "@/components/vault/workspace-context";
 
 /**
@@ -13,13 +13,15 @@ import { useActiveWorkspaceId } from "@/components/vault/workspace-context";
  * refreshes the layout once.
  */
 export function WorkspaceGuard({ workspaceId }: { workspaceId: string }) {
-  const router = useRouter();
+  const refresh = useVaultRefresh();
   const shellId = useActiveWorkspaceId();
   const stale = shellId !== null && shellId !== workspaceId;
 
   useEffect(() => {
-    if (stale) router.refresh();
-  }, [stale, router]);
+    // After the shell's own effects: they count a refresh out as replaced by
+    // the navigation that brought this page.
+    if (stale) queueMicrotask(refresh);
+  }, [stale, refresh]);
 
   return null;
 }

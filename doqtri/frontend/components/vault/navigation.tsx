@@ -37,11 +37,22 @@ const PendingContext = createContext(false);
  * router.refresh() meanwhile: Next runs a refresh dispatched during a push
  * in the same batch, so the page would not change until the refresh came
  * back. `navigating` is the rendered state, to react to it ending;
- * `isNavigating` is exact from the moment navigate() is called.
+ * `isNavigating` is exact from the moment navigate() is called. `started` and
+ * `startedNow` count the navigations begun, the same two ways.
  */
-type NavigationStatus = { navigating: boolean; isNavigating: () => boolean };
+type NavigationStatus = {
+  navigating: boolean;
+  isNavigating: () => boolean;
+  started: number;
+  startedNow: () => number;
+};
 
-const StatusContext = createContext<NavigationStatus>({ navigating: false, isNavigating: () => false });
+const StatusContext = createContext<NavigationStatus>({
+  navigating: false,
+  isNavigating: () => false,
+  started: 0,
+  startedNow: () => 0,
+});
 
 export function NavigationProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -52,14 +63,14 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
   const startedAt = useRef(0);
   const navigatingNow = useRef(false);
   // Navigations started: the ref counts at once, the state with the render.
-  const startedNow = useRef(0);
+  const startedRef = useRef(0);
   const [started, setStarted] = useState(0);
 
   const navigate = useCallback<Navigate>(
     (href, options) => {
       startedAt.current = Date.now();
       navigatingNow.current = true;
-      startedNow.current += 1;
+      startedRef.current += 1;
       setStarted((count) => count + 1);
       setHolding(true);
       startTransition(() => (options?.replace ? router.replace(href) : router.push(href)));
@@ -72,10 +83,14 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
   // effect, because those all run before any passive effect: code below that
   // reacts to `navigating` going false in an effect must see it cleared.
   useLayoutEffect(() => {
-    if (!isPending && startedNow.current === started) navigatingNow.current = false;
+    if (!isPending && startedRef.current === started) navigatingNow.current = false;
   }, [isPending, started]);
   const isNavigating = useCallback(() => navigatingNow.current, []);
-  const status = useMemo(() => ({ navigating: isPending, isNavigating }), [isPending, isNavigating]);
+  const startedNow = useCallback(() => startedRef.current, []);
+  const status = useMemo(
+    () => ({ navigating: isPending, isNavigating, started, startedNow }),
+    [isPending, isNavigating, started, startedNow],
+  );
 
   useEffect(() => {
     if (!holding || isPending) return;

@@ -270,6 +270,7 @@ describe("a note the server does not have yet (DOQ-95)", () => {
     const creation: NoteCreation = {
       state: "pending",
       done: new Promise((resolve) => (answer = resolve)),
+      markdown: "",
       rename: () => {},
     };
     const { api, calls } = fakeApi();

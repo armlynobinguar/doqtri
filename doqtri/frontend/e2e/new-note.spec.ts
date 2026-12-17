@@ -9,8 +9,10 @@ import {
   seedNote,
   serviceRest,
   setEditorSelection,
+  testUserId,
   uniqueTitle,
 } from "./helpers";
+import { createTeamWorkspace, deleteWorkspace } from "./teams";
 
 /*
  * A new note opens at once, before the server answers (DOQ-95). POST
@@ -454,5 +456,289 @@ test("New note while the vault is being refreshed, or on its way to another page
   expect(second).not.toBe(id);
   await expect.poll(async () => (await readNote(second))?.markdown, { timeout: 15_000 }).toMatch(/during a navigation$/);
   await expectEditorText(page, /during a navigation$/);
+  expect(await samePage(page)).toBe(true);
+});
+
+for (const [from, heading] of [
+  ["/vault", "No note open"],
+  ["/vault/graph", "Graph view"],
+]) {
+  test(`Back from a new note that is made and refreshed shows ${from} again, and Forward the note`, async ({ page }) => {
+    await ready(page, from);
+    await onCreate(page, async () => "send");
+    const made = page.waitForResponse((response) => /\/vault\/[0-9a-f-]{36}\?_rsc=/.test(response.url()));
+    await page.keyboard.press("ControlOrMeta+n");
+    await expect(titleBar(page)).toBeFocused();
+    await setEditorSelection(page, -1);
+    await page.keyboard.type("still here");
+    await made;
+    await expect(page.getByRole("button", { name: /^Delete Untitled/ }).first()).toBeEnabled({ timeout: 15_000 });
+    await page.waitForLoadState("networkidle");
+    await expectEditorText(page, /still here$/);
+    await page.goBack();
+    await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+    await page.goForward();
+    await expectEditorText(page, /still here$/);
+    expect(await samePage(page)).toBe(true);
+  });
+}
+
+/** Opens a seeded note and renames it, holding the refresh that asks for; returns what lets it through. */
+async function renameWithRefreshHeld(page: Page, hash = "") {
+  const first = await seedNote(uniqueTitle("Under refresh"), "first body\n");
+  ids.add(first);
+  await ready(page, `/vault/${first}${hash}`);
+  if (hash) await page.getByRole("tab", { name: "Note" }).click();
+  await editableEditor(page);
+  let refreshing = false;
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route(`**/vault/${first}?_rsc=*`, async (route) => {
+    refreshing = true;
+    await held;
+    await route.continue();
+  });
+  await titleBar(page).fill(uniqueTitle("Renamed"));
+  await titleBar(page).press("Enter");
+  await expect.poll(() => refreshing).toBe(true);
+  return answer;
+}
+
+test("New note during a refresh and a navigation both stays on screen, and its URL is pushed once the page is there", async ({
+  page,
+}) => {
+  const answer = await renameWithRefreshHeld(page);
+  const bodies = await onCreate(page, slowly);
+  let arrive = () => {};
+  const held = new Promise<void>((resolve) => (arrive = resolve));
+  let going = false;
+  await page.route("**/vault/graph?_rsc=*", async (route) => {
+    going = true;
+    await held;
+    await route.continue();
+  });
+  let id = "";
+  const asked = watchNote(page, () => id);
+  await page.getByRole("button", { name: "Graph view" }).click();
+  await expect.poll(() => going).toBe(true);
+  await page.keyboard.press("ControlOrMeta+n");
+  await expect(titleBar(page)).toHaveValue(/^Untitled/, { timeout: 1_500 });
+  await expect.poll(() => bodies.length).toBe(1);
+  id = bodies[0].id;
+  // In view, not under the loader of the page being fetched.
+  await expect(page.locator('.z-20 > [role="status"]')).toHaveCount(0);
+  await setEditorSelection(page, -1);
+  await page.keyboard.type("over both");
+  // The page commits once the refreshed layout is there too.
+  arrive();
+  answer();
+  await expect(page).toHaveURL(new RegExp(`/vault/${id}$`));
+  await page.keyboard.type(" and on");
+  await expectEditorText(page, /over both and on$/);
+  expect(asked.map((r) => `${r.method()} ${r.url()}`)).toEqual([]);
+  await expect.poll(async () => (await readNote(id))?.markdown, { timeout: 15_000 }).toMatch(/over both and on$/);
+  await expectEditorText(page, /over both and on$/);
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Graph view" })).toBeVisible();
+  expect(await samePage(page)).toBe(true);
+});
+
+/**
+ * A new note over the graph view, its URL held back by a refresh (the one a
+ * delete asks for). `answer` lets that through, `refuse` answers the create.
+ */
+async function waitingOverGraph(page: Page) {
+  const title = uniqueTitle("Deleted");
+  ids.add(await seedNote(title, "gone\n"));
+  await ready(page, "/vault");
+  await page.getByRole("button", { name: "Graph view" }).click();
+  await expect(page.getByRole("heading", { name: "Graph view" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  let refreshing = false;
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/vault/graph?_rsc=*", async (route) => {
+    refreshing = true;
+    await held;
+    await route.continue();
+  });
+  await page.getByRole("button", { name: `Delete ${title}` }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete permanently" }).click();
+  await expect.poll(() => refreshing).toBe(true);
+
+  let refuse = () => {};
+  const creating = new Promise<void>((resolve) => (refuse = resolve));
+  await onCreate(page, async () => {
+    await creating;
+    return "refuse";
+  });
+  await page.keyboard.press("ControlOrMeta+n");
+  await expect(titleBar(page)).toHaveValue(/^Untitled/, { timeout: 1_500 });
+  await expect(page).toHaveURL(/\/vault\/graph$/);
+  return { answer, refuse };
+}
+
+test("going to the page under a new note whose URL waits leaves the note, and its refusal takes the user nowhere", async ({
+  page,
+}) => {
+  const { answer, refuse } = await waitingOverGraph(page);
+  await page.getByRole("button", { name: "Graph view" }).click();
+  answer();
+  await expect(titleBar(page)).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Graph view" })).toBeVisible();
+  refuse();
+  await expect(page.getByText("The database said no")).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(page).toHaveURL(/\/vault\/graph$/);
+  expect(await samePage(page)).toBe(true);
+});
+
+test("Back from a new note whose URL waits goes back, and its refusal takes the user nowhere", async ({ page }) => {
+  const { answer, refuse } = await waitingOverGraph(page);
+  await page.goBack();
+  await expect(titleBar(page)).toHaveCount(0);
+  answer();
+  await expect(page).toHaveURL(/\/vault$/);
+  await expect(page.getByRole("heading", { name: "No note open" })).toBeVisible();
+  const entries = await page.evaluate(() => history.length);
+  refuse();
+  await expect(page.getByText("The database said no")).toBeVisible();
+  await page.waitForTimeout(500);
+  // Not pushed again: Forward still leads to the graph.
+  expect(await page.evaluate(() => history.length)).toBe(entries);
+  await page.goForward();
+  await expect(page.getByRole("heading", { name: "Graph view" })).toBeVisible();
+  expect(await samePage(page)).toBe(true);
+});
+
+test("on a phone: a new note opened from a comment's link shows the note, not the map", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const answer = await renameWithRefreshHeld(page, "#comment-00000000-0000-4000-8000-000000000000");
+  await onCreate(page, slowly);
+  await page.getByRole("button", { name: "New note" }).click();
+  await expect(titleBar(page)).toHaveValue(/^Untitled/, { timeout: 1_500 });
+  await expect(page.getByRole("tab", { name: "Note" })).toHaveAttribute("aria-selected", "true");
+  await expect(noteEditor(page)).toBeVisible();
+  answer();
+  await expect(page.getByText(/^Created “/)).toBeVisible({ timeout: 15_000 });
+});
+
+test("text typed in a refused note that was made after all is saved without opening it, and a workspace switch keeps it", async ({
+  page,
+}) => {
+  const team = await createTeamWorkspace(uniqueTitle("E2E Kept Text"), await testUserId());
+  try {
+    const teamName = (await serviceRest<{ name: string }[]>(`workspaces?id=eq.${team}&select=name`))[0].name;
+    await ready(page, "/vault");
+    await onCreate(page, async (attempt) => (attempt === 1 ? "lose-answer" : "refuse"));
+    await page.keyboard.press("ControlOrMeta+n");
+    await expect(titleBar(page)).toBeFocused();
+    const id = openId(page);
+    await setEditorSelection(page, -1);
+    await page.keyboard.type("never reopened");
+    await expect(page.getByText("The database said no")).toBeVisible({ timeout: 15_000 });
+    await expect(row(page, id)).toBeVisible({ timeout: 15_000 });
+    await page.getByTestId("workspace-switcher").click();
+    await page.getByTestId("workspace-option").filter({ hasText: teamName }).click();
+    await expect(page.getByTestId("workspace-switcher")).toHaveAccessibleName(new RegExp(`Workspace: ${teamName}`));
+    await expect.poll(async () => (await readNote(id)).markdown, { timeout: 15_000 }).toMatch(/never reopened$/);
+  } finally {
+    await deleteWorkspace(team);
+  }
+});
+
+test("a workspace switch does not wait for a new note that is still being made, and its text is saved", async ({ page }) => {
+  const teamName = uniqueTitle("E2E Switch Early");
+  const team = await createTeamWorkspace(teamName, await testUserId());
+  try {
+    await ready(page, "/vault");
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const bodies = await onCreate(page, async () => {
+      await held;
+      return "send";
+    });
+    await page.keyboard.press("ControlOrMeta+n");
+    await expect(titleBar(page)).toBeFocused();
+    await setEditorSelection(page, -1);
+    await page.keyboard.type("switched away");
+    await page.getByTestId("workspace-switcher").click();
+    await page.getByTestId("workspace-option").filter({ hasText: teamName }).click();
+    await expect(page.getByTestId("workspace-switcher")).toHaveAccessibleName(new RegExp(`Workspace: ${teamName}`));
+    await expect(page).toHaveURL(/\/vault$/);
+    const id = bodies[0].id;
+    await expect(row(page, id)).toHaveCount(0);
+    release();
+    await expect.poll(async () => (await readNote(id))?.markdown, { timeout: 15_000 }).toMatch(/switched away$/);
+    await expect(page).toHaveURL(/\/vault$/);
+    expect(await samePage(page)).toBe(true);
+  } finally {
+    await deleteWorkspace(team);
+  }
+});
+
+test("a refresh asked for outside the note list waits for the new note too", async ({ page }) => {
+  const user = await testUserId();
+  const connection = `integration_connections?user_id=eq.${user}&provider=eq.qdit`;
+  await serviceRest(connection, { method: "DELETE" });
+  await serviceRest("integration_connections", {
+    method: "POST",
+    body: { user_id: user, provider: "qdit", subject: "e2e-new-note", status: "needs_reconnect" },
+    prefer: "return=minimal",
+  });
+  try {
+    await ready(page, "/vault/profile?tab=apps");
+    let disconnected = () => {};
+    const held = new Promise<void>((resolve) => (disconnected = resolve));
+    await page.route("**/api/integrations/qdit/disconnect", async (route) => {
+      await held;
+      await route.fulfill({ json: { revoked_in_qdit: true } });
+    });
+    await page.getByTestId("qdit-disconnect").click();
+    await page.getByTestId("qdit-disconnect-confirm").click();
+
+    const bodies = await onCreate(page, slowly);
+    let id = "";
+    const asked = watchNote(page, () => id);
+    await page.keyboard.press("ControlOrMeta+n");
+    await expect(titleBar(page)).toHaveValue(/^Untitled/, { timeout: 1_500 });
+    await expect.poll(() => bodies.length).toBe(1);
+    id = bodies[0].id;
+    await setEditorSelection(page, -1);
+    await page.keyboard.type("through a disconnect");
+    disconnected();
+    await expect(page.getByText("qdit is disconnected.")).toBeVisible();
+    await page.waitForTimeout(1_000);
+    expect(asked.map((r) => `${r.method()} ${r.url()}`)).toEqual([]);
+    expect(await samePage(page)).toBe(true);
+    await expect.poll(async () => (await readNote(id))?.markdown, { timeout: 15_000 }).toMatch(/through a disconnect$/);
+    await expectEditorText(page, /through a disconnect$/);
+  } finally {
+    await serviceRest(connection, { method: "DELETE" });
+  }
+});
+
+test("Back to the URL of a refused note goes to the vault, also once its toast is closed", async ({ page }) => {
+  await ready(page, "/vault");
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  const bodies = await onCreate(page, async () => {
+    await held;
+    return "refuse";
+  });
+  await page.keyboard.press("ControlOrMeta+n");
+  await expect(titleBar(page)).toBeFocused();
+  await expect.poll(() => bodies.length).toBe(1);
+  await page.getByRole("button", { name: "Graph view" }).click();
+  await expect(page.getByRole("heading", { name: "Graph view" })).toBeVisible();
+  release();
+  await expect(page.getByText("The database said no")).toBeVisible();
+  await page.getByRole("button", { name: "Close toast" }).click();
+  await expect(page.getByText("The database said no")).toHaveCount(0);
+  // The refresh a refusal asks for, done before going back.
+  await page.waitForLoadState("networkidle");
+  await page.goBack();
+  await expect(page).toHaveURL(/\/vault$/);
+  await expect(page.getByRole("heading", { name: "No note open" })).toBeVisible();
   expect(await samePage(page)).toBe(true);
 });

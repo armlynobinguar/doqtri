@@ -286,12 +286,12 @@ export const REFRESH_WAIT_MS = 10_000;
  * not hooks: its state is a few flags that no render reads.
  */
 export type RefreshEnv = {
-  refresh: () => void;
+  refresh: (withPush: boolean) => void;
   isNavigating: () => boolean;
   isOffline: () => boolean;
   /** Whether the server answers; asked before refreshing after a lost answer. */
   probe: () => Promise<boolean>;
-  /** A refresh went out (true), or is over (false, before any next one). */
+  /** A refresh went out (true), or is over (false, before any next one); never for one given up on, which may only be slow. */
   onRefresh?: (out: boolean) => void;
 };
 
@@ -325,14 +325,21 @@ export function createRefreshScheduler(initial: RefreshEnv) {
         });
       return;
     }
+    send(false);
+  }
+
+  function send(withPush: boolean) {
     wanted = false;
     inFlight = true;
     clearTimeout(giveUp);
     // A refresh that never shows up (lost some way not seen here) must not
     // block every later one.
-    giveUp = setTimeout(settled, REFRESH_WAIT_MS);
+    giveUp = setTimeout(() => {
+      inFlight = false;
+      flush();
+    }, REFRESH_WAIT_MS);
     env.onRefresh?.(true);
-    env.refresh();
+    env.refresh(withPush);
   }
 
   /** The refresh out, if any, is over: new server data came, or a navigation replaced it. */
@@ -352,6 +359,12 @@ export function createRefreshScheduler(initial: RefreshEnv) {
     want(now: boolean) {
       wanted = true;
       if (now) flush();
+    },
+    /** The vault's refresh, for everything in the shell: see useVaultRefresh. */
+    request(options?: { withPush?: boolean }) {
+      wanted = true;
+      if (options?.withPush) send(true);
+      else flush();
     },
     /** A request was answered: the server answers, whatever an earlier one met. */
     answered() {
@@ -388,8 +401,8 @@ export function createRefreshScheduler(initial: RefreshEnv) {
  * and a refresh is asked for, to bring the server data that settles it. When
  * it throws, that entry alone is dropped and `onError` gets the error.
  *
- * Refreshes (`refresh` is router.refresh) are only asked for, and run when
- * that is safe:
+ * Refreshes (`refresh` is router.refresh) are only asked for, here and by the
+ * rest of the shell (useVaultRefresh), and run when that is safe:
  * - never while a vault navigation is under way (`navigating`,
  *   `isNavigating`): Next would run the refresh in the same batch as the
  *   push, and the page would not change until it came back. One asked for
@@ -403,6 +416,8 @@ export function createRefreshScheduler(initial: RefreshEnv) {
  * - one at a time: a refresh counts as done when new server data arrives or
  *   a navigation commits (which may have discarded it), and one asked for
  *   meanwhile runs after.
+ * Only one that goes with a push to another page (a workspace switch) never
+ * waits: it asks for that page, and both are to show at once.
  *
  * A request that got no answer may still have done its work, but asking for
  * a refresh at once would likely fail the same way. It is left until the
@@ -429,9 +444,9 @@ export function useNoteOverlayState({
   location: string;
   navigating: boolean;
   isNavigating: () => boolean;
-  refresh: () => void;
+  refresh: (withPush: boolean) => void;
   onRefresh?: (out: boolean) => void;
-}): { overlay: NoteOverlay; run: RunChange; requestRefresh: () => void } {
+}): { overlay: NoteOverlay; run: RunChange } {
   const [raw, setRaw] = useState(EMPTY_OVERLAY);
   const overlay = useMemo(
     () => settleOverlay(raw, notes, failedImports, workspaceId),
@@ -441,11 +456,8 @@ export function useNoteOverlayState({
   // linger and later cover a title that changed again on the server.
   if (overlay !== raw) setRaw(overlay);
 
-  // Made once; its callbacks are swapped in after each change to them. No
-  // request can answer before the first effect runs, so none is missed.
-  const [scheduler] = useState(() =>
-    createRefreshScheduler({ refresh: () => {}, isNavigating: () => true, isOffline, probe: isServerReachable }),
-  );
+  const scheduler = useContext(SchedulerContext);
+  if (!scheduler) throw new Error("useNoteOverlayState must be used inside VaultRefreshProvider");
   useEffect(() => {
     scheduler.setEnv({ refresh, isNavigating, isOffline, probe: isServerReachable, onRefresh });
   }, [scheduler, refresh, isNavigating, onRefresh]);
@@ -525,19 +537,29 @@ export function useNoteOverlayState({
     return () => clearTimeout(timer);
   }, [overlay, isNavigating]);
 
-  const requestRefresh = useCallback(() => scheduler.want(true), [scheduler]);
-
-  return { overlay, run, requestRefresh };
+  return { overlay, run };
 }
 
-const RefreshContext = createContext<(() => void) | null>(null);
+const SchedulerContext = createContext<ReturnType<typeof createRefreshScheduler> | null>(null);
 
-export const VaultRefreshProvider = RefreshContext.Provider;
+/** Around the whole vault shell, so that all of it refreshes through the one scheduler. */
+export function VaultRefreshProvider({ children }: { children: React.ReactNode }) {
+  // Made once; useNoteOverlayState swaps its callbacks in. Until then a
+  // refresh asked for waits.
+  const [scheduler] = useState(() =>
+    createRefreshScheduler({ refresh: () => {}, isNavigating: () => true, isOffline, probe: isServerReachable }),
+  );
+  return <SchedulerContext.Provider value={scheduler}>{children}</SchedulerContext.Provider>;
+}
 
-/** router.refresh() at the next moment it is safe (useNoteOverlayState); at once outside the vault shell. */
-export function useVaultRefresh(): () => void {
+/**
+ * router.refresh() at the next moment it is safe (useNoteOverlayState); at
+ * once outside the vault shell. Never call router.refresh() itself in the
+ * shell. `withPush`: right after a push to another page, to go with it.
+ */
+export function useVaultRefresh(): (options?: { withPush?: boolean }) => void {
   const router = useRouter();
-  return useContext(RefreshContext) ?? router.refresh;
+  return useContext(SchedulerContext)?.request ?? router.refresh;
 }
 
 const NoteOverlayContext = createContext<NoteOverlay>(EMPTY_OVERLAY);

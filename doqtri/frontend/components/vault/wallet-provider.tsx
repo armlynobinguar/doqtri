@@ -11,6 +11,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { useVaultRefresh } from "@/components/vault/note-overlay";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { DoqtriError } from "@/lib/stellar/errors";
 import {
@@ -107,6 +108,7 @@ export function WalletProvider({
   const sessionAddress = identity.kind === "wallet" ? identity.address : null;
   const smartWallet = identity.kind === "email" ? identity.smartWallet : null;
   const router = useRouter();
+  const refresh = useVaultRefresh();
 
   const [walletXlm, setWalletXlm] = useState<bigint | null>(null);
   const smartAddress = smartWallet?.address ?? null;
@@ -285,19 +287,19 @@ export function WalletProvider({
     try {
       await exchangeWalletSession(walletAddress);
       router.push("/vault");
-      router.refresh();
+      refresh({ withPush: true });
     } finally {
       switching.current = false;
     }
-  }, [walletAddress, router]);
+  }, [walletAddress, router, refresh]);
 
   const signOut = useCallback(async () => {
     // This browser only: signing out here should not end the same account's
     // sessions in other browsers (the default scope is global).
     await createSupabaseBrowserClient().auth.signOut({ scope: "local" });
     router.push("/");
-    router.refresh();
-  }, [router]);
+    refresh({ withPush: true });
+  }, [router, refresh]);
 
   const createSmartWallet = useCallback(async () => {
     if (identity.kind !== "email") throw new Error("Wallet accounts already have a wallet.");
@@ -305,23 +307,23 @@ export function WalletProvider({
     // A new wallet pays for its own writes. The relay starts its first top-up
     // with the deploy; watch for it to land rather than waiting on it here.
     if (USER_PAYS_FEES) setSetupStartedAt(Date.now());
-    router.refresh();
+    refresh();
     return address;
-  }, [identity, router]);
+  }, [identity, refresh]);
 
   const addPasskey = useCallback(async () => {
     if (identity.kind !== "email" || !identity.smartWallet) throw new Error("Create your passkey wallet first.");
     await addWalletPasskey(identity.smartWallet, identity.email);
-    router.refresh();
-  }, [identity, router]);
+    refresh();
+  }, [identity, refresh]);
 
   const removePasskey = useCallback(
     async (credentialId: string) => {
       if (identity.kind !== "email" || !identity.smartWallet) throw new Error("Create your passkey wallet first.");
       await removeWalletPasskey(identity.smartWallet, credentialId);
-      router.refresh();
+      refresh();
     },
-    [identity, router],
+    [identity, refresh],
   );
 
   const disconnect = useCallback(async () => {

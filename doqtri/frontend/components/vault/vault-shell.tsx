@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSelectedLayoutSegments } from "next/navigation";
 import { toast } from "sonner";
 import {
   ResizableHandle,
@@ -33,6 +33,7 @@ import {
 import { deleteNote, DeleteNoteError } from "@/lib/delete-note";
 import { renameNote } from "@/lib/rename-note";
 import { isNoAnswer, NoResponseError, REQUEST_TIMEOUT_MS } from "@/lib/no-response";
+import { notePathId } from "@/lib/note-store";
 import { renameRefusal } from "@/lib/title";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { anchoredDocIds, onAnchored } from "@/lib/stellar/anchored";
@@ -58,6 +59,7 @@ import {
   isNotePending,
   overlayNotes,
   useNoteOverlayState,
+  useVaultRefresh,
   NoteChangePendingError,
   type RenameNote,
 } from "@/components/vault/note-overlay";
@@ -90,28 +92,30 @@ export function VaultShell({
   children: React.ReactNode;
 }) {
   return (
-    <LegalLiveProvider value={legalLive}>
-      <WalletProvider identity={identity}>
-        <VaultStatusProvider>
-          <NavigationProvider>
-            <ActiveWorkspaceProvider active={workspace} workspaces={workspaces}>
-              <NoteStoreProvider workspaceId={workspace.id}>
-                <VaultShellInner
-                  notes={notes}
-                  failedImports={failedImports}
-                  identity={identity}
-                  isAdmin={isAdmin}
-                  referralsLive={referralsLive}
-                >
-                  {children}
-                </VaultShellInner>
-              </NoteStoreProvider>
-            </ActiveWorkspaceProvider>
-            <WalletSetupDialog />
-          </NavigationProvider>
-        </VaultStatusProvider>
-      </WalletProvider>
-    </LegalLiveProvider>
+    <VaultRefreshProvider>
+      <LegalLiveProvider value={legalLive}>
+        <WalletProvider identity={identity}>
+          <VaultStatusProvider>
+            <NavigationProvider>
+              <ActiveWorkspaceProvider active={workspace} workspaces={workspaces}>
+                <NoteStoreProvider workspaceId={workspace.id}>
+                  <VaultShellInner
+                    notes={notes}
+                    failedImports={failedImports}
+                    identity={identity}
+                    isAdmin={isAdmin}
+                    referralsLive={referralsLive}
+                  >
+                    {children}
+                  </VaultShellInner>
+                </NoteStoreProvider>
+              </ActiveWorkspaceProvider>
+              <WalletSetupDialog />
+            </NavigationProvider>
+          </VaultStatusProvider>
+        </WalletProvider>
+      </LegalLiveProvider>
+    </VaultRefreshProvider>
   );
 }
 
@@ -164,11 +168,23 @@ function VaultShellInner({
   // data catches up; see note-overlay.tsx. Everything below that lists notes
   // reads the overlaid list, and the pages under `children` read the same
   // overlay from context.
-  const refresh = useCallback(() => router.refresh(), [router]);
+  const page = ["/vault", ...useSelectedLayoutSegments()].join("/");
+  const refresh = useCallback(
+    (withPush: boolean) => {
+      // A new note opened over a page leaves the router on that page's route
+      // (DOQ-95). Refreshed from there, the page would never load again in
+      // Next's back/forward cache, so the router goes to the note's own first.
+      const path = window.location.pathname;
+      if (!withPush && notePathId(path) && !notePathId(page)) router.replace(path, { scroll: false });
+      router.refresh();
+    },
+    [page, router],
+  );
   // Nor may a refresh ask for a note the server does not have yet (DOQ-95).
   const creating = noteStore?.creating;
   const holdRefresh = useCallback(() => isNavigating() || creating?.() === true, [creating, isNavigating]);
-  const { overlay, run, requestRefresh } = useNoteOverlayState({
+  const requestRefresh = useVaultRefresh();
+  const { overlay, run } = useNoteOverlayState({
     notes,
     failedImports,
     location: pathname,
@@ -582,19 +598,17 @@ function VaultShellInner({
 
             <ResizablePanel id="main-panel" data-testid="main" className="relative min-h-0">
               <main id="main" tabIndex={-1} className="relative h-full outline-hidden">
-                <VaultRefreshProvider value={requestRefresh}>
-                  <CreateNoteProvider value={handleNewNote}>
-                    <RenameNoteProvider value={handleRenameNote}>
-                      {/* A new note opens over any page (DOQ-95), which stays under it until the router moves on. */}
-                      <div className={shownNoteId ? "hidden" : "contents"}>
-                        <VaultExportContext value={vaultExport}>{children}</VaultExportContext>
-                      </div>
-                      <NoteHost />
-                    </RenameNoteProvider>
-                  </CreateNoteProvider>
-                </VaultRefreshProvider>
+                <CreateNoteProvider value={handleNewNote}>
+                  <RenameNoteProvider value={handleRenameNote}>
+                    {/* A new note opens over any page (DOQ-95), which stays under it until the router moves on. */}
+                    <div className={shownNoteId ? "hidden" : "contents"}>
+                      <VaultExportContext value={vaultExport}>{children}</VaultExportContext>
+                    </div>
+                    <NoteHost />
+                  </RenameNoteProvider>
+                </CreateNoteProvider>
               </main>
-              <NavigationOverlay />
+              {noteStore?.waiting ? null : <NavigationOverlay />}
             </ResizablePanel>
           </ResizablePanelGroup>
         </div>

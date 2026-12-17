@@ -229,16 +229,27 @@ export function notePathId(pathname: string): string | null {
  * notes) that the router has not reported yet. Its update is a transition,
  * which can wait behind another one in flight, so until then the host
  * follows `pushed`.
+ * `waiting` is set while `pushed`, a new note's URL, is still to be pushed: a
+ * refresh is out (DOQ-95). The note stays over whatever page the router
+ * reports, until the user goes elsewhere: a navigation begun since, which the
+ * count of them shows, or a page reached without one.
  */
-export type HostState = { pushed: string | null; trusted: { id: string; recheck: boolean } | null };
+export type HostState = {
+  pushed: string | null;
+  trusted: { id: string; recheck: boolean } | null;
+  waiting: { navigations: number; navigating: boolean } | null;
+};
 
 export type HostEvent =
   /**
    * A switch from a shown note, or to a new one: the URL was pushed.
    * `creating`: the server does not have the note yet, so there is no row to
-   * read again.
+   * read again. `waiting`: its URL is to be pushed later; whether a
+   * navigation was under way.
    */
-  | { type: "open"; id: string; creating?: boolean }
+  | { type: "open"; id: string; creating?: boolean; waiting?: { navigating: boolean } }
+  /** The wait is over: the URL was pushed, or the note is left. */
+  | { type: "waited"; pushed: boolean }
   /** Back or forward to a note in the copy, from a shown note or another route. */
   | { type: "popstate"; id: string; fromNote: boolean; creating?: boolean }
   /** The router reports `pathname`; `location` is the browser's. */
@@ -246,28 +257,42 @@ export type HostEvent =
   /** A note page's snapshot was taken in; `fresh` unless it was older than the copy. */
   | { type: "seed"; id: string; location: string; fresh: boolean };
 
-export const EMPTY_HOST: HostState = { pushed: null, trusted: null };
+export const EMPTY_HOST: HostState = { pushed: null, trusted: null, waiting: null };
 
-export function hostStep(state: HostState, event: HostEvent): HostState {
+/** The host after `event`, with `navigations` begun so far. */
+export function hostStep(host: HostState, event: HostEvent, navigations = 0): HostState {
+  const state = host.waiting && host.waiting.navigations !== navigations ? EMPTY_HOST : host;
   switch (event.type) {
     case "open":
-      return { pushed: `/vault/${event.id}`, trusted: { id: event.id, recheck: !event.creating } };
+      return {
+        pushed: `/vault/${event.id}`,
+        trusted: { id: event.id, recheck: !event.creating },
+        waiting: event.waiting ? { navigations, navigating: event.waiting.navigating } : null,
+      };
+    case "waited":
+      if (!state.waiting) return state;
+      return event.pushed ? { ...state, waiting: null } : EMPTY_HOST;
     case "popstate":
       // From another route the host waits for the router, so that route's
       // page is gone by the time the note shows.
       return {
         pushed: event.fromNote ? `/vault/${event.id}` : null,
         trusted: { id: event.id, recheck: !event.creating },
+        waiting: null,
       };
     case "router": {
+      // The navigation the note was opened during got there: under the note.
+      if (state.waiting) return state.waiting.navigating ? state : EMPTY_HOST;
       const pushed = state.pushed && event.pathname !== event.location ? state.pushed : null;
       // Gone elsewhere: a later server render of this note waits for its
       // own snapshot.
       const trusted =
         state.trusted && notePathId(pushed ?? event.pathname) === state.trusted.id ? state.trusted : null;
-      return pushed === state.pushed && trusted === state.trusted ? state : { pushed, trusted };
+      return pushed === state.pushed && trusted === state.trusted ? state : { ...state, pushed, trusted };
     }
     case "seed":
+      // The page under a new note.
+      if (state.waiting) return state;
       // A refresh started on another note may answer after a switch.
       if (event.location !== `/vault/${event.id}` || state.trusted?.id === event.id) return state;
       return { ...state, trusted: { id: event.id, recheck: !event.fresh } };

@@ -22,6 +22,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatusTag } from "@/components/ui/status-tag";
+import { useVaultRefresh } from "@/components/vault/note-overlay";
 import { useWallet } from "@/components/vault/wallet-provider";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { DoqtriRegistry } from "@/lib/stellar/contract-client";
@@ -186,6 +187,7 @@ export function MembersView({
   workspaceId: string;
 }) {
   const router = useRouter();
+  const refresh = useVaultRefresh();
   const { identity } = useWallet();
   const myAddress = identity.kind === "wallet" ? identity.address : (identity.smartWallet?.address ?? null);
   const workspace = workspaces.find((w) => w.id === workspaceId) ?? null;
@@ -348,7 +350,7 @@ export function MembersView({
           await syncChain(workspaceId);
           toast.success(`You left ${workspace?.name ?? "the workspace"}.`);
           router.push("/vault/workspace/members");
-          router.refresh();
+          refresh({ withPush: true });
         })
       : actOptimistic(
           `remove:${member.userId}`,
@@ -437,7 +439,7 @@ export function MembersView({
       if (!res.ok || !body.ok) throw new Error(body.error || "The transfer couldn't be completed.");
       toast.success(`You own ${workspace?.name ?? "the workspace"} now.`);
       setFollowUp(body.followUp ?? null);
-      router.refresh();
+      refresh();
       await reload();
     });
 
@@ -454,7 +456,7 @@ export function MembersView({
       const joined = (await rpc("accept_workspace_invite", { p_invite_id: inv.id })) as string;
       toast.success(`You joined ${inv.workspaceName}.`);
       router.push(`/vault/workspace/members?ws=${joined}`);
-      router.refresh();
+      refresh({ withPush: true });
     });
 
   const cancelInvite = (id: string, mine: boolean) =>
@@ -476,7 +478,7 @@ export function MembersView({
       setNewName("");
       toast.success(`${name} is ready. Invite your team.`);
       router.push(`/vault/workspace/members?ws=${row.id}`);
-      router.refresh();
+      refresh({ withPush: true });
     });
 
   const transfer = data.transfer;

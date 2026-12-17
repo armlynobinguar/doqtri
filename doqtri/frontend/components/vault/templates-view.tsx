@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useNavigate } from "@/components/vault/navigation";
+import { useVaultRefresh } from "@/components/vault/note-overlay";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -187,6 +188,7 @@ const DESCRIPTIONS: Record<PageTab, string> = {
 export function TemplatesView() {
   const router = useRouter();
   const navigate = useNavigate();
+  const refresh = useVaultRefresh();
   const params = useSearchParams();
   const requested = params.get("tab");
   const tab: PageTab = isTab(requested) ? requested : "starter";
@@ -205,7 +207,7 @@ export function TemplatesView() {
     toast.success(`Created “${title}”`);
     // Navigate first, then refresh, so the explorer lists the new note.
     navigate(`/vault/${id}`);
-    router.refresh();
+    refresh();
   }
 
   const tabs = MARKET_CONTRACT_ID ? TABS : TABS.filter((t) => t.id === "starter");

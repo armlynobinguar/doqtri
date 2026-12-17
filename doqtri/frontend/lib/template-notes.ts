@@ -86,6 +86,8 @@ export type NoteCreation = {
   state: "pending" | "created" | "refused";
   /** What was created, or null when it was refused. */
   readonly done: Promise<CreatedNote | null>;
+  /** The text it was made with, as shown. */
+  readonly markdown: string;
   /** Text typed before the note existed, while no editor holds it. */
   kept?: UnsavedText;
   /** The last title typed before the note existed. */

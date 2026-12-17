@@ -113,8 +113,9 @@ export function DocWorkspace({
   const [markdown, setMarkdown] = useState(unsaved?.text ?? active.markdown);
   const [regenerateOpen, setRegenerateOpen] = useState(false);
   const isMobile = useIsCompactVault();
-  // A link to a comment opens on the view that has the comments.
-  const [mobileView, setMobileView] = useState<MobileView>(() => (linkedThread() ? "map" : "note"));
+  // A link to a comment opens on the view that has the comments. A new note
+  // has none: the address may still be the last note's.
+  const [mobileView, setMobileView] = useState<MobileView>(() => (!creating && linkedThread() ? "map" : "note"));
   // A save was refused because someone else saved since this copy loaded.
   const [conflict, setConflict] = useState(false);
   // Read by the lock callbacks, which outlive a render.

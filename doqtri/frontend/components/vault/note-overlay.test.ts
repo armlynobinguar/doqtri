@@ -14,6 +14,7 @@ import {
   overlayNotes,
   settleOverlay,
   useNoteOverlayState,
+  VaultRefreshProvider,
   type NoteOverlay,
   type RunChange,
 } from "@/components/vault/note-overlay";
@@ -196,8 +197,8 @@ describe("createRefreshScheduler", () => {
     // That refresh never showed up: after a while the next one goes anyway.
     vi.advanceTimersByTime(REFRESH_WAIT_MS);
     expect(refresh).toHaveBeenCalledTimes(2);
-    // Over, then the next one out.
-    expect(out.slice(-2)).toEqual([false, true]);
+    // It may only be slow, so it is never reported as over (DOQ-95).
+    expect(out).toEqual([false, true, true]);
 
     // Asked for later, not now: only the next chance runs it.
     scheduler.settled();
@@ -205,6 +206,33 @@ describe("createRefreshScheduler", () => {
     expect(refresh).toHaveBeenCalledTimes(2);
     scheduler.flush();
     expect(refresh).toHaveBeenCalledTimes(3);
+    scheduler.dispose();
+  });
+
+  it("sends one that goes with a push at once, even while the rest is held, and counts it as out", () => {
+    let held = true;
+    const refresh = vi.fn();
+    const onRefresh = vi.fn();
+    const scheduler = createRefreshScheduler({
+      refresh,
+      onRefresh,
+      isNavigating: () => held,
+      isOffline: () => false,
+      probe: async () => true,
+    });
+    scheduler.request();
+    expect(refresh).not.toHaveBeenCalled();
+    scheduler.request({ withPush: true });
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(onRefresh).toHaveBeenLastCalledWith(true);
+
+    // It was the one held, too; another waits for it.
+    held = false;
+    scheduler.flush();
+    scheduler.request();
+    expect(refresh).toHaveBeenCalledTimes(1);
+    scheduler.settled();
+    expect(refresh).toHaveBeenCalledTimes(2);
     scheduler.dispose();
   });
 
@@ -327,7 +355,7 @@ function mountVault() {
     /** New server data (or pathname), as a refresh or navigation would bring. */
     serve: async (next: Partial<Server>) => {
       server = { ...server, ...next };
-      await act(async () => root.render(createElement(Vault, server)));
+      await act(async () => root.render(createElement(VaultRefreshProvider, null, createElement(Vault, server))));
     },
   };
 }
@@ -545,7 +573,7 @@ describe("with the real NavigationProvider", () => {
     }
 
     root = createRoot(stubContainer());
-    await act(async () => root!.render(createElement(Router)));
+    await act(async () => root!.render(createElement(VaultRefreshProvider, null, createElement(Router))));
 
     // Delete the open note: navigate away at once, then the DELETE answers
     // while the navigation is still out.

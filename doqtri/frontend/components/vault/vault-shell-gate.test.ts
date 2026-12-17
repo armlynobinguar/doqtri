@@ -16,6 +16,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => nav.pathname,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
+  useSelectedLayoutSegments: () => nav.pathname.split("/").slice(2),
 }));
 
 const nothing = () => null;
