@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { FilterChips } from "@/components/ui/filter-chips";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusTag } from "@/components/ui/status-tag";
 import { NoteLink } from "@/components/vault/note-store";
@@ -9,15 +11,18 @@ import { LEDGER_UNREAD } from "@/components/vault/plans-panel";
 import { useWorkspacePlans } from "@/hooks/use-plans";
 import { authorName, threadPlace } from "@/lib/comments/threads";
 import type { WorkspacePlan } from "@/lib/plans/client";
-import { groupByDue, type DueState } from "@/lib/plans/due";
+import { dueState, groupByDue, ownedBy, type DueState, type OwnerFilter } from "@/lib/plans/due";
 
 const GROUP: Record<DueState, string> = { late: "Late", soon: "Next 7 days", later: "Later", undated: "No date", done: "Done" };
 
 /** Everything planned in the active workspace, the most pressing first (WP-1.7). */
 export function DueView() {
-  const { plans, handles, today, state, ledgerRead, reload } = useWorkspacePlans();
-  const shown = plans.filter((p) => !p.detached);
-  const groups = groupByDue(shown, today);
+  const { plans, handles, me, today, state, ledgerRead, reload } = useWorkspacePlans();
+  const [filter, setFilter] = useState<OwnerFilter>("all");
+  const kept = plans.filter((p) => !p.detached);
+  const groups = groupByDue(ownedBy(kept, filter, me), today);
+  // What is left to do, per filter.
+  const count = (of: OwnerFilter) => ownedBy(kept, of, me).filter((p) => dueState(p, today) !== "done").length;
 
   return (
     <div className="h-full overflow-y-auto">
@@ -35,7 +40,21 @@ export function DueView() {
         ) : (
           <>
             {!ledgerRead ? <p className="text-warning text-sm">{LEDGER_UNREAD}</p> : null}
-            {groups.length === 0 ? (
+            {kept.length > 0 ? (
+              <FilterChips
+                label="Whose"
+                value={filter}
+                onValueChange={setFilter}
+                options={[
+                  { value: "all", label: `Everyone ${count("all")}` },
+                  { value: "mine", label: `Mine ${count("mine")}` },
+                  { value: "nobody", label: `No owner ${count("nobody")}` },
+                ]}
+              />
+            ) : null}
+            {kept.length > 0 && groups.length === 0 ? (
+              <p className="text-muted-foreground text-base">{filter === "mine" ? "Nothing is yours." : "Everything has an owner."}</p>
+            ) : groups.length === 0 ? (
               <p className="text-muted-foreground text-base" data-testid="due-empty">
                 Nothing is planned yet. Open a note and set an owner or a due date under Owners &amp; dates.
               </p>

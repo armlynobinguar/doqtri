@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byUrgency, dayOf, dueLabel, dueState, groupByDue, type PlannedNode } from "@/lib/plans/due";
+import { byUrgency, dayOf, dueLabel, dueState, groupByDue, ownedBy, type PlannedNode } from "@/lib/plans/due";
 
 const TODAY = "2026-12-17";
 const plan = (nodeLabel: string, dueOn: string | null, status: PlannedNode["status"] = null) => ({ nodeLabel, dueOn, status }) as PlannedNode;
@@ -25,6 +25,13 @@ it("says how late, or when", () => {
 
 it("takes today from the reader's own clock", () => {
   expect(dayOf(new Date(2026, 0, 5, 23, 59))).toBe("2026-01-05");
+});
+
+it("narrows to the reader's own, or to what nobody has taken", () => {
+  const plans = [{ ...plan("mine", null), ownerId: "me" }, { ...plan("theirs", null), ownerId: "bo" }, { ...plan("free", null), ownerId: null }];
+  const names = (filter: Parameters<typeof ownedBy>[1], me: string | null = "me") => ownedBy(plans, filter, me).map((p) => p.nodeLabel);
+  expect([names("all"), names("mine"), names("nobody")]).toEqual([["mine", "theirs", "free"], ["mine"], ["free"]]);
+  expect(names("mine", null)).toEqual([]);
 });
 
 it("puts the most pressing first and what is done last", () => {

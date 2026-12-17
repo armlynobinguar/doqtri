@@ -47,6 +47,13 @@ export function dueLabel(dueOn: string, today: string): string {
   return days === 0 ? "today" : days === 1 ? "tomorrow" : dayLabel(dueOn, today);
 }
 
+/** Whose plans a list shows: everyone's, the reader's own, or those nobody has taken. */
+export type OwnerFilter = "all" | "mine" | "nobody";
+
+export function ownedBy<T extends PlannedNode>(plans: readonly T[], filter: OwnerFilter, me: string | null): T[] {
+  return plans.filter((p) => filter === "all" || (filter === "mine" ? p.ownerId !== null && p.ownerId === me : p.ownerId === null));
+}
+
 const ORDER: DueState[] = ["late", "soon", "later", "undated", "done"];
 
 /** Most pressing first: late, then by date, undated after them, done last (latest date first). */
