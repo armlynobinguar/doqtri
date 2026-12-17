@@ -1,3 +1,5 @@
+import { ChevronLeftIcon, ChevronRightIcon, RotateCwIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { StatusTag } from "@/components/ui/status-tag";
 import { expertTxUrl } from "@/lib/stellar/config";
 import { cn } from "@/lib/utils";
@@ -17,6 +19,8 @@ export type Activity = {
   ok: boolean;
   /** Sent, but no ledger had confirmed it when this was read. */
   pending?: boolean;
+  /** Horizon's place for a classic account's transaction, to read on from. */
+  pagingToken?: string;
 };
 
 export const WRITE_LABELS: Record<string, string> = {
@@ -53,9 +57,10 @@ export function formatDate(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
-export function ActivityList({ activity }: { activity: Activity[] }) {
+/** `paged`: keeps room for a full page (five rows), so a short last one doesn't move the buttons under it. */
+export function ActivityList({ activity, paged = false }: { activity: Activity[]; paged?: boolean }) {
   return (
-    <ul className="divide-border -my-1 divide-y text-base" data-testid="activity-list">
+    <ul className={cn("divide-border -my-1 divide-y text-base", paged && "min-h-[17rem]")} data-testid="activity-list">
       {activity.map((a) => (
         <li key={a.hash} className="flex items-center gap-3 py-2">
           <span className="grid min-w-0 flex-1">
@@ -81,5 +86,72 @@ export function ActivityList({ activity }: { activity: Activity[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * Page turns for the list, and a retry when one failed. The buttons keep focus
+ * while disabled, so a keyboard user's stays put as a page loads.
+ */
+export function ActivityPager({
+  page,
+  hasNext,
+  busy,
+  error,
+  onPage,
+  onRetry,
+}: {
+  page: number;
+  hasNext: boolean;
+  busy: boolean;
+  error: string | null;
+  onPage: (page: number) => void;
+  onRetry: () => void;
+}) {
+  const paged = page > 1 || hasNext;
+  if (!paged && !error) return null;
+  return (
+    <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-sm">
+      {error ? (
+        <div className="flex flex-wrap items-center gap-2" data-testid="activity-error">
+          <p role="alert">{error}</p>
+          <Button type="button" size="xs" variant="outline" loading={busy} onClick={onRetry} data-testid="activity-retry">
+            <RotateCwIcon />
+            Try again
+          </Button>
+        </div>
+      ) : null}
+      {paged ? (
+        <nav className="ml-auto flex items-center gap-2" aria-label="Activity pages">
+          <span className="tabular-nums" data-testid="activity-page" aria-live="polite">
+            Page {page}
+          </span>
+          <Button
+            type="button"
+            size="icon-sm"
+            variant="outline"
+            aria-label="Previous page"
+            disabled={busy || page <= 1}
+            focusableWhenDisabled
+            onClick={() => onPage(page - 1)}
+            data-testid="activity-prev"
+          >
+            <ChevronLeftIcon />
+          </Button>
+          <Button
+            type="button"
+            size="icon-sm"
+            variant="outline"
+            aria-label="Next page"
+            disabled={busy || !hasNext}
+            focusableWhenDisabled
+            onClick={() => onPage(page + 1)}
+            data-testid="activity-next"
+          >
+            <ChevronRightIcon />
+          </Button>
+        </nav>
+      ) : null}
+    </div>
   );
 }
