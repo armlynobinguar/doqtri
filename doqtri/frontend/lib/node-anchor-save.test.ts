@@ -11,13 +11,16 @@ const NOTE = { title: "Plan", markdown: "# Build\n\n# Ship", version: 4 };
 const THREAD = { id: "t", node_id: "h1", node_label: "Ship", detached: false };
 
 /** A session client over fixed rows; `reads` lists the tables asked for. */
-function client(threads: unknown[] | Error, reads: string[] = []) {
+function client(threads: unknown[] | Error, reads: string[] = [], plans: unknown[] = []) {
   const from = (table: string) => {
     reads.push(table);
     const query = {
       select: () => query,
       eq: () => query,
-      neq: async () => (threads instanceof Error ? { data: null, error: { message: threads.message } } : { data: threads, error: null }),
+      neq: async () => {
+        const rows = table === "node_plans" ? plans : threads;
+        return rows instanceof Error ? { data: null, error: { message: rows.message } } : { data: rows, error: null };
+      },
       maybeSingle: async () => ({ data: NOTE, error: null }),
     };
     return query;
@@ -45,6 +48,12 @@ describe("around a save", () => {
       p_version: 5,
       p_changes: [{ id: "t", node_id: "h2", detached: false }],
     });
+  });
+
+  it("moves owners and due dates too, even where comments can't be read", async () => {
+    const before = await anchorsBeforeSave(client(new Error("no such table"), [], [{ ...THREAD, id: "p" }]), DOC);
+    await anchorsAfterSave({ docId: DOC, before, baseVersion: 4, savedVersion: 5, markdown: "# Ship" });
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("remap_node_plans", expect.objectContaining({ p_changes: [{ id: "p", node_id: "h0", detached: false }] }));
   });
 
   it("writes nothing when no heading changed, or nothing was saved", async () => {
