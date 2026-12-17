@@ -27,6 +27,7 @@ import { useLegalLive } from "@/components/legal/legal-live";
 import { LegalLinks } from "@/components/legal/legal-links";
 import { Button } from "@/components/ui/button";
 import { StatusTag } from "@/components/ui/status-tag";
+import { GlidePill } from "@/components/ui/glide-pill";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PasskeysDialog } from "@/components/vault/passkeys-dialog";
 import { ReferralInviteIntro } from "@/components/vault/referral-invite-intro";
@@ -45,7 +46,7 @@ import { shortenAddress } from "@/lib/wallet";
 import { cn } from "@/lib/utils";
 import { Section } from "@/components/ui/section";
 import { Switch } from "@/components/ui/switch";
-import { SkeletonList } from "@/components/ui/skeleton";
+import { SkeletonHandoff, SkeletonList } from "@/components/ui/skeleton";
 import { useSystemReducedMotion } from "@/hooks/use-reduced-motion";
 
 function formatLumens(value: number): string {
@@ -138,7 +139,7 @@ export function ProfileView({
   const [busy, setBusy] = useState<string | null>(null);
   const [passkeysOpen, setPasskeysOpen] = useState(false);
   const [onChainSince, setOnChainSince] = useState<{ hash: string; at: string } | null | undefined>(undefined);
-  const [prefs, setPreference] = usePreferences();
+  const [prefs, setPreference, prefsLoaded] = usePreferences();
   const systemReducedMotion = useSystemReducedMotion();
   const qrDataUrl = referral ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(referral.qrSvg)}` : "";
   const [savedAt, setSavedAt] = useState(0);
@@ -663,15 +664,17 @@ export function ProfileView({
                 title="Recent on-chain activity"
                 icon={ExternalLinkIcon}
               >
-                {activity === null ? (
-                  activityError ? null : <SkeletonList rows={3} label="Loading activity" rowClassName="h-8" />
-                ) : activity.page === 1 && activity.entries.length === 0 ? (
-                  <p className="text-muted-foreground text-base" data-testid="activity-empty">
-                    Nothing yet. Save &amp; anchor a note and its receipt shows up here.
-                  </p>
-                ) : (
-                  <ActivityList activity={activity.entries} paged={activity.page > 1 || activity.hasNext} />
-                )}
+                <SkeletonHandoff loading={activity === null && !activityError}>
+                  {activity === null ? (
+                    activityError ? null : <SkeletonList rows={3} label="Loading activity" rowClassName="h-8" />
+                  ) : activity.page === 1 && activity.entries.length === 0 ? (
+                    <p className="text-muted-foreground text-base" data-testid="activity-empty">
+                      Nothing yet. Save &amp; anchor a note and its receipt shows up here.
+                    </p>
+                  ) : (
+                    <ActivityList activity={activity.entries} paged={activity.page > 1 || activity.hasNext} />
+                  )}
+                </SkeletonHandoff>
                 <ActivityPager
                   page={activity?.page ?? 1}
                   hasNext={activity?.hasNext ?? false}
@@ -687,6 +690,8 @@ export function ProfileView({
 
         {tab === "preferences" ? (
           <Section
+            // Remounted once the saved values are read, so the controls start on them instead of sliding there.
+            key={String(prefsLoaded)}
             title="Preferences"
             icon={Settings2Icon}
             aside={
@@ -843,18 +848,20 @@ function Choice<T extends Preferences[keyof Preferences] & string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <span role="radiogroup" aria-label={label} className="glass inline-flex rounded-lg p-0.5">
+    <span role="radiogroup" aria-label={label} className="glass relative inline-flex rounded-lg p-0.5">
+      <GlidePill className="rounded-md bg-primary" />
       {options.map(([option, text]) => (
         <button
           key={option}
           type="button"
           role="radio"
           aria-checked={value === option}
+          data-active={value === option ? "" : undefined}
           data-testid={`pref-${label.toLowerCase().replace(/\s+/g, "-")}-${option}`}
           onClick={() => onChange(option)}
           className={cn(
-            "rounded-md px-3 py-1 text-sm transition-colors",
-            value === option ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+            "relative rounded-md px-3 py-1 text-sm transition-[color] unglided:data-active:bg-primary",
+            value === option ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground",
           )}
         >
           {text}

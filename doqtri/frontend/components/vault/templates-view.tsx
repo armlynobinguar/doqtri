@@ -51,7 +51,7 @@ import { useActiveWorkspace } from "@/components/vault/workspace-context";
 import { isFeeDeclined } from "@/lib/stellar/fee-preview";
 import { PageHeader } from "@/components/ui/page-header";
 import { FilterChips } from "@/components/ui/filter-chips";
-import { SkeletonList } from "@/components/ui/skeleton";
+import { SkeletonHandoff, SkeletonList } from "@/components/ui/skeleton";
 
 /** Rough label width at the preview's 11px type, for laying out columns. */
 function labelWidth(label: string): number {
@@ -529,85 +529,87 @@ function CommunityGallery({
         ) : null}
       </div>
 
-      {state.kind === "loading" ? (
-        <SkeletonList rows={4} label="Loading community templates" className="py-4" />
-      ) : state.kind === "unavailable" ? (
-        <p className="text-muted-foreground py-8 text-sm">
-          Community templates aren&apos;t available on this network.
-        </p>
-      ) : state.kind === "error" ? (
-        <p role="alert" className="text-destructive py-8 text-sm">
-          {state.message}
-        </p>
-      ) : templates.length === 0 ? (
-        <p className="text-muted-foreground py-8 text-sm" data-testid="community-empty">
-          No community templates {category === "All" ? "yet" : `in ${category} yet`}. Publish one of your notes from its
-          Stellar proof panel.
-        </p>
-      ) : (
-        <div className="grid min-h-0 flex-1 gap-3 overflow-y-auto md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:overflow-hidden">
-          <ScrollArea className="min-h-0 md:h-full">
-            <ul className="grid gap-2 pr-2 sm:grid-cols-2" aria-label="Community templates">
-              {templates.map((t) => (
-                <li key={t.id}>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedId(t.id)}
-                    aria-pressed={t.id === selected?.id}
-                    data-testid={`community-template-${t.id}`}
-                    className={cn(
-                      "h-full w-full rounded-xl border p-3 text-left transition-colors focus-visible:focus-ring",
-                      t.id === selected?.id
-                        ? "border-glass-hi bg-glass-strong"
-                        : "border-glass-lo bg-glass hover:border-glass-hi",
-                    )}
-                  >
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="eyebrow text-label text-2xs">{t.category}</span>
-                      <span className="text-foreground text-xs font-medium">{priceLabel(t)}</span>
-                    </span>
-                    <span className="text-foreground mt-1 block text-base font-semibold">{t.title}</span>
-                    {t.description ? (
-                      <span className="text-muted-foreground mt-1 block text-sm leading-snug">{t.description}</span>
-                    ) : null}
-                    <span className="text-label mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                      <span className="font-mono">{templateAuthor(t)}</span>
-                      <span>
-                        {t.uses} {t.uses === 1 ? "use" : "uses"}
+      <SkeletonHandoff loading={state.kind === "loading"} className="flex min-h-0 flex-1 flex-col">
+        {state.kind === "loading" ? (
+          <SkeletonList rows={4} label="Loading community templates" className="py-4" />
+        ) : state.kind === "unavailable" ? (
+          <p className="text-muted-foreground py-8 text-sm">
+            Community templates aren&apos;t available on this network.
+          </p>
+        ) : state.kind === "error" ? (
+          <p role="alert" className="text-destructive py-8 text-sm">
+            {state.message}
+          </p>
+        ) : templates.length === 0 ? (
+          <p className="text-muted-foreground py-8 text-sm" data-testid="community-empty">
+            No community templates {category === "All" ? "yet" : `in ${category} yet`}. Publish one of your notes from its
+            Stellar proof panel.
+          </p>
+        ) : (
+          <div className="grid min-h-0 flex-1 gap-3 overflow-y-auto md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:overflow-hidden">
+            <ScrollArea className="min-h-0 md:h-full">
+              <ul className="grid gap-2 pr-2 sm:grid-cols-2" aria-label="Community templates">
+                {templates.map((t) => (
+                  <li key={t.id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedId(t.id)}
+                      aria-pressed={t.id === selected?.id}
+                      data-testid={`community-template-${t.id}`}
+                      className={cn(
+                        "h-full w-full rounded-xl border p-3 text-left transition-colors focus-visible:focus-ring",
+                        t.id === selected?.id
+                          ? "border-glass-hi bg-glass-strong"
+                          : "border-glass-lo bg-glass hover:border-glass-hi",
+                      )}
+                    >
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="eyebrow text-label text-2xs">{t.category}</span>
+                        <span className="text-foreground text-xs font-medium">{priceLabel(t)}</span>
                       </span>
-                      {t.mine ? (
-                        <span className="rounded-full border border-glass-lo px-1.5 py-px text-2xs">
-                          Yours
+                      <span className="text-foreground mt-1 block text-base font-semibold">{t.title}</span>
+                      {t.description ? (
+                        <span className="text-muted-foreground mt-1 block text-sm leading-snug">{t.description}</span>
+                      ) : null}
+                      <span className="text-label mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                        <span className="font-mono">{templateAuthor(t)}</span>
+                        <span>
+                          {t.uses} {t.uses === 1 ? "use" : "uses"}
                         </span>
-                      ) : t.owned ? (
-                        <span className="rounded-full border border-glass-lo px-1.5 py-px text-2xs">
-                          Owned
+                        {t.mine ? (
+                          <span className="rounded-full border border-glass-lo px-1.5 py-px text-2xs">
+                            Yours
+                          </span>
+                        ) : t.owned ? (
+                          <span className="rounded-full border border-glass-lo px-1.5 py-px text-2xs">
+                            Owned
+                          </span>
+                        ) : null}
+                      </span>
+                      {t.parent ? (
+                        <span className="text-muted-foreground mt-1 block truncate text-xs">
+                          Derived from <span className="text-foreground">{t.parent.title}</span>
                         </span>
                       ) : null}
-                    </span>
-                    {t.parent ? (
-                      <span className="text-muted-foreground mt-1 block truncate text-xs">
-                        Derived from <span className="text-foreground">{t.parent.title}</span>
-                      </span>
-                    ) : null}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </ScrollArea>
-          {selected ? (
-            <CommunityPreview
-              key={selected.id}
-              template={selected}
-              candidates={templates}
-              claiming={claiming}
-              viewerIn={canCreate ? null : workspace.name}
-              onClaim={() => void claim(selected)}
-              onCreated={onCreated}
-            />
-          ) : null}
-        </div>
-      )}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </ScrollArea>
+            {selected ? (
+              <CommunityPreview
+                key={selected.id}
+                template={selected}
+                candidates={templates}
+                claiming={claiming}
+                viewerIn={canCreate ? null : workspace.name}
+                onClaim={() => void claim(selected)}
+                onCreated={onCreated}
+              />
+            ) : null}
+          </div>
+        )}
+      </SkeletonHandoff>
     </div>
   );
 }

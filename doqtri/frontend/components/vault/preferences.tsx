@@ -47,13 +47,20 @@ export function PreferencesSync({ account }: { account: unknown }) {
   return null;
 }
 
-/** The current preferences and a setter that applies, saves and syncs them. */
-export function usePreferences(): [Preferences, (change: Partial<Preferences>) => void] {
+/**
+ * The current preferences, a setter that applies, saves and syncs them, and
+ * whether they have been read yet (until then they are the defaults).
+ */
+export function usePreferences(): [Preferences, (change: Partial<Preferences>) => void, boolean] {
   const [prefs, setPrefs] = useState<Preferences>(DEFAULT_PREFERENCES);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     // Read after mount: the server render can't see localStorage.
-    const timer = setTimeout(() => setPrefs(readStoredPreferences() ?? DEFAULT_PREFERENCES), 0);
+    const timer = setTimeout(() => {
+      setPrefs(readStoredPreferences() ?? DEFAULT_PREFERENCES);
+      setLoaded(true);
+    }, 0);
     const onApplied = (event: Event) => setPrefs((event as CustomEvent<Preferences>).detail);
     window.addEventListener("doqtri:preferences", onApplied);
     return () => {
@@ -72,5 +79,5 @@ export function usePreferences(): [Preferences, (change: Partial<Preferences>) =
       .catch(() => undefined);
   }, []);
 
-  return [prefs, update];
+  return [prefs, update, loaded];
 }

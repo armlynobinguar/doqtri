@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* An item whose track has no placed pill yet, so it marks itself active (components/ui/glide-pill.tsx). */
+@custom-variant unglided (&:not([data-glide] *));
 
 /*
  * The app's type scale, in px. Font size only: line height comes from the
@@ -280,6 +282,13 @@ html.light {
   color-scheme: light;
 }
 
+/* Motion: the edge that moves first (and anything entering), and the edge that catches up. */
+:root {
+  --ease-lead: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-trail: cubic-bezier(0.77, 0, 0.175, 1);
+  --shimmer: color-mix(in oklch, var(--foreground) 8%, transparent);
+}
+
 /* Profile → Settings → Text size: the editor scales its font and line height together. */
 html[data-text-size="small"] {
   --editor-font-size: 12px;
@@ -383,6 +392,84 @@ html[data-reduce-motion] *::after {
     inset 0 1px 0 0 var(--glass-hi),
     0 0 0 1px color-mix(in oklch, var(--foreground), transparent 90%),
     0 0 24px -6px color-mix(in oklch, var(--brand-pearl), transparent 70%);
+}
+
+/* Menus, selects and popovers grow out of the control that opened them, and shrink back into it. */
+@utility grow-from-anchor {
+  transform-origin: var(--transform-origin);
+  transition:
+    scale 200ms var(--ease-lead),
+    opacity 120ms var(--ease-lead);
+  &[data-starting-style],
+  &[data-ending-style] {
+    scale: 0.7;
+    opacity: 0;
+  }
+  &[data-ending-style] {
+    transition-duration: 120ms;
+  }
+}
+
+/* A placeholder with a band of light crossing it. */
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+@utility skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background-image: linear-gradient(90deg, transparent, var(--shimmer), transparent);
+    animation: shimmer 1.6s linear infinite;
+  }
+}
+
+/*
+ * The last pass of the shimmer (SkeletonHandoff): one band crosses the box.
+ * Behind it the content shows, ahead of it the skeleton still does.
+ */
+@property --sweep {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+@keyframes skeleton-sweep {
+  to {
+    --sweep: 130%;
+  }
+}
+@utility skeleton-sweep {
+  overflow: clip;
+  & > *,
+  &::after {
+    animation: skeleton-sweep 500ms linear both;
+  }
+  & > :first-child {
+    position: absolute;
+    inset: 0 0 auto;
+    pointer-events: none;
+    mask-image: linear-gradient(90deg, transparent calc(var(--sweep) - 30%), black var(--sweep));
+  }
+  & > :last-child {
+    mask-image: linear-gradient(90deg, black calc(var(--sweep) - 30%), transparent var(--sweep));
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: linear-gradient(
+      90deg,
+      transparent calc(var(--sweep) - 30%),
+      var(--shimmer) calc(var(--sweep) - 15%),
+      transparent var(--sweep)
+    );
+  }
 }
 
 /* The wide-tracked uppercase label: "HOW TO JOIN", "PLANNED / SHIPPED". */
