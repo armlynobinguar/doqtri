@@ -105,6 +105,9 @@ Every semantic change bumps an on-chain version; every shipped node leaves a rec
 - **Comments and @mentions:** a thread on a note or any of its headings, opened from the mindmap too; mentions
   reach people through a count on their account button and a Mentions page. Threads follow their heading
   when it moves, and never touch the note's hash
+- **Owners and due dates:** give any heading an owner and a date; the mindmap shows both, and a **Due** page
+  lists the workspace's late, upcoming and finished work. Finished means Built or Verified on Stellar, not a
+  ticked box
 - **Vault export:** download every note in a workspace as a zip of markdown files, each the note's exact
   text, with a `doqtri-export.json` manifest of document ids and SHA-256 hashes
 
