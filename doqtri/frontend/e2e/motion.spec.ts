@@ -110,6 +110,11 @@ test.describe("motion", () => {
     await expect(pill).toBeVisible();
     await expectOn(pill, account);
 
+    // In dark mode too, the active label is brighter than the others.
+    await page.evaluate(() => document.documentElement.classList.add("dark"));
+    const color = (tab: Locator) => tab.evaluate((el) => getComputedStyle(el).color);
+    await expect.poll(async () => (await color(account)) !== (await color(preferences))).toBe(true);
+
     const start = await box(pill);
     expect(await clickAndHold(preferences, '[data-slot="tabs-list"] [data-slot="glide-pill"]', 80)).toBeGreaterThan(0);
     const right = await box(pill);
