@@ -327,6 +327,7 @@ function VaultShellInner({
           // The ledger moved since the explorer last looked — show the chain
           // icon on that row now, so the refusal is not a dead end.
           if (error instanceof DeleteNoteError && error.code === "ANCHORED") {
+            anchoredHere.current.add(note.id);
             setAnchored((prev) => new Set(prev ?? []).add(note.id));
           }
           if (error instanceof NoResponseError) {
