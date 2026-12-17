@@ -7,6 +7,7 @@ import { GraphPanel } from "@/components/vault/graph-panel";
 import { MindmapPanel } from "@/components/vault/mindmap-panel";
 import { BacklinksList } from "@/components/vault/backlinks-list";
 import { CommentsPanel } from "@/components/vault/comments-panel";
+import { PlanChip } from "@/components/vault/plan-due";
 import { PlansPanel } from "@/components/vault/plans-panel";
 import { ShipPanel } from "@/components/vault/ship-panel";
 import { useVaultStatus, type RightTab } from "@/components/vault/vault-status";
@@ -49,6 +50,11 @@ export function RightPanel({
   const commentsRef = useRef<HTMLDivElement | null>(null);
 
   const plansRef = useRef<HTMLDivElement | null>(null);
+
+  function showPlan(nodeId: string) {
+    setPlanned(nodeId);
+    plansRef.current?.scrollIntoView({ block: "start" });
+  }
 
   function commentOn(nodeId: string) {
     setPlace(nodeId);
@@ -104,13 +110,17 @@ export function RightPanel({
               title={title}
               markdown={markdown}
               concept={concept}
-              nodeAside={
-                comments.state === "ready"
-                  ? (heading) => (
+              nodeAside={(heading) => {
+                const plan = plans.plans.find((p) => p.nodeId === heading.id && !p.detached);
+                return (
+                  <span className="flex min-w-0 shrink-0 items-center">
+                    {plan ? <PlanChip plan={plan} today={plans.today} handles={plans.handles} onOpen={() => showPlan(heading.id)} /> : null}
+                    {comments.state === "ready" ? (
                       <NodeComments label={heading.label} count={openThreads.get(heading.id) ?? 0} onOpen={() => commentOn(heading.id)} />
-                    )
-                  : undefined
-              }
+                    ) : null}
+                  </span>
+                );
+              }}
             />
           )}
         </div>
