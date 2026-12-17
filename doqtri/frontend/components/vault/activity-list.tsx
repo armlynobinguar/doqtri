@@ -17,6 +17,8 @@ export type Activity = {
   detail: string | null;
   at: string;
   ok: boolean;
+  /** Follows the label and stays whole when a narrow screen cuts the label short. */
+  labelEnd?: string;
   /** Sent, but no ledger had confirmed it when this was read. */
   pending?: boolean;
   /** Horizon's place for a classic account's transaction, to read on from. */
@@ -42,13 +44,13 @@ export function writeActivity(
   title: string | null,
 ): Activity {
   const failed = row.status === "failed";
-  const label = WRITE_LABELS[row.fn] ?? "Wrote on-chain";
   return {
     hash: row.tx_hash,
-    label: failed ? `${label} (failed)` : label,
+    label: WRITE_LABELS[row.fn] ?? "Wrote on-chain",
     detail: title,
     at: row.created_at,
     ok: !failed,
+    ...(failed ? { labelEnd: " (failed)" } : {}),
     ...(row.status === "pending" ? { pending: true } : {}),
   };
 }
@@ -57,14 +59,20 @@ export function formatDate(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
-/** `paged`: keeps room for a full page (five rows), so a short last one doesn't move the buttons under it. */
+/**
+ * `paged`: keeps room for a full page (five rows), so a short last one doesn't move the buttons under it.
+ * Each row stays two lines tall for the same reason: long text is cut short, not wrapped.
+ */
 export function ActivityList({ activity, paged = false }: { activity: Activity[]; paged?: boolean }) {
   return (
     <ul className={cn("divide-border -my-1 divide-y text-base", paged && "min-h-[17rem]")} data-testid="activity-list">
       {activity.map((a) => (
         <li key={a.hash} className="flex items-center gap-3 py-2">
           <span className="grid min-w-0 flex-1">
-            <span className={cn(!a.ok && "text-warning")}>{a.label}</span>
+            <span className={cn("flex min-w-0", !a.ok && "text-warning")} title={a.label + (a.labelEnd ?? "")}>
+              <span className="truncate">{a.label}</span>
+              {a.labelEnd ? <span className="shrink-0 whitespace-pre">{a.labelEnd}</span> : null}
+            </span>
             <span className="text-muted-foreground truncate text-sm">
               {a.detail ? `${a.detail} · ` : ""}
               {formatDate(a.at)}
