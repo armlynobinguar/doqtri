@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { MessageSquareIcon } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GraphPanel } from "@/components/vault/graph-panel";
 import { MindmapPanel } from "@/components/vault/mindmap-panel";
@@ -10,7 +11,9 @@ import { ShipPanel } from "@/components/vault/ship-panel";
 import { useVaultStatus, type RightTab } from "@/components/vault/vault-status";
 import type { MindmapRebuild } from "@/components/vault/use-mindmap-rebuild";
 import { useComments } from "@/hooks/use-comments";
+import { openThreadCounts } from "@/lib/comments/threads";
 import type { Doc } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 export function RightPanel({
   docs,
@@ -37,6 +40,14 @@ export function RightPanel({
   const comments = useComments(activeId);
   // The node being commented on: a heading, or the note itself.
   const [place, setPlace] = useState("root");
+  const openThreads = useMemo(() => openThreadCounts(comments.threads), [comments.threads]);
+  const commentsRef = useRef<HTMLDivElement | null>(null);
+
+  function commentOn(nodeId: string) {
+    setPlace(nodeId);
+    commentsRef.current?.scrollIntoView({ block: "start" });
+    commentsRef.current?.querySelector("textarea")?.focus({ preventScroll: true });
+  }
 
   return (
     <div className="bg-sidebar flex h-full min-h-0 flex-col" data-testid="right-panel">
@@ -86,12 +97,19 @@ export function RightPanel({
               title={title}
               markdown={markdown}
               concept={concept}
+              nodeAside={
+                comments.state === "ready"
+                  ? (heading) => (
+                      <NodeComments label={heading.label} count={openThreads.get(heading.id) ?? 0} onOpen={() => commentOn(heading.id)} />
+                    )
+                  : undefined
+              }
             />
           )}
         </div>
 
         <BacklinksList docs={docs} activeId={activeId} />
-        <div className="shrink-0">
+        <div className="shrink-0" ref={commentsRef}>
           <CommentsPanel title={title} markdown={markdown} notes={comments} place={place} onPlace={setPlace} />
         </div>
         {showShip && (
@@ -101,5 +119,23 @@ export function RightPanel({
         )}
       </div>
     </div>
+  );
+}
+
+/** Beside a mindmap node: how many threads are open on its heading, and the way to them. */
+function NodeComments({ label, count, onOpen }: { label: string; count: number; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={count > 0 ? `${count} open ${count === 1 ? "thread" : "threads"} on ${label}` : `Comment on ${label}`}
+      onClick={onOpen}
+      className={cn(
+        "hover:text-foreground flex shrink-0 items-center gap-1 rounded-md px-1 py-0.5 text-xs tabular-nums transition-colors focus-visible:focus-ring pointer-coarse:px-2 pointer-coarse:py-1.5",
+        count > 0 ? "text-foreground" : "text-label/60",
+      )}
+    >
+      {count > 0 ? count : null}
+      <MessageSquareIcon className="size-3" strokeWidth={1.75} aria-hidden />
+    </button>
   );
 }
