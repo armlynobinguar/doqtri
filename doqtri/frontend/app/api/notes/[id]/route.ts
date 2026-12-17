@@ -15,6 +15,7 @@ import {
 import { liveLockHolder } from "@/lib/doc-lock-server";
 import { afterNoteSaved, noteBeforeSave } from "@/lib/integrations/qdit-save-hook";
 import { qditIntegrationEnabled } from "@/lib/integrations/qdit-config";
+import { anchorsAfterSave, anchorsBeforeSave } from "@/lib/node-anchor-save";
 import { hasControlCharacters, isTitleTaken, MAX_TITLE_LENGTH, TITLE_ONE_LINE } from "@/lib/title";
 import {
   loadMemberDocument,
@@ -137,7 +138,7 @@ export async function PUT(
 
   // With the qdit integration on, the text being replaced, so the save can
   // work out which linked headings moved (WP-2.5). Null otherwise.
-  const before = await noteBeforeSave(supabase, id);
+  const [before, anchors] = await Promise.all([noteBeforeSave(supabase, id), anchorsBeforeSave(supabase, id)]);
 
   const { data, error } = await supabase.rpc("save_document", {
     p_document_id: id,
@@ -175,6 +176,7 @@ export async function PUT(
   if (!Number.isSafeInteger(saved)) {
     return NextResponse.json({ error: "Unexpected save result" }, { status: 500 });
   }
+  await anchorsAfterSave({ docId: id, before: anchors, baseVersion: version, savedVersion: saved, markdown });
   await afterNoteSaved({ userId: user.id, docId: id, baseVersion: version, savedVersion: saved, markdown, before });
   return NextResponse.json({ id, version: saved });
 }

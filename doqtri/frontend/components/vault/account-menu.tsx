@@ -3,6 +3,7 @@
 import { useState } from "react";
 import {
   ArrowLeftRightIcon,
+  AtSignIcon,
   CheckIcon,
   CopyIcon,
   DropletIcon,
@@ -39,6 +40,7 @@ import { expertContractUrl, IS_MAINNET, MARKET_CONTRACT_ID, SIGNOFF_CONTRACT_ID 
 import { PasskeysDialog } from "@/components/vault/passkeys-dialog";
 import { USER_PAYS_FEES } from "@/lib/stellar/smart-wallet-config";
 import { formatXlm as formatStroops } from "@/lib/stellar/wallet-balance";
+import { useUnreadMentions } from "@/hooks/use-unread-mentions";
 import { shortenAddress } from "@/lib/wallet";
 import { cn } from "@/lib/utils";
 
@@ -422,10 +424,12 @@ function AccountTrigger({
   /** On an account page: the avatar shows as current. The ribbon styles its own. */
   active: boolean;
 }) {
+  const unread = useUnreadMentions();
+  const named = unread > 0 ? `${label}, ${unread} unread ${unread === 1 ? "mention" : "mentions"}` : label;
   if (variant === "avatar") {
     return (
       <DropdownMenuTrigger
-        aria-label={label}
+        aria-label={named}
         data-testid="mobile-profile"
         className={cn(
           "group flex size-10 shrink-0 items-center justify-center rounded-lg focus-visible:focus-ring",
@@ -443,6 +447,7 @@ function AccountTrigger({
         >
           <UserRoundIcon className="size-[18px]" strokeWidth={1.5} />
           <StatusDot tone={tone} className="-right-0.5 -bottom-0.5 size-2.5" />
+          <UnreadBadge count={unread} />
         </span>
       </DropdownMenuTrigger>
     );
@@ -451,13 +456,14 @@ function AccountTrigger({
     <Tooltip>
       <TooltipTrigger
         render={<DropdownMenuTrigger />}
-        aria-label={label}
+        aria-label={named}
         data-testid="ribbon-profile"
         className={className}
       >
         <span className="relative flex">
           <UserRoundIcon className="size-[17px]" strokeWidth={1.5} />
           <StatusDot tone={tone} className="-right-1 -bottom-0.5 size-2" />
+          <UnreadBadge count={unread} />
         </span>
       </TooltipTrigger>
       <TooltipContent side="right">Account</TooltipContent>
@@ -479,9 +485,24 @@ function StatusDot({ tone, className }: { tone: "ok" | "warn"; className?: strin
   );
 }
 
-/** Profile, members and (with the qdit integration on) connected apps. */
+/** Unread mentions, on the rim opposite the wallet's dot. The button's name says it too. */
+function UnreadBadge({ count }: { count: number }) {
+  if (count === 0) return null;
+  return (
+    <span
+      aria-hidden
+      data-testid="unread-mentions"
+      className="bg-primary text-primary-foreground pointer-events-none absolute -top-2 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-none font-semibold tabular-nums"
+    >
+      {count > 9 ? "9+" : count}
+    </span>
+  );
+}
+
+/** Profile, members, (with the qdit integration on) connected apps, and mentions. */
 function PageItems({ current }: { current?: AccountPage }) {
   const navigate = useNavigate();
+  const unread = useUnreadMentions();
   const pages: { id: AccountPage; href: string; label: string; Icon: typeof UserRoundIcon; testId: string }[] = [
     { id: "profile", href: "/vault/profile", label: "Profile & settings", Icon: UserRoundIcon, testId: "open-profile" },
     { id: "members", href: "/vault/workspace/members", label: "Workspace members", Icon: UsersIcon, testId: "open-members" },
@@ -504,6 +525,11 @@ function PageItems({ current }: { current?: AccountPage }) {
           {current === id ? <CheckIcon className="text-muted-foreground ml-auto" aria-hidden /> : null}
         </DropdownMenuItem>
       ))}
+      <DropdownMenuItem data-testid="open-mentions" onClick={() => navigate("/vault/mentions")}>
+        <AtSignIcon />
+        Mentions
+        {unread > 0 ? <span className="text-foreground ml-auto text-xs tabular-nums">{unread} new</span> : null}
+      </DropdownMenuItem>
     </DropdownMenuGroup>
   );
 }

@@ -102,6 +102,9 @@ Every semantic change bumps an on-chain version; every shipped node leaves a rec
 - **Imports that never lose your file:** PDF/DOCX → markdown with live per-step progress,
   retries, and an “import without AI” fallback
 - Rename and delete notes; anchored notes are protected from deletion
+- **Comments and @mentions:** a thread on a note or any of its headings, opened from the mindmap too; mentions
+  reach people through a count on their account button and a Mentions page. Threads follow their heading
+  when it moves, and never touch the note's hash
 - **Vault export:** download every note in a workspace as a zip of markdown files, each the note's exact
   text, with a `doqtri-export.json` manifest of document ids and SHA-256 hashes
 

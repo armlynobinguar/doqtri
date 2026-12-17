@@ -4,6 +4,7 @@ import { improveMarkdown } from "@/lib/openai";
 import { consumeAiQuota, quotaRefusal } from "@/lib/ai-quota";
 import { generateAndStoreMindmap } from "@/lib/mindmap-store";
 import { afterNoteSaved } from "@/lib/integrations/qdit-save-hook";
+import { anchorsAfterSave, anchorsBeforeSave } from "@/lib/node-anchor-save";
 import { loadMemberDocument, workspaceTitles } from "@/lib/workspace-docs";
 import {
   EDITING_ELSEWHERE,
@@ -128,6 +129,7 @@ export async function POST(request: Request) {
   // v1 regenerate is a full overwrite; the client has already confirmed.
   // Saved as the user, on the version the model was given: if the note was
   // saved meanwhile, or the lock was lost to a takeover, nothing is written.
+  const anchors = await anchorsBeforeSave(supabase, id);
   const { data: version, error: saveError } = await supabase.rpc("save_document", {
     p_document_id: id,
     p_markdown: markdown,
@@ -140,8 +142,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: answer.error, code: answer.code }, { status: answer.status });
   }
 
-  // Headings the model moved or renamed take their links along (WP-2.5).
+  // Headings the model moved or renamed take their threads (WP-1.7) and
+  // links (WP-2.5) along.
   // The text it replaced is the one it was given, at doc.version.
+  await anchorsAfterSave({ docId: id, before: anchors, baseVersion: doc.version, savedVersion: Number(version), markdown });
   await afterNoteSaved({
     userId: user.id,
     docId: doc.id,

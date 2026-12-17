@@ -28,6 +28,7 @@ import { EditLockBanner } from "@/components/vault/edit-lock-banner";
 import { EDITING_ELSEWHERE, editingMessage } from "@/lib/doc-lock";
 import { useNoteTitle, useOverlaidNotes, useRenameNote } from "@/components/vault/note-overlay";
 import { useMindmapRebuild } from "@/components/vault/use-mindmap-rebuild";
+import { linkedThread } from "@/lib/comments/link";
 import type { Doc } from "@/lib/types";
 import type { EditorCopy, UnsavedText } from "@/lib/note-store";
 import type { EditorStats } from "@/lib/text-stats";
@@ -103,7 +104,8 @@ export function DocWorkspace({
   const [markdown, setMarkdown] = useState(unsaved?.text ?? active.markdown);
   const [regenerateOpen, setRegenerateOpen] = useState(false);
   const isMobile = useIsCompactVault();
-  const [mobileView, setMobileView] = useState<MobileView>("note");
+  // A link to a comment opens on the view that has the comments.
+  const [mobileView, setMobileView] = useState<MobileView>(() => (linkedThread() ? "map" : "note"));
   // A save was refused because someone else saved since this copy loaded.
   const [conflict, setConflict] = useState(false);
   // Read by the lock callbacks, which outlive a render.

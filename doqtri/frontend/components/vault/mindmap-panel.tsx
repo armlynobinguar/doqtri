@@ -1,12 +1,14 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { NavLink } from "@/components/vault/navigation";
 import { Loader2Icon, Maximize2Icon, RefreshCwIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { headingsOfMap } from "@/lib/map-headings";
 import { mindmapFromHeadings, type ConceptNode } from "@/lib/mindmap-types";
+import { headingsOf, type Heading } from "@/lib/node-remap";
 import { withRootLabel, type MindmapRebuild } from "@/components/vault/use-mindmap-rebuild";
 
 /**
@@ -27,11 +29,14 @@ export function MindmapPanel({
   title,
   markdown,
   concept,
+  nodeAside,
 }: {
   docId: string;
   title: string;
   markdown: string;
   concept: MindmapRebuild;
+  /** What to show beside a node that stands for a heading. */
+  nodeAside?: (heading: Heading) => ReactNode;
 }) {
   const { mindmap, stale, building, rebuild } = concept;
 
@@ -41,6 +46,11 @@ export function MindmapPanel({
   );
   const tree = mindmap ? withRootLabel(mindmap, title) : fallback;
   const derived = mindmap === null;
+  const headings = headingsOfMap(tree, headingsOf(title, markdown), derived);
+  const aside = (node: ConceptNode) => {
+    const heading = headings.get(node.id);
+    return heading && nodeAside ? nodeAside(heading) : null;
+  };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -89,7 +99,7 @@ export function MindmapPanel({
               a <code className="font-mono">## Heading</code> to grow the tree.
             </p>
           ) : (
-            <Branch nodes={tree.root.children} depth={0} />
+            <Branch nodes={tree.root.children} depth={0} aside={aside} />
           )}
         </div>
       </ScrollArea>
@@ -107,7 +117,7 @@ export function MindmapPanel({
   );
 }
 
-function Branch({ nodes, depth }: { nodes: ConceptNode[]; depth: number }) {
+function Branch({ nodes, depth, aside }: { nodes: ConceptNode[]; depth: number; aside: (node: ConceptNode) => ReactNode }) {
   return (
     <ul
       className={
@@ -118,18 +128,21 @@ function Branch({ nodes, depth }: { nodes: ConceptNode[]; depth: number }) {
     >
       {nodes.map((node) => (
         <li key={node.id} className="py-[1px]">
-          <span
-            title={node.summary}
-            className={
-              depth === 0
-                ? "text-muted-foreground text-base"
-                : "text-muted-foreground/80 text-sm"
-            }
-          >
-            {node.label}
-          </span>
+          <div className="flex items-start justify-between gap-1">
+            <span
+              title={node.summary}
+              className={
+                depth === 0
+                  ? "text-muted-foreground min-w-0 text-base"
+                  : "text-muted-foreground/80 min-w-0 text-sm"
+              }
+            >
+              {node.label}
+            </span>
+            {aside(node)}
+          </div>
           {node.children.length > 0 && (
-            <Branch nodes={node.children} depth={depth + 1} />
+            <Branch nodes={node.children} depth={depth + 1} aside={aside} />
           )}
         </li>
       ))}

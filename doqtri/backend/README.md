@@ -76,6 +76,7 @@ prompts/      The two AI prompts, mirrored from lib/openai.ts
 20261206110000_signoff_invites.sql         # applied 2026-12-07 as `signoff_invites` (WP-4.8, DOQ-75)
 20261206120000_github_auto_verify.sql      # applied 2026-12-07 as `github_auto_verify` (WP-4.8, DOQ-76)
 20261210100000_keeper_runs.sql             # NOT yet applied (WP-4.8, DOQ-77): apply before the keeper reports to the app
+20261217100000_note_comments.sql           # NOT yet applied (WP-1.7): apply before deploying; until then the Comments section says it could not load
 ```
 
 Files marked "NOT recorded" were added without updating this list, so whether they are
@@ -379,6 +380,17 @@ Two supporting tables:
   `keeper_spent_24h(network)` sums the real runs' fees of the last 24 hours
   for the keeper's daily cap. Service role only (insert and read, never
   update). Tests: `tests/keeper_runs.test.sql`.
+- `public.comment_threads`, `public.note_comments`, `public.comment_mentions` —
+  comments on a note or a heading (WP-1.7). Members of the note's workspace
+  read and comment, viewers included; clients write only through
+  `add_comment()`, `edit_comment()`, `delete_comment()`,
+  `set_thread_resolved()` and `mark_mentions_read()`, which check the caller.
+  A mention is stored as `@{<user id>}` and read out of the text by the
+  database, so it can only name a current member, and a deleted account leaves
+  no email behind. `my_mentions()` and `unread_mentions()` are the caller's
+  inbox. Saves move threads with their headings through
+  `remap_comment_threads()` (service role, `lib/node-anchor-save.ts`). Tests:
+  `tests/note_comments.test.sql`.
 
 The notes table itself is still the only live content store (snapshots hold past anchored versions). There are deliberately **no** graph tables: nodes and
 edges are parsed from `markdown` at render time by `lib/wikilinks.ts`, so the
