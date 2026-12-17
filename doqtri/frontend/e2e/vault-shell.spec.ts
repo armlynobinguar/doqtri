@@ -115,6 +115,27 @@ test.describe("vault shell", () => {
     await expect(page.getByRole("tab", { name: title })).toBeVisible();
   });
 
+  test("the sidebar's search bar shows the shortcut and opens the quick switcher, ready to type", async ({ page }) => {
+    await page.goto(`/vault/${noteId}`);
+    const search = page.getByRole("button", { name: "Search notes", exact: true });
+    const mac = await page.evaluate(() => /Mac/.test(navigator.platform));
+    await expect(search).toContainText(mac ? "⌘K" : "Ctrl+K");
+
+    await search.focus();
+    await page.keyboard.press("Enter");
+    const input = page.getByPlaceholder("Go to note…");
+    await expect(input).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(input).toBeHidden();
+    await expect(search).toBeFocused();
+
+    await search.click();
+    await expect(input).toBeFocused();
+    await page.keyboard.type(title);
+    await page.keyboard.press("Enter");
+    await expect(input).toBeHidden();
+  });
+
   test("settings dialog shows the signed-in account", async ({ page }) => {
     await page.goto(`/vault/${noteId}`);
     await page.getByRole("button", { name: "Settings" }).click();

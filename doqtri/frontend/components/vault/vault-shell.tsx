@@ -487,6 +487,10 @@ function VaultShellInner({
         setRetryTarget(null);
         setUploadOpen(true);
       }}
+      onSearchClick={() => {
+        setDrawerOpen(false);
+        setSwitcherOpen(true);
+      }}
       onTemplatesClick={() => {
         setDrawerOpen(false);
         navigate("/vault/templates");
