@@ -1,12 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GraphPanel } from "@/components/vault/graph-panel";
 import { MindmapPanel } from "@/components/vault/mindmap-panel";
 import { BacklinksList } from "@/components/vault/backlinks-list";
+import { CommentsPanel } from "@/components/vault/comments-panel";
 import { ShipPanel } from "@/components/vault/ship-panel";
 import { useVaultStatus, type RightTab } from "@/components/vault/vault-status";
 import type { MindmapRebuild } from "@/components/vault/use-mindmap-rebuild";
+import { useComments } from "@/hooks/use-comments";
 import type { Doc } from "@/lib/types";
 
 export function RightPanel({
@@ -31,6 +34,9 @@ export function RightPanel({
   showShip?: boolean;
 }) {
   const { rightTab, setRightTab } = useVaultStatus();
+  const comments = useComments(activeId);
+  // The node being commented on: a heading, or the note itself.
+  const [place, setPlace] = useState("root");
 
   return (
     <div className="bg-sidebar flex h-full min-h-0 flex-col" data-testid="right-panel">
@@ -85,6 +91,9 @@ export function RightPanel({
         </div>
 
         <BacklinksList docs={docs} activeId={activeId} />
+        <div className="shrink-0">
+          <CommentsPanel title={title} markdown={markdown} notes={comments} place={place} onPlace={setPlace} />
+        </div>
         {showShip && (
           <div className="shrink-0">
             <ShipPanel docId={activeId} title={title} markdown={markdown} onSave={onSave} />
