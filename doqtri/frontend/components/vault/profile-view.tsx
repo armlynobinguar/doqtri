@@ -44,7 +44,7 @@ import { shortenAddress } from "@/lib/wallet";
 import { cn } from "@/lib/utils";
 import { Section } from "@/components/ui/section";
 import { Switch } from "@/components/ui/switch";
-import { SkeletonList } from "@/components/ui/skeleton";
+import { SkeletonHandoff, SkeletonList } from "@/components/ui/skeleton";
 import { useSystemReducedMotion } from "@/hooks/use-reduced-motion";
 
 function formatLumens(value: number): string {
@@ -673,6 +673,7 @@ export function ProfileView({
 
             {address ? (
               <Section title="Recent on-chain activity" icon={ExternalLinkIcon}>
+                <SkeletonHandoff loading={activity === null && !activityError}>
                 {activityError ? (
                   <p className="text-muted-foreground text-base">Activity couldn&apos;t be loaded right now.</p>
                 ) : activity === null ? (
@@ -684,6 +685,7 @@ export function ProfileView({
                 ) : (
                   <ActivityList activity={activity} />
                 )}
+                </SkeletonHandoff>
               </Section>
             ) : null}
           </>

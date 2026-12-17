@@ -286,6 +286,7 @@ html.light {
 :root {
   --ease-lead: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-trail: cubic-bezier(0.77, 0, 0.175, 1);
+  --shimmer: color-mix(in oklch, var(--foreground) 8%, transparent);
 }
 
 /* Profile → Settings → Text size: the editor scales its font and line height together. */
@@ -406,6 +407,68 @@ html[data-reduce-motion] *::after {
   }
   &[data-ending-style] {
     transition-duration: 120ms;
+  }
+}
+
+/* A placeholder with a band of light crossing it. */
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+@utility skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background-image: linear-gradient(90deg, transparent, var(--shimmer), transparent);
+    animation: shimmer 1.6s linear infinite;
+  }
+}
+
+/*
+ * The last pass of the shimmer (SkeletonHandoff): one band crosses the box.
+ * Behind it the content shows, ahead of it the skeleton still does.
+ */
+@property --sweep {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+@keyframes skeleton-sweep {
+  to {
+    --sweep: 130%;
+  }
+}
+@utility skeleton-sweep {
+  overflow: clip;
+  & > *,
+  &::after {
+    animation: skeleton-sweep 500ms linear both;
+  }
+  & > :first-child {
+    position: absolute;
+    inset: 0 0 auto;
+    pointer-events: none;
+    mask-image: linear-gradient(90deg, transparent calc(var(--sweep) - 30%), black var(--sweep));
+  }
+  & > :last-child {
+    mask-image: linear-gradient(90deg, black calc(var(--sweep) - 30%), transparent var(--sweep));
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: linear-gradient(
+      90deg,
+      transparent calc(var(--sweep) - 30%),
+      var(--shimmer) calc(var(--sweep) - 15%),
+      transparent var(--sweep)
+    );
   }
 }
 

@@ -58,7 +58,7 @@ import {
   type RewardStatus,
 } from "@/lib/referral-payouts";
 import { cn } from "@/lib/utils";
-import { SkeletonList } from "@/components/ui/skeleton";
+import { SkeletonHandoff, SkeletonList } from "@/components/ui/skeleton";
 
 type Notice = { tone: "ok" | "error"; text: string };
 type Review = { state: "loading" } | { state: "error"; message: string } | { state: "ready"; rows: PayoutReferralRow[] };
@@ -520,7 +520,9 @@ function QueueRow({
 
       {open ? (
         <div id={reviewId} className="mt-4 border-t border-glass-lo pt-3" data-testid="payout-review">
-          <ReviewList review={review} busy={busy} onRetry={onRetryReview} onVoid={onVoid} onRestore={onRestore} />
+          <SkeletonHandoff loading={!review || review.state === "loading"}>
+            <ReviewList review={review} busy={busy} onRetry={onRetryReview} onVoid={onVoid} onRestore={onRestore} />
+          </SkeletonHandoff>
         </div>
       ) : null}
     </li>
