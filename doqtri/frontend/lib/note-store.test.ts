@@ -115,6 +115,16 @@ describe("new notes the server does not list yet (DOQ-95)", () => {
     const listed = seedNotes(store, { ...snapshot, docs: [doc(B, "b", 1)] }, new Set([B]));
     expect(listed.docs.map((d) => d.id)).toEqual([B]);
   });
+
+  it("keeps text typed in a refused note the server has after all, until it is deleted", () => {
+    const typed = { text: "typed", version: 1 };
+    // Found in the explorer's list, before any snapshot has the note.
+    const store = addNotes(seeded([doc(A, "a", 1)]), "w1", [], [[B, typed]]);
+    expect(store.docs.map((d) => d.id)).toEqual([A]);
+    const opened = seedNotes(store, { workspaceId: "w1", loadedAt: 200, docs: [doc(A, "a", 1), doc(B, "b", 1)] });
+    expect(opened.unsaved.get(B)).toEqual(typed);
+    expect(dropNote(store, B).unsaved.size).toBe(0);
+  });
 });
 
 describe("keepEditorCopy", () => {
@@ -244,7 +254,7 @@ describe("losesTextOnUnload", () => {
 
   it("asks while a new note is on its way, or refused with something typed in it (DOQ-95)", () => {
     const creation = (state: "pending" | "created" | "refused", typed = {}) => [
-      { state, done: Promise.resolve(null), ...typed },
+      { state, rename: () => {}, done: Promise.resolve(null), ...typed },
     ];
     expect(losesTextOnUnload(none, B, [], creation("pending"))).toBe(true);
     expect(losesTextOnUnload(none, B, [], creation("created", { title: "Typed" }))).toBe(false);

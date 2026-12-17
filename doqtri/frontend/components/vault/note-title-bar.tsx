@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { MAX_TITLE_LENGTH } from "@/lib/title";
 import { NoteChangePendingError } from "@/components/vault/note-overlay";
@@ -63,6 +63,24 @@ export function NoteTitleBar({
     input.current?.focus();
     input.current?.select();
   }, [starts]);
+  // A new note ready to be typed over stays so when the server gives it
+  // another title: setting the value drops the selection.
+  const allSelected = useRef(false);
+  useEffect(() => {
+    // Not onSelect: React does not report a selection made by code.
+    const onSelectionChange = () => {
+      const el = input.current;
+      if (el && el === document.activeElement) {
+        allSelected.current = el.selectionStart === 0 && el.selectionEnd === el.value.length;
+      }
+    };
+    document.addEventListener("selectionchange", onSelectionChange);
+    return () => document.removeEventListener("selectionchange", onSelectionChange);
+  }, []);
+  useLayoutEffect(() => {
+    const el = input.current;
+    if (el && el === document.activeElement && allSelected.current && el.value === title) el.select();
+  }, [title]);
 
   return (
     <div className={NOTE_TITLE_COLUMN}>

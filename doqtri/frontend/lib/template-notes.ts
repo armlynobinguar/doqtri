@@ -90,4 +90,6 @@ export type NoteCreation = {
   kept?: UnsavedText;
   /** The last title typed before the note existed. */
   title?: string;
+  /** Gives the note the title typed, when a refused note turns out to exist. */
+  readonly rename: (note: { id: string; title: string }, typed: string) => void;
 };

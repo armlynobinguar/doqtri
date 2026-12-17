@@ -267,7 +267,11 @@ describe("while someone else edits", () => {
 describe("a note the server does not have yet (DOQ-95)", () => {
   function pendingNote() {
     let answer!: (created: CreatedNote | null) => void;
-    const creation: NoteCreation = { state: "pending", done: new Promise((resolve) => (answer = resolve)) };
+    const creation: NoteCreation = {
+      state: "pending",
+      done: new Promise((resolve) => (answer = resolve)),
+      rename: () => {},
+    };
     const { api, calls } = fakeApi();
     const lock = controllerFor(lockOnceCreated(api, DOC, creation));
     const settle = async (created: boolean) => {

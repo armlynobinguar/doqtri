@@ -39,7 +39,8 @@ import type { Doc, NoteSummary } from "@/lib/types";
  *   no frame shows the old value;
  * - it was confirmed but server data has not shown it for CONFIRMED_TTL_MS:
  *   a fallback, so an entry whose refresh got lost cannot pin a title for
- *   good.
+ *   good. Not for a new note, nor its rename: a refresh can be held back for
+ *   longer (offline, or another new note open), and the row would go.
  *
  * The refreshes that bring that server data are scheduled with care; see
  * useNoteOverlayState.
@@ -208,21 +209,30 @@ export function settleOverlay(
   });
 }
 
-/** Without confirmed entries that have waited `ttl` or longer for server data. */
+/** Without confirmed entries that have waited `ttl` or longer for server data; new notes wait on. */
 export function expireOverlay(overlay: NoteOverlay, now: number, ttl = CONFIRMED_TTL_MS): NoteOverlay {
-  const expired = (_: string, entry: Pending) => entry.confirmedAt !== null && now - entry.confirmedAt >= ttl;
+  const expired = (id: string, entry: Pending) =>
+    !overlay.created.has(id) && entry.confirmedAt !== null && now - entry.confirmedAt >= ttl;
   return rebuilt(overlay, {
-    created: prune(overlay.created, expired),
+    created: overlay.created,
     titles: prune(overlay.titles, expired),
     deleted: prune(overlay.deleted, expired),
     dismissed: prune(overlay.dismissed, expired),
   });
 }
 
-function confirmedTimes(overlay: NoteOverlay): number[] {
-  return [...overlay.created.values(), ...overlay.titles.values(), ...overlay.deleted.values(), ...overlay.dismissed.values()]
-    .map((entry) => entry.confirmedAt)
+/** When each confirmed entry that can expire was confirmed. */
+function expiringTimes(overlay: NoteOverlay): number[] {
+  return [...overlay.titles, ...overlay.deleted, ...overlay.dismissed]
+    .filter(([id]) => !overlay.created.has(id))
+    .map(([, entry]) => entry.confirmedAt)
     .filter((at): at is number => at !== null);
+}
+
+function anyConfirmed(overlay: NoteOverlay): boolean {
+  return Object.values(overlay).some((map: ReadonlyMap<string, Pending>) =>
+    [...map.values()].some((entry) => entry.confirmedAt !== null),
+  );
 }
 
 /**
@@ -281,6 +291,8 @@ export type RefreshEnv = {
   isOffline: () => boolean;
   /** Whether the server answers; asked before refreshing after a lost answer. */
   probe: () => Promise<boolean>;
+  /** A refresh went out (true), or is over (false, before any next one). */
+  onRefresh?: (out: boolean) => void;
 };
 
 function isOffline(): boolean {
@@ -319,6 +331,7 @@ export function createRefreshScheduler(initial: RefreshEnv) {
     // A refresh that never shows up (lost some way not seen here) must not
     // block every later one.
     giveUp = setTimeout(settled, REFRESH_WAIT_MS);
+    env.onRefresh?.(true);
     env.refresh();
   }
 
@@ -326,6 +339,7 @@ export function createRefreshScheduler(initial: RefreshEnv) {
   function settled() {
     inFlight = false;
     clearTimeout(giveUp);
+    env.onRefresh?.(false);
     flush();
   }
 
@@ -380,8 +394,9 @@ export function createRefreshScheduler(initial: RefreshEnv) {
  *   `isNavigating`): Next would run the refresh in the same batch as the
  *   push, and the page would not change until it came back. One asked for
  *   meanwhile runs once the navigation commits. The shell also says it is
- *   navigating while the URL is a note the server does not have yet
- *   (DOQ-95), which a refresh would find missing;
+ *   navigating while the server does not have a new note yet (DOQ-95): a
+ *   refresh would find the note's URL missing, and so would one still out
+ *   when Back or Forward goes to it;
  * - never while the browser says it is offline: a refresh that cannot reach
  *   the server makes Next reload the whole page, losing unsaved text. It
  *   runs on the `online` event instead;
@@ -404,6 +419,7 @@ export function useNoteOverlayState({
   navigating,
   isNavigating,
   refresh,
+  onRefresh,
   workspaceId,
 }: {
   notes: { id: string; title: string }[];
@@ -414,6 +430,7 @@ export function useNoteOverlayState({
   navigating: boolean;
   isNavigating: () => boolean;
   refresh: () => void;
+  onRefresh?: (out: boolean) => void;
 }): { overlay: NoteOverlay; run: RunChange; requestRefresh: () => void } {
   const [raw, setRaw] = useState(EMPTY_OVERLAY);
   const overlay = useMemo(
@@ -430,8 +447,8 @@ export function useNoteOverlayState({
     createRefreshScheduler({ refresh: () => {}, isNavigating: () => true, isOffline, probe: isServerReachable }),
   );
   useEffect(() => {
-    scheduler.setEnv({ refresh, isNavigating, isOffline, probe: isServerReachable });
-  }, [scheduler, refresh, isNavigating]);
+    scheduler.setEnv({ refresh, isNavigating, isOffline, probe: isServerReachable, onRefresh });
+  }, [scheduler, refresh, isNavigating, onRefresh]);
 
   const nextToken = useRef(0);
   const run = useCallback<RunChange>(
@@ -476,7 +493,7 @@ export function useNoteOverlayState({
   const lastLocation = useRef(location);
   useEffect(() => {
     if (navigating) return;
-    if (lastLocation.current !== location && confirmedTimes(latest.current).length > 0) scheduler.want(false);
+    if (lastLocation.current !== location && anyConfirmed(latest.current)) scheduler.want(false);
     lastLocation.current = location;
     scheduler.settled();
   }, [location, navigating, scheduler]);
@@ -497,12 +514,16 @@ export function useNoteOverlayState({
 
   // The fallback for a confirmed entry that server data never shows.
   useEffect(() => {
-    const times = confirmedTimes(overlay);
+    const times = expiringTimes(overlay);
     if (times.length === 0) return;
-    const wait = Math.max(0, Math.min(...times) + CONFIRMED_TTL_MS - Date.now());
-    const timer = setTimeout(() => setRaw((prev) => expireOverlay(prev, Date.now())), wait);
+    const expire = () => {
+      // Not lost, only held back: it will show.
+      if (isNavigating()) timer = setTimeout(expire, REFRESH_WAIT_MS);
+      else setRaw((prev) => expireOverlay(prev, Date.now()));
+    };
+    let timer = setTimeout(expire, Math.max(0, Math.min(...times) + CONFIRMED_TTL_MS - Date.now()));
     return () => clearTimeout(timer);
-  }, [overlay]);
+  }, [overlay, isNavigating]);
 
   const requestRefresh = useCallback(() => scheduler.want(true), [scheduler]);
 

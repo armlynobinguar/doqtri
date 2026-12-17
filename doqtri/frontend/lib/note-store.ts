@@ -74,11 +74,23 @@ export function seedNotes(
   return { ...store, loadedAt: snapshot.loadedAt, docs, unsaved: unsavedOnly(store, (id) => ids.has(id)) };
 }
 
-/** The store with notes the server does not have yet (DOQ-95), whether or not a snapshot came first. */
-export function addNotes(store: NoteStore, workspaceId: string, docs: Doc[]): NoteStore {
+/**
+ * The store with notes the server does not have yet (DOQ-95), whether or not
+ * a snapshot came first, and the text typed in new notes before.
+ */
+export function addNotes(
+  store: NoteStore,
+  workspaceId: string,
+  docs: Doc[],
+  kept: Iterable<[string, UnsavedText]> = [],
+): NoteStore {
   const base = store.workspaceId === workspaceId ? store : { ...EMPTY_NOTE_STORE, workspaceId };
   const ids = new Set(base.docs.map((doc) => doc.id));
-  return { ...base, docs: [...base.docs, ...docs.filter((doc) => !ids.has(doc.id))] };
+  return {
+    ...base,
+    docs: [...base.docs, ...docs.filter((doc) => !ids.has(doc.id))],
+    unsaved: new Map([...base.unsaved, ...kept]),
+  };
 }
 
 /**
@@ -193,7 +205,7 @@ export function takeRename(
 
 /** The store without a note the server has deleted. */
 export function dropNote(store: NoteStore, id: string): NoteStore {
-  if (!store.docs.some((doc) => doc.id === id)) return store;
+  if (!store.docs.some((doc) => doc.id === id) && !store.unsaved.has(id)) return store;
   return {
     ...store,
     docs: store.docs.filter((doc) => doc.id !== id),

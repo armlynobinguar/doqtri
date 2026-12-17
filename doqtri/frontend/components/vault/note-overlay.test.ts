@@ -148,6 +148,14 @@ describe("the overlay, as data", () => {
     // Still waiting on its request: not the fallback's to drop.
     expect(expired.deleted.has("b")).toBe(true);
   });
+
+  it("never expires a new note, nor its rename, however long its refresh is held back (DOQ-95)", () => {
+    let overlay = applyChange(EMPTY_OVERLAY, added("n", "Apple"), 1);
+    overlay = confirmChange(overlay, added("n", "Apple"), 1, 1_000, "Apple");
+    const renamed = { kind: "rename" as const, id: "n", title: "Typed", previousTitle: "Apple" };
+    overlay = confirmChange(applyChange(overlay, renamed, 2), renamed, 2, 1_000);
+    expect(expireOverlay(overlay, 1_000 + 10 * CONFIRMED_TTL_MS)).toBe(overlay);
+  });
 });
 
 describe("createRefreshScheduler", () => {
@@ -160,8 +168,10 @@ describe("createRefreshScheduler", () => {
     let navigating = false;
     let offline = false;
     const refresh = vi.fn();
+    const out: boolean[] = [];
     const scheduler = createRefreshScheduler({
       refresh,
+      onRefresh: (now) => out.push(now),
       isNavigating: () => navigating,
       isOffline: () => offline,
       probe: async () => true,
@@ -178,12 +188,16 @@ describe("createRefreshScheduler", () => {
     scheduler.flush();
     expect(refresh).toHaveBeenCalledTimes(1);
 
+    expect(out.at(-1)).toBe(true);
+
     // Asked again while that one is out: it waits for it.
     scheduler.want(true);
     expect(refresh).toHaveBeenCalledTimes(1);
     // That refresh never showed up: after a while the next one goes anyway.
     vi.advanceTimersByTime(REFRESH_WAIT_MS);
     expect(refresh).toHaveBeenCalledTimes(2);
+    // Over, then the next one out.
+    expect(out.slice(-2)).toEqual([false, true]);
 
     // Asked for later, not now: only the next chance runs it.
     scheduler.settled();
@@ -365,6 +379,25 @@ describe("useNoteOverlayState", () => {
     expect(v.overlays.at(-1)).toEqual(EMPTY_OVERLAY);
     const renamedAt = v.frames.findIndex((frame) => frame[0] === "Apex");
     expect(v.frames.slice(renamedAt).every((frame) => frame[0] === "Apex")).toBe(true);
+  });
+
+  it("keeps a confirmed change while refreshes are held back, and lets it go once they are not (DOQ-95)", async () => {
+    vi.useFakeTimers();
+    try {
+      const v = await mount();
+      await v.serve({ navigating: true });
+      await act(async () => v.run(rename("a", "Apex"), async () => {}, () => {}));
+      await act(async () => vi.advanceTimersByTime(3 * CONFIRMED_TTL_MS));
+      expect(v.refresh).not.toHaveBeenCalled();
+      expect(v.frames.at(-1)).toEqual(["Apex", "Beta"]);
+      // The refresh that runs now is lost.
+      await v.serve({ navigating: false });
+      expect(v.refresh).toHaveBeenCalled();
+      await act(async () => vi.advanceTimersByTime(CONFIRMED_TTL_MS));
+      expect(v.frames.at(-1)).toEqual(["Alpha", "Beta"]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("rolls back only the refused change while another is still in flight", async () => {

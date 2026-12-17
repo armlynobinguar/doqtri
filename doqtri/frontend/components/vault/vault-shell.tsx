@@ -51,7 +51,6 @@ import {
 import { NoteStoreProvider, useNoteStore, useOpenNote, useShownNoteId } from "@/components/vault/note-store";
 import { NoteHost } from "@/components/vault/note-host";
 import { CreateNoteProvider, useCreateNotes } from "@/components/vault/use-create-notes";
-import { notePathId } from "@/lib/note-store";
 import {
   NoteOverlayProvider,
   RenameNoteProvider,
@@ -168,10 +167,8 @@ function VaultShellInner({
   // overlay from context.
   const refresh = useCallback(() => router.refresh(), [router]);
   // Nor may a refresh ask for a note the server does not have yet (DOQ-95).
-  const holdRefresh = useCallback(
-    () => isNavigating() || creationOf?.(notePathId(window.location.pathname) ?? "")?.state === "pending",
-    [creationOf, isNavigating],
-  );
+  const creating = noteStore?.creating;
+  const holdRefresh = useCallback(() => isNavigating() || creating?.() === true, [creating, isNavigating]);
   const { overlay, run, requestRefresh } = useNoteOverlayState({
     notes,
     failedImports,
@@ -179,6 +176,7 @@ function VaultShellInner({
     navigating,
     isNavigating: holdRefresh,
     refresh,
+    onRefresh: noteStore?.onRefresh,
     workspaceId: workspace.id,
   });
   const shownNotes = useMemo<NoteSummary[]>(() => overlayNotes(notes, overlay), [notes, overlay]);
@@ -375,11 +373,14 @@ function VaultShellInner({
       run(
         { kind: "rename", id: note.id, title, previousTitle: note.title },
         async () => {
-          if (waiting && (!(await waiting.done) || waiting.title !== title)) return;
+          if (waiting && !(await waiting.done)) throw new Error("The note was not created");
+          if (waiting && waiting.title !== title) return;
           // Only the title changes (D-121); the vault's copy takes it (DOQ-43).
           noteRenamed?.(note.id, await renameNote(note.id, title));
         },
         (error) => {
+          // The create's own toast says so, and Retry has the title.
+          if (waiting?.state === "refused") return;
           if (error instanceof NoResponseError) {
             toast.warning(`Could not reach doqtri, so renaming “${note.title}” may not have saved.`, retry);
             return;
@@ -395,6 +396,10 @@ function VaultShellInner({
   // workspace on screen, named explicitly so a switch in another tab cannot
   // send it elsewhere.
   const createNotes = useCreateNotes({ run, rename: handleRenameNote });
+  // On a refusal too, not only on new data: the list may have the note already.
+  const creations = noteStore?.creations;
+  const notesFound = noteStore?.found;
+  useEffect(() => notesFound?.(notes), [creations, notes, notesFound]);
   const handleNewNote = useCallback(
     (template?: NoteTemplate) => {
       if (!canCreate) {
@@ -444,7 +449,8 @@ function VaultShellInner({
       if (!shortcut) return;
       event.preventDefault();
       if (shortcut === "switcher") setSwitcherOpen((open) => !open);
-      else handleNewNote();
+      // Held down, the key makes one note.
+      else if (!event.repeat) handleNewNote();
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);

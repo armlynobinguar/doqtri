@@ -201,6 +201,127 @@ test("two quick New notes are two notes", async ({ page }) => {
   await expect(titleBar(page)).toHaveValue((await readNote(b)).title);
 });
 
+test("holding the shortcut down makes one note", async ({ page }) => {
+  await ready(page, "/vault");
+  const bodies = await onCreate(page, async () => "send");
+  await page.keyboard.down("ControlOrMeta");
+  // Playwright sends every press after the first as a key repeat.
+  for (let i = 0; i < 6; i += 1) await page.keyboard.down("n");
+  await page.keyboard.up("n");
+  await page.keyboard.up("ControlOrMeta");
+  await expect(page.getByText(/^Created “/)).toBeVisible({ timeout: 15_000 });
+  expect(bodies).toHaveLength(1);
+});
+
+test("another title from the server leaves the new note's title ready to be typed over", async ({ page }) => {
+  await ready(page, "/vault");
+  await onCreate(page, slowly);
+  await page.keyboard.press("ControlOrMeta+n");
+  await expect(titleBar(page)).toBeFocused();
+  const expected = await titleBar(page).inputValue();
+  const id = openId(page);
+  // A teammate takes the title before the create gets there.
+  ids.add(await seedNote(expected, "theirs\n"));
+  await expect(page.getByText(/^Created “/)).toBeVisible({ timeout: 15_000 });
+  await expect(titleBar(page)).not.toHaveValue(expected);
+  const title = uniqueTitle("Typed over");
+  await page.keyboard.type(title);
+  await page.keyboard.press("Enter");
+  await expect(titleBar(page)).toHaveValue(title);
+  await expect.poll(async () => (await readNote(id)).title, { timeout: 15_000 }).toBe(title);
+});
+
+test("a template refused part way: the notes that were made open, save and rename, and Retry makes the rest", async ({
+  page,
+}) => {
+  await ready(page, "/vault/templates");
+  let refuse = () => {};
+  const held = new Promise<void>((resolve) => (refuse = resolve));
+  const bodies = await onCreate(page, async (attempt) => {
+    if (attempt !== 4) return "send";
+    await held;
+    return "refuse";
+  });
+  await page.getByTestId("template-freelancer-payments").click();
+  await page.getByTestId("use-template").click();
+  await expect(titleBar(page)).toBeVisible();
+  await expect.poll(() => bodies.length, { timeout: 15_000 }).toBe(4);
+  const [made, plain] = bodies.map((body) => body.id);
+
+  // Typed in a note that is made already, though the vault does not know it yet.
+  await row(page, made).click();
+  await editableEditor(page);
+  await setEditorSelection(page, -1);
+  await page.keyboard.type("typed in a made note");
+  const title = uniqueTitle("Made note");
+  await titleBar(page).fill(title);
+  refuse();
+  await expect(page.getByText("The database said no")).toBeVisible();
+  await expect(page).toHaveURL(/\/vault$/);
+  await expect(row(page, made)).toHaveText(title, { timeout: 15_000 });
+  await expect.poll(async () => (await readNote(made)).title, { timeout: 15_000 }).toBe(title);
+
+  // Both are notes like any other: no "Someone else is editing", and the text goes out.
+  await row(page, made).click();
+  await expect(titleBar(page)).toHaveValue(title);
+  await expectEditorText(page, /typed in a made note$/);
+  await expect.poll(async () => (await readNote(made)).markdown, { timeout: 15_000 }).toMatch(/typed in a made note$/);
+  await row(page, plain).click();
+  await editableEditor(page);
+  await setEditorSelection(page, -1);
+  await page.keyboard.type("saved at once");
+  await expect.poll(async () => (await readNote(plain)).markdown, { timeout: 15_000 }).toMatch(/saved at once$/);
+  const renamed = uniqueTitle("Plain note");
+  await titleBar(page).fill(renamed);
+  await titleBar(page).press("Enter");
+  await expect.poll(async () => (await readNote(plain)).title, { timeout: 15_000 }).toBe(renamed);
+  await expect(page.getByText(/is editing this note/)).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByText(/^Created “.*” and 5 linked notes$/)).toBeVisible({ timeout: 30_000 });
+  expect(new Set(bodies.map((body) => body.id)).size).toBe(6);
+  await expect(page).toHaveURL(new RegExp(`/vault/${bodies[bodies.length - 1].id}$`));
+  // The ones made before are as they were left.
+  expect(await readNote(made)).toMatchObject({ title, markdown: expect.stringMatching(/typed in a made note$/) });
+  expect(await readNote(plain)).toMatchObject({ title: renamed, markdown: expect.stringMatching(/saved at once$/) });
+  await row(page, made).click();
+  await expectEditorText(page, /typed in a made note$/);
+});
+
+test("a note made by a lost request, then refused, opens with what was typed and saves it", async ({ page }) => {
+  await ready(page, "/vault");
+  await onCreate(page, async (attempt) => (attempt === 1 ? "lose-answer" : "refuse"));
+  await page.keyboard.press("ControlOrMeta+n");
+  await expect(titleBar(page)).toBeFocused();
+  const id = openId(page);
+  await setEditorSelection(page, -1);
+  await page.keyboard.type("made after all");
+  await expect(page.getByText("The database said no")).toBeVisible({ timeout: 15_000 });
+  await row(page, id).click({ timeout: 15_000 });
+  await expectEditorText(page, /made after all$/);
+  await expect.poll(async () => (await readNote(id)).markdown, { timeout: 15_000 }).toMatch(/made after all$/);
+});
+
+test("a new note stays listed while another one keeps the refresh waiting", async ({ page }) => {
+  test.slow();
+  await ready(page, "/vault");
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  const bodies = await onCreate(page, async (attempt) => {
+    if (attempt > 1) await held;
+    return "send";
+  });
+  await page.keyboard.press("ControlOrMeta+n");
+  await page.keyboard.press("ControlOrMeta+n");
+  await expect.poll(() => bodies.length).toBe(2);
+  // Longer than a confirmed change waits for server data (CONFIRMED_TTL_MS).
+  await page.waitForTimeout(22_000);
+  await expect(row(page, bodies[0].id)).toBeVisible();
+  release();
+  await expect(page.getByRole("button", { name: /^Delete Untitled/ }).first()).toBeEnabled({ timeout: 15_000 });
+  await expect(row(page, bodies[0].id)).toBeVisible();
+});
+
 test("a template with linked notes opens at once, and all of it is made", async ({ page }) => {
   await ready(page, "/vault/templates");
   const bodies = await onCreate(page, async () => "send");
@@ -285,4 +406,53 @@ test("on a phone: the note opens at once, without the keyboard, and text typed m
   await page.keyboard.type("from the phone");
   expect(Date.now() - start).toBeLessThan(DELAY_MS);
   await expect.poll(async () => (await readNote(id))?.markdown, { timeout: 15_000 }).toMatch(/from the phone$/);
+});
+
+test("New note while the vault is being refreshed, or on its way to another page, opens without a reload", async ({ page }) => {
+  const title = uniqueTitle("Renamed first");
+  const first = await seedNote(title, "first body\n");
+  ids.add(first);
+  await ready(page, `/vault/${first}`);
+  await editableEditor(page);
+  await onCreate(page, slowly);
+  // Holds the refresh a rename asks for.
+  let refreshing = false;
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route(`**/vault/${first}?_rsc=*`, async (route) => {
+    refreshing = true;
+    await held;
+    await route.continue();
+  });
+  await titleBar(page).fill(uniqueTitle("Renamed"));
+  await titleBar(page).press("Enter");
+  await expect.poll(() => refreshing).toBe(true);
+
+  let id = "";
+  const asked = watchNote(page, () => id);
+  const posted = page.waitForRequest(CREATE);
+  await page.keyboard.press("ControlOrMeta+n");
+  await expect(titleBar(page)).toHaveValue(/^Untitled/, { timeout: 1_500 });
+  id = ((await posted).postDataJSON() as { id: string }).id;
+  await setEditorSelection(page, -1);
+  await page.keyboard.type("during a refresh");
+  answer();
+  await expect(page).toHaveURL(new RegExp(`/vault/${id}$`));
+  await expectEditorText(page, /during a refresh$/);
+  expect(asked.map((r) => `${r.method()} ${r.url()}`)).toEqual([]);
+  await expect.poll(async () => (await readNote(id))?.markdown, { timeout: 15_000 }).toMatch(/during a refresh$/);
+  await page.goBack();
+  await expectEditorText(page, /first body/);
+
+  await expect(page.getByRole("button", { name: /^Delete Untitled/ }).first()).toBeEnabled({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Graph view" }).click();
+  await page.keyboard.press("ControlOrMeta+n");
+  await expect(titleBar(page)).toHaveValue(/^Untitled/);
+  await setEditorSelection(page, -1);
+  await page.keyboard.type("during a navigation");
+  const second = openId(page);
+  expect(second).not.toBe(id);
+  await expect.poll(async () => (await readNote(second))?.markdown, { timeout: 15_000 }).toMatch(/during a navigation$/);
+  await expectEditorText(page, /during a navigation$/);
+  expect(await samePage(page)).toBe(true);
 });

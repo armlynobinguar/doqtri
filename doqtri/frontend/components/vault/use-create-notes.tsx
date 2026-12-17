@@ -6,7 +6,7 @@ import type { RenameNote, RunChange } from "@/components/vault/note-overlay";
 import { useNoteStore } from "@/components/vault/note-store";
 import { createNote, untilAnswered } from "@/lib/create-note";
 import { scheduleRetry } from "@/lib/save-retry";
-import { sendNotes, type NewNote } from "@/lib/template-notes";
+import { sendNotes, type NewNote, type NoteCreation } from "@/lib/template-notes";
 import type { NoteTemplate } from "@/lib/templates";
 
 type CreateNotes = (notes: NewNote[], workspaceId: string) => void;
@@ -53,14 +53,22 @@ export function useCreateNotes({ run, rename }: { run: RunChange; rename: Rename
           });
         });
 
+      const renameTyped: NoteCreation["rename"] = (note, typed) => {
+        try {
+          latest.current.rename(note, typed);
+        } catch (error) {
+          toast.error(error instanceof Error ? error.message : "Could not rename note");
+        }
+      };
+
       const start = () => {
-        const { store, rename } = latest.current;
+        const { store } = latest.current;
         if (!store) return;
         const sent = queue.current.then(() =>
           sendNotes(notes, (note) => untilAnswered(() => createNote({ ...note, workspaceId }), lostAnswer)),
         );
         queue.current = sent.catch(() => {});
-        const settled = store.create(notes, workspaceId, sent);
+        const settled = store.create(notes, workspaceId, sent, renameTyped);
 
         const now = new Date().toISOString();
         for (const { id, title, markdown } of notes) {
@@ -72,12 +80,7 @@ export function useCreateNotes({ run, rename }: { run: RunChange; rename: Rename
             () => {},
           );
           const typed = store.creation(id)?.title;
-          if (!typed) continue;
-          try {
-            rename({ id, title }, typed);
-          } catch (error) {
-            toast.error(error instanceof Error ? error.message : "Could not rename note");
-          }
+          if (typed) renameTyped({ id, title }, typed);
         }
 
         settled.then(
@@ -118,7 +121,10 @@ export function useCreateNotes({ run, rename }: { run: RunChange; rename: Rename
 
       // For a refusal that Retry cannot get past, such as a role taken away.
       const copyText = () => {
-        const text = notes.map(({ id, markdown }) => latest.current.store?.creation(id)?.kept?.text ?? markdown);
+        const { store } = latest.current;
+        const text = notes.map(
+          ({ id, markdown }) => (store?.creation(id)?.kept ?? store?.unsaved.get(id))?.text ?? markdown,
+        );
         // navigator.clipboard is missing outside a secure context; that throws here.
         Promise.resolve()
           .then(() => navigator.clipboard.writeText(text.join("\n\n")))
