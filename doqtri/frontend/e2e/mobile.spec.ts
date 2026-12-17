@@ -235,7 +235,7 @@ test.describe("mobile: the title bar renames the note", () => {
     await page.getByTestId("right-panel").getByRole("tab", { name: "Mindmap" }).tap();
     const mindmap = page.getByTestId("right-panel").getByTestId("mindmap");
     await expect(mindmap.getByRole("paragraph").first()).toHaveText(renamed);
-    await expect(mindmap.locator(":scope > ul > li > span")).toHaveText(["Scope"]);
+    await expect(mindmap.locator(":scope > ul > li > div > span")).toHaveText(["Scope"]);
     await page.getByRole("tab", { name: "Note" }).tap();
     await expect(noteEditor(page)).toBeVisible();
     await expect(bar).toHaveValue(renamed);
