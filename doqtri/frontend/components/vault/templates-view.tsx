@@ -46,7 +46,7 @@ import { useWallet } from "@/components/vault/wallet-provider";
 import { BuyTemplateDialog } from "@/components/vault/buy-template-dialog";
 import { ReportTemplateDialog } from "@/components/vault/report-template-dialog";
 import { EarningsView } from "@/components/vault/earnings-view";
-import { createFromTemplate } from "@/lib/template-notes";
+import { useCreateNote } from "@/components/vault/use-create-notes";
 import { useActiveWorkspace } from "@/components/vault/workspace-context";
 import { isFeeDeclined } from "@/lib/stellar/fee-preview";
 import { PageHeader } from "@/components/ui/page-header";
@@ -191,7 +191,7 @@ export function TemplatesView() {
   const requested = params.get("tab");
   const tab: PageTab = isTab(requested) ? requested : "starter";
   const [category, setCategory] = useState<TemplateCategory | "All">("All");
-  const [creating, setCreating] = useState(false);
+  const createNote = useCreateNote();
   // Template copies go into the workspace on screen (WP-1.7); a viewer
   // there can browse but not copy (D-14).
   const { active: workspace, canCreate } = useActiveWorkspace();
@@ -200,24 +200,12 @@ export function TemplatesView() {
     router.replace(next === "starter" ? "/vault/templates" : `/vault/templates?tab=${next}`, { scroll: false });
   }
 
-  /** A note now exists (from a starter or a community template): open it. */
-  function opened({ id, title, linked = 0 }: { id: string; title: string; linked?: number }) {
-    toast.success(linked ? `Created “${title}” and ${linked} linked notes` : `Created “${title}”`);
+  /** A note now exists, from a community template: open it. */
+  function opened({ id, title }: { id: string; title: string }) {
+    toast.success(`Created “${title}”`);
     // Navigate first, then refresh, so the explorer lists the new note.
     navigate(`/vault/${id}`);
     router.refresh();
-  }
-
-  async function startFromTemplate(template: NoteTemplate) {
-    if (creating || !canCreate) return;
-    setCreating(true);
-    try {
-      opened(await createFromTemplate(template, workspace.id));
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not create note");
-    } finally {
-      setCreating(false);
-    }
   }
 
   const tabs = MARKET_CONTRACT_ID ? TABS : TABS.filter((t) => t.id === "starter");
@@ -277,9 +265,8 @@ export function TemplatesView() {
               ) : (
                 <StarterGallery
                   category={category}
-                  creating={creating}
                   viewerIn={canCreate ? null : workspace.name}
-                  onUse={(t) => void startFromTemplate(t)}
+                  onUse={(t) => createNote?.(t)}
                 />
               )}
             </div>
@@ -307,12 +294,10 @@ function ViewerCopyNote({ workspaceName }: { workspaceName: string }) {
 /** Doqtri's own starter templates: pick on the left, preview on the right. */
 function StarterGallery({
   category,
-  creating,
   viewerIn,
   onUse,
 }: {
   category: TemplateCategory | "All";
-  creating: boolean;
   /** The workspace's name when the user is a viewer there: copying is then disabled. */
   viewerIn: string | null;
   onUse: (template: NoteTemplate) => void;
@@ -371,15 +356,14 @@ function StarterGallery({
             </p>
           </div>
           <Button
-            loading={creating}
             size="sm"
-            disabled={creating || viewerIn !== null}
+            disabled={viewerIn !== null}
             onClick={() => onUse(selected)}
             data-testid="use-template"
             className="shrink-0 rounded-full"
           >
             <FilePlus2Icon />
-            {creating ? "Creating…" : "Use template"}
+            Use template
           </Button>
         </div>
         {viewerIn !== null ? <ViewerCopyNote workspaceName={viewerIn} /> : null}

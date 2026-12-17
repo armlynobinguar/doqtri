@@ -1,3 +1,4 @@
+import type { NoteCreation } from "@/lib/template-notes";
 import type { Doc } from "@/lib/types";
 
 /*
@@ -48,9 +49,14 @@ function unsavedOnly(store: NoteStore, keep: (id: string) => boolean): ReadonlyM
  * replaces it. A snapshot older than one already taken in (a page brought
  * back from the router's cache) changes nothing. Otherwise the server's list
  * wins, except for a note this client holds at a newer version: its text and
- * version stay (the title comes from the server).
+ * version stay (the title comes from the server). Notes made here that the
+ * server has not listed yet (`created`, DOQ-95) stay as well.
  */
-export function seedNotes(store: NoteStore, snapshot: NoteSnapshot): NoteStore {
+export function seedNotes(
+  store: NoteStore,
+  snapshot: NoteSnapshot,
+  created: Pick<ReadonlySet<string>, "has"> = new Set(),
+): NoteStore {
   if (store.workspaceId !== snapshot.workspaceId) {
     return { workspaceId: snapshot.workspaceId, loadedAt: snapshot.loadedAt, docs: snapshot.docs, unsaved: new Map() };
   }
@@ -62,8 +68,29 @@ export function seedNotes(store: NoteStore, snapshot: NoteSnapshot): NoteStore {
     if (!mine || version(mine) <= version(doc)) return doc;
     return mine.title === doc.title ? mine : { ...mine, title: doc.title };
   });
+  const listed = new Set(docs.map((doc) => doc.id));
+  docs.push(...store.docs.filter((doc) => created.has(doc.id) && !listed.has(doc.id)));
   const ids = new Set(docs.map((doc) => doc.id));
   return { ...store, loadedAt: snapshot.loadedAt, docs, unsaved: unsavedOnly(store, (id) => ids.has(id)) };
+}
+
+/**
+ * The store with notes the server does not have yet (DOQ-95), whether or not
+ * a snapshot came first, and the text typed in new notes before.
+ */
+export function addNotes(
+  store: NoteStore,
+  workspaceId: string,
+  docs: Doc[],
+  kept: Iterable<[string, UnsavedText]> = [],
+): NoteStore {
+  const base = store.workspaceId === workspaceId ? store : { ...EMPTY_NOTE_STORE, workspaceId };
+  const ids = new Set(base.docs.map((doc) => doc.id));
+  return {
+    ...base,
+    docs: [...base.docs, ...docs.filter((doc) => !ids.has(doc.id))],
+    unsaved: new Map([...base.unsaved, ...kept]),
+  };
 }
 
 /**
@@ -103,13 +130,19 @@ export function keepEditorCopy(store: NoteStore, id: string, copy: EditorCopy): 
 /**
  * Whether closing the tab would lose text (DOQ-43, DOQ-72): text a failed
  * last save left with a note other than the one shown (whose editor guards
- * its own), or a last save still out that would not outlive the page.
+ * its own), or a last save still out that would not outlive the page. Also a
+ * new note the server does not have yet, or refused with something typed in
+ * it (DOQ-95).
  */
 export function losesTextOnUnload(
   store: Pick<NoteStore, "unsaved">,
   shownId: string | null,
   leaving: Iterable<() => boolean>,
+  creations: Iterable<NoteCreation> = [],
 ): boolean {
+  for (const { state, kept, title } of creations) {
+    if (state === "pending" || (state === "refused" && (kept || title))) return true;
+  }
   for (const id of store.unsaved.keys()) if (id !== shownId) return true;
   for (const outlivesPage of leaving) if (!outlivesPage()) return true;
   return false;
@@ -172,7 +205,7 @@ export function takeRename(
 
 /** The store without a note the server has deleted. */
 export function dropNote(store: NoteStore, id: string): NoteStore {
-  if (!store.docs.some((doc) => doc.id === id)) return store;
+  if (!store.docs.some((doc) => doc.id === id) && !store.unsaved.has(id)) return store;
   return {
     ...store,
     docs: store.docs.filter((doc) => doc.id !== id),
@@ -200,10 +233,14 @@ export function notePathId(pathname: string): string | null {
 export type HostState = { pushed: string | null; trusted: { id: string; recheck: boolean } | null };
 
 export type HostEvent =
-  /** A switch from a shown note: the URL was pushed. */
-  | { type: "open"; id: string }
+  /**
+   * A switch from a shown note, or to a new one: the URL was pushed.
+   * `creating`: the server does not have the note yet, so there is no row to
+   * read again.
+   */
+  | { type: "open"; id: string; creating?: boolean }
   /** Back or forward to a note in the copy, from a shown note or another route. */
-  | { type: "popstate"; id: string; fromNote: boolean }
+  | { type: "popstate"; id: string; fromNote: boolean; creating?: boolean }
   /** The router reports `pathname`; `location` is the browser's. */
   | { type: "router"; pathname: string; location: string }
   /** A note page's snapshot was taken in; `fresh` unless it was older than the copy. */
@@ -214,11 +251,14 @@ export const EMPTY_HOST: HostState = { pushed: null, trusted: null };
 export function hostStep(state: HostState, event: HostEvent): HostState {
   switch (event.type) {
     case "open":
-      return { pushed: `/vault/${event.id}`, trusted: { id: event.id, recheck: true } };
+      return { pushed: `/vault/${event.id}`, trusted: { id: event.id, recheck: !event.creating } };
     case "popstate":
       // From another route the host waits for the router, so that route's
       // page is gone by the time the note shows.
-      return { pushed: event.fromNote ? `/vault/${event.id}` : null, trusted: { id: event.id, recheck: true } };
+      return {
+        pushed: event.fromNote ? `/vault/${event.id}` : null,
+        trusted: { id: event.id, recheck: !event.creating },
+      };
     case "router": {
       const pushed = state.pushed && event.pathname !== event.location ? state.pushed : null;
       // Gone elsewhere: a later server render of this note waits for its

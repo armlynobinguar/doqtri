@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { createNoteSaver } from "@/lib/note-saver";
-import type { DocLockState } from "@/lib/doc-lock-client";
+import { createNoteSaver, saveKeptText } from "@/lib/note-saver";
+import type { DocLockController, DocLockState } from "@/lib/doc-lock-client";
 
 const DOC = "30000000-0000-4000-8000-000000000010";
 const TAB = "a0000000-0000-4000-8000-000000000003";
@@ -217,5 +217,31 @@ describe("createNoteSaver", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("saveKeptText (DOQ-95)", () => {
+  const kept = { text: "typed", version: 1 };
+  const lockWith = (held: boolean) => ({ ...fakeLock(held), stop: vi.fn() });
+
+  it("reads the lock, saves over the version the note was made at, and lets go", async () => {
+    const fetchImpl = vi.fn(async () => respond(200, { id: DOC, version: 2 }));
+    vi.stubGlobal("fetch", fetchImpl);
+    try {
+      const lock = lockWith(true);
+      const copy = await saveKeptText(DOC, "starter", kept, lock as unknown as DocLockController);
+      expect(copy).toMatchObject({ saved: "typed", version: 2, unsaved: undefined });
+      const [, init] = (fetchImpl.mock.calls as unknown as [string, RequestInit][])[0];
+      expect(JSON.parse(String(init.body))).toMatchObject({ markdown: "typed", version: 1, release: true });
+      expect(lock.refresh).toHaveBeenCalledTimes(1);
+      expect(lock.stop).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("hands the text back when it could not be saved", async () => {
+    const copy = await saveKeptText(DOC, "starter", kept, lockWith(false) as unknown as DocLockController);
+    expect(copy).toMatchObject({ saved: "starter", unsaved: kept });
   });
 });

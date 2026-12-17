@@ -180,8 +180,8 @@ test.describe("vault shell", () => {
     const createdId = new URL(page.url()).pathname.split("/")[2];
 
     try {
-      // The explorer lives in the layout, so it only updates if the layout is
-      // re-rendered after navigating to the new note.
+      // The note opens before the server has it (DOQ-95).
+      await expect(page.getByText(/^Created “/)).toBeVisible();
       await expect(explorer.locator(`a[href="/vault/${createdId}"]`)).toBeVisible();
       await expect(explorer.locator('a[href^="/vault/"]')).toHaveCount(before + 1);
       await expect(page.getByRole("contentinfo")).toContainText(`${before + 1} notes`);
@@ -220,6 +220,7 @@ test.describe("vault shell", () => {
           timeout: 3_000,
         });
       }).toPass({ timeout: 20_000 });
+      await expect(page.getByText(/^Created “/)).toBeVisible();
       await deleteNote(new URL(page.url()).pathname.split("/")[2]);
     }
   });

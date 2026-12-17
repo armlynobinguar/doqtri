@@ -58,6 +58,8 @@ test.describe("template marketplace", () => {
     await page.getByTestId("use-template").click();
     await expect(page).toHaveURL(/\/vault\/[0-9a-f-]{36}$/);
     const id = page.url().split("/").pop()!;
+    // The note opens before the server has it (DOQ-95).
+    await expect(page.getByText(/^Created “/)).toBeVisible();
     await deleteNote(id);
   });
 

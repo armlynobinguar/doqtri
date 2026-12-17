@@ -6,6 +6,7 @@ import { buildGlobalMindmap } from "@/lib/global-mindmap";
 import type { Doc } from "@/lib/types";
 import type { SavedStyle } from "@/lib/mindmap-style-sync";
 import { useNavigate } from "@/components/vault/navigation";
+import { useNoteStore } from "@/components/vault/note-store";
 import { MindmapPromoBanner } from "@/components/promo/mindmap-promo-banner";
 import { useOverlaidNotes } from "@/components/vault/note-overlay";
 import { SendToHackathonButton, type HackathonSendSetup } from "@/components/vault/send-to-hackathon-dialog";
@@ -29,6 +30,7 @@ export function GlobalMindmap({
   hackathon?: HackathonSendSetup | null;
 }) {
   const navigate = useNavigate();
+  const store = useNoteStore();
   const docs = useOverlaidNotes(serverDocs);
   const graph = useMemo(() => buildGlobalMindmap(docs), [docs]);
 
@@ -74,7 +76,11 @@ export function GlobalMindmap({
         // them on top of each other instead of spreading them out.
         defaultLayout="free"
         onNodeClick={(node) => {
-          if (node.href) navigate(node.href);
+          if (!node.href) return;
+          const id = node.href.split("/")[2];
+          // Its mindmap is a page of the server's, which does not have a new note yet (DOQ-95).
+          if (store?.creation(id)?.state === "pending") store.open(id);
+          else navigate(node.href);
         }}
         // Only notes open anything; concepts and hubs are labels.
         isClickable={(node) => Boolean(node.href)}

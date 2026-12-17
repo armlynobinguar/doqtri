@@ -251,4 +251,18 @@ describe("the title bar's field (D-121)", () => {
     expect(f.onRename).not.toHaveBeenCalled();
     expect(f.onDone).not.toHaveBeenCalled();
   });
+
+  it("renames on closing with a title still being typed, and not otherwise (DOQ-95)", async () => {
+    const f = await mount();
+    await f.fire((field) => field.change(" Typed "));
+    await act(async () => f.root.unmount());
+    expect(f.onRename.mock.calls).toEqual([["Typed"]]);
+
+    for (const props of [{}, { readOnly: true }]) {
+      const other = await mount(props);
+      await act(async () => other.root.unmount());
+      expect(other.onRename).not.toHaveBeenCalled();
+    }
+    mounted = null;
+  });
 });

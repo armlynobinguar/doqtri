@@ -26,7 +26,8 @@ import { DoqtriLoader } from "@/components/brand/doqtri-loader";
 // navigation reads as feedback rather than a flicker.
 const MIN_VISIBLE_MS = 450;
 
-type Navigate = (href: string) => void;
+/** `replace` takes the current history entry's place, for a URL that must not be gone back to. */
+type Navigate = (href: string, options?: { replace?: boolean }) => void;
 
 const NavigateContext = createContext<Navigate | null>(null);
 const PendingContext = createContext(false);
@@ -55,13 +56,13 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
   const [started, setStarted] = useState(0);
 
   const navigate = useCallback<Navigate>(
-    (href) => {
+    (href, options) => {
       startedAt.current = Date.now();
       navigatingNow.current = true;
       startedNow.current += 1;
       setStarted((count) => count + 1);
       setHolding(true);
-      startTransition(() => router.push(href));
+      startTransition(() => (options?.replace ? router.replace(href) : router.push(href)));
     },
     [router],
   );

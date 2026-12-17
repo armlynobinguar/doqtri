@@ -9,7 +9,9 @@ import {
   useRef,
   useState,
 } from "react";
+import { useRouter } from "next/navigation";
 import { isServerReachable, NoResponseError } from "@/lib/no-response";
+import type { Doc, NoteSummary } from "@/lib/types";
 
 /*
  * Vault actions used to wait for two round trips before the screen changed:
@@ -29,14 +31,16 @@ import { isServerReachable, NoResponseError } from "@/lib/no-response";
  * An entry goes away in one of three ways:
  * - the request is refused: that entry alone is dropped, so the old title or
  *   row comes back while other changes stay;
- * - server data shows the change (the layout's notes have the new title, or
+ * - server data shows the change (the layout's notes list the new note, or
+ *   have the new title, or
  *   no longer have the note; the failed import is gone), or for an accepted
  *   rename, shows any title but the old one (a teammate renamed it after
  *   us): it is no longer needed, and dropping it on that same render means
  *   no frame shows the old value;
  * - it was confirmed but server data has not shown it for CONFIRMED_TTL_MS:
  *   a fallback, so an entry whose refresh got lost cannot pin a title for
- *   good.
+ *   good. Not for a new note, nor its rename: a refresh can be held back for
+ *   longer (offline, or another new note open), and the row would go.
  *
  * The refreshes that bring that server data are scheduled with care; see
  * useNoteOverlayState.
@@ -45,8 +49,13 @@ import { isServerReachable, NoResponseError } from "@/lib/no-response";
 /** One pending change. `confirmedAt` is set when the server accepted it. */
 type Pending = { token: number; confirmedAt: number | null };
 
+/** A new note, as both the explorer's row and the graph's doc. */
+export type AddedNote = Doc & NoteSummary;
+
 /** What the client has asked the server for and not yet seen back. */
 export type NoteOverlay = {
+  /** New notes (DOQ-95), and the workspace each goes into. */
+  created: ReadonlyMap<string, Pending & { note: AddedNote; workspaceId: string }>;
   /** Note id → the title it is being renamed to, and the one it had. */
   titles: ReadonlyMap<string, Pending & { title: string; previousTitle: string }>;
   /** Notes being deleted. */
@@ -56,11 +65,13 @@ export type NoteOverlay = {
 };
 
 export type NoteChange =
+  | { kind: "create"; id: string; note: AddedNote; workspaceId: string }
   | { kind: "rename"; id: string; title: string; previousTitle: string }
   | { kind: "delete"; id: string }
   | { kind: "dismiss"; id: string };
 
 export const EMPTY_OVERLAY: NoteOverlay = {
+  created: new Map(),
   titles: new Map(),
   deleted: new Map(),
   dismissed: new Map(),
@@ -69,12 +80,21 @@ export const EMPTY_OVERLAY: NoteOverlay = {
 /** How long a confirmed change may wait for server data to show it. */
 export const CONFIRMED_TTL_MS = 20_000;
 
-const FIELD = { rename: "titles", delete: "deleted", dismiss: "dismissed" } as const;
+const FIELD = { create: "created", rename: "titles", delete: "deleted", dismiss: "dismissed" } as const;
 
 /** The overlay with one more change on it, under `token`. Never mutates `overlay`. */
 export function applyChange(overlay: NoteOverlay, change: NoteChange, token: number): NoteOverlay {
   const pending: Pending = { token, confirmedAt: null };
   switch (change.kind) {
+    case "create":
+      return {
+        ...overlay,
+        created: new Map(overlay.created).set(change.id, {
+          ...pending,
+          note: change.note,
+          workspaceId: change.workspaceId,
+        }),
+      };
     case "rename":
       return {
         ...overlay,
@@ -101,8 +121,30 @@ export function dropChange(overlay: NoteOverlay, change: NoteChange, token: numb
   return { ...overlay, [field]: next };
 }
 
-/** Marks the entry `token` put there as accepted by the server at `now`. */
-export function confirmChange(overlay: NoteOverlay, change: NoteChange, token: number, now: number): NoteOverlay {
+/**
+ * Marks the entry `token` put there as accepted by the server at `now`. A new
+ * note takes the `title` the server gave it.
+ */
+export function confirmChange(
+  overlay: NoteOverlay,
+  change: NoteChange,
+  token: number,
+  now: number,
+  title?: string,
+): NoteOverlay {
+  if (change.kind === "create" && title !== undefined) {
+    const entry = overlay.created.get(change.id);
+    if (entry?.token !== token) return overlay;
+    const created = new Map(overlay.created).set(change.id, {
+      ...entry,
+      note: { ...entry.note, title },
+      confirmedAt: now,
+    });
+    // A rename typed meanwhile starts from that title.
+    const rename = overlay.titles.get(change.id);
+    const titles = rename ? new Map(overlay.titles).set(change.id, { ...rename, previousTitle: title }) : overlay.titles;
+    return { ...overlay, created, titles };
+  }
   const field = FIELD[change.kind];
   const map: ReadonlyMap<string, Pending> = overlay[field];
   const entry = map.get(change.id);
@@ -124,13 +166,17 @@ function prune<T extends Pending>(
 }
 
 function rebuilt(overlay: NoteOverlay, parts: NoteOverlay): NoteOverlay {
-  return parts.titles === overlay.titles && parts.deleted === overlay.deleted && parts.dismissed === overlay.dismissed
+  return parts.created === overlay.created &&
+    parts.titles === overlay.titles &&
+    parts.deleted === overlay.deleted &&
+    parts.dismissed === overlay.dismissed
     ? overlay
     : parts;
 }
 
 /**
- * Without the entries server data already shows: a rename once the note has
+ * Without the entries server data already shows: a new note once it is
+ * listed (or the vault shows another workspace); a rename once the note has
  * that title (or is gone), or once accepted, any title but the one it had; a
  * delete once the note is gone; a dismissal once the failed import is gone.
  * The same overlay when there are none.
@@ -139,13 +185,20 @@ export function settleOverlay(
   overlay: NoteOverlay,
   notes: { id: string; title: string }[],
   failedImports: { id: string }[],
+  workspaceId?: string,
 ): NoteOverlay {
   if (overlay === EMPTY_OVERLAY) return overlay;
   const titles = new Map(notes.map((note) => [note.id, note.title]));
   const imports = new Set(failedImports.map((item) => item.id));
+  const created = prune(
+    overlay.created,
+    (id, entry) => titles.has(id) || (workspaceId !== undefined && entry.workspaceId !== workspaceId),
+  );
   return rebuilt(overlay, {
+    created,
     titles: prune(overlay.titles, (id, entry) => {
       const title = titles.get(id);
+      if (title === undefined && created.has(id)) return false;
       if (title === undefined || title === entry.title) return true;
       // Accepted, and the server has moved on from the old title: to ours,
       // or to a teammate's since, which is the one to show.
@@ -156,35 +209,52 @@ export function settleOverlay(
   });
 }
 
-/** Without confirmed entries that have waited `ttl` or longer for server data. */
+/** Without confirmed entries that have waited `ttl` or longer for server data; new notes wait on. */
 export function expireOverlay(overlay: NoteOverlay, now: number, ttl = CONFIRMED_TTL_MS): NoteOverlay {
-  const expired = (_: string, entry: Pending) => entry.confirmedAt !== null && now - entry.confirmedAt >= ttl;
+  const expired = (id: string, entry: Pending) =>
+    !overlay.created.has(id) && entry.confirmedAt !== null && now - entry.confirmedAt >= ttl;
   return rebuilt(overlay, {
+    created: overlay.created,
     titles: prune(overlay.titles, expired),
     deleted: prune(overlay.deleted, expired),
     dismissed: prune(overlay.dismissed, expired),
   });
 }
 
-function confirmedTimes(overlay: NoteOverlay): number[] {
-  return [...overlay.titles.values(), ...overlay.deleted.values(), ...overlay.dismissed.values()]
-    .map((entry) => entry.confirmedAt)
+/** When each confirmed entry that can expire was confirmed. */
+function expiringTimes(overlay: NoteOverlay): number[] {
+  return [...overlay.titles, ...overlay.deleted, ...overlay.dismissed]
+    .filter(([id]) => !overlay.created.has(id))
+    .map(([, entry]) => entry.confirmedAt)
     .filter((at): at is number => at !== null);
 }
 
+function anyConfirmed(overlay: NoteOverlay): boolean {
+  return Object.values(overlay).some((map: ReadonlyMap<string, Pending>) =>
+    [...map.values()].some((entry) => entry.confirmedAt !== null),
+  );
+}
+
 /**
- * Notes (or docs) as the overlay says they will be: pending renames applied,
- * pending deletes left out, order unchanged. Hands back `items` itself when
- * the overlay touches none of them, so memoized consumers do not recompute.
+ * Notes (or docs) as the overlay says they will be: new notes added where
+ * their title sorts, pending renames applied, pending deletes left out, order
+ * otherwise unchanged. Hands back `items` itself when the overlay touches
+ * none of them, so memoized consumers do not recompute.
  */
 export function overlayNotes<T extends { id: string; title: string }>(
   items: T[],
   overlay: NoteOverlay,
-): T[] {
-  if (overlay.titles.size === 0 && overlay.deleted.size === 0) return items;
-  const touched = items.some((item) => overlay.titles.has(item.id) || overlay.deleted.has(item.id));
-  if (!touched) return items;
-  return items
+): (T | AddedNote)[] {
+  if (overlay.created.size === 0 && overlay.titles.size === 0 && overlay.deleted.size === 0) return items;
+  const all: (T | AddedNote)[] = [...items];
+  for (const [id, { note }] of overlay.created) {
+    if (items.some((item) => item.id === id)) continue;
+    const at = all.findIndex((item) => item.title.localeCompare(note.title) > 0);
+    all.splice(at < 0 ? all.length : at, 0, note);
+  }
+  const touched = all.some((item) => overlay.titles.has(item.id) || overlay.deleted.has(item.id));
+  if (!touched) return all.length === items.length ? items : all;
+  return all
     .filter((item) => !overlay.deleted.has(item.id))
     .map((item) => {
       const title = overlay.titles.get(item.id)?.title;
@@ -193,16 +263,18 @@ export function overlayNotes<T extends { id: string; title: string }>(
 }
 
 /**
- * Whether a rename or delete of this note has not yet shown in server data.
- * Its row offers neither until then, so a second one cannot race the first.
+ * Whether this note being new, a rename or a delete of it has not yet shown
+ * in server data. Its row offers neither until then, so a second change
+ * cannot race the first.
  */
 export function isNotePending(overlay: NoteOverlay, id: string): boolean {
-  return overlay.titles.has(id) || overlay.deleted.has(id);
+  return overlay.created.has(id) || overlay.titles.has(id) || overlay.deleted.has(id);
 }
 
 export type RunChange = (
   change: NoteChange,
-  action: () => Promise<void>,
+  /** The request; for a new note, resolves with the title the server gave it. */
+  action: () => Promise<string | void>,
   onError: (error: unknown) => void,
 ) => void;
 
@@ -219,6 +291,8 @@ export type RefreshEnv = {
   isOffline: () => boolean;
   /** Whether the server answers; asked before refreshing after a lost answer. */
   probe: () => Promise<boolean>;
+  /** A refresh went out (true), or is over (false, before any next one). */
+  onRefresh?: (out: boolean) => void;
 };
 
 function isOffline(): boolean {
@@ -257,6 +331,7 @@ export function createRefreshScheduler(initial: RefreshEnv) {
     // A refresh that never shows up (lost some way not seen here) must not
     // block every later one.
     giveUp = setTimeout(settled, REFRESH_WAIT_MS);
+    env.onRefresh?.(true);
     env.refresh();
   }
 
@@ -264,6 +339,7 @@ export function createRefreshScheduler(initial: RefreshEnv) {
   function settled() {
     inFlight = false;
     clearTimeout(giveUp);
+    env.onRefresh?.(false);
     flush();
   }
 
@@ -317,7 +393,10 @@ export function createRefreshScheduler(initial: RefreshEnv) {
  * - never while a vault navigation is under way (`navigating`,
  *   `isNavigating`): Next would run the refresh in the same batch as the
  *   push, and the page would not change until it came back. One asked for
- *   meanwhile runs once the navigation commits;
+ *   meanwhile runs once the navigation commits. The shell also says it is
+ *   navigating while the server does not have a new note yet (DOQ-95): a
+ *   refresh would find the note's URL missing, and so would one still out
+ *   when Back or Forward goes to it;
  * - never while the browser says it is offline: a refresh that cannot reach
  *   the server makes Next reload the whole page, losing unsaved text. It
  *   runs on the `online` event instead;
@@ -340,16 +419,24 @@ export function useNoteOverlayState({
   navigating,
   isNavigating,
   refresh,
+  onRefresh,
+  workspaceId,
 }: {
   notes: { id: string; title: string }[];
   failedImports: { id: string }[];
+  /** The workspace `notes` are from. */
+  workspaceId?: string;
   location: string;
   navigating: boolean;
   isNavigating: () => boolean;
   refresh: () => void;
-}): { overlay: NoteOverlay; run: RunChange } {
+  onRefresh?: (out: boolean) => void;
+}): { overlay: NoteOverlay; run: RunChange; requestRefresh: () => void } {
   const [raw, setRaw] = useState(EMPTY_OVERLAY);
-  const overlay = useMemo(() => settleOverlay(raw, notes, failedImports), [raw, notes, failedImports]);
+  const overlay = useMemo(
+    () => settleOverlay(raw, notes, failedImports, workspaceId),
+    [raw, notes, failedImports, workspaceId],
+  );
   // Settled entries leave the state on this same render, so one cannot
   // linger and later cover a title that changed again on the server.
   if (overlay !== raw) setRaw(overlay);
@@ -360,8 +447,8 @@ export function useNoteOverlayState({
     createRefreshScheduler({ refresh: () => {}, isNavigating: () => true, isOffline, probe: isServerReachable }),
   );
   useEffect(() => {
-    scheduler.setEnv({ refresh, isNavigating, isOffline, probe: isServerReachable });
-  }, [scheduler, refresh, isNavigating]);
+    scheduler.setEnv({ refresh, isNavigating, isOffline, probe: isServerReachable, onRefresh });
+  }, [scheduler, refresh, isNavigating, onRefresh]);
 
   const nextToken = useRef(0);
   const run = useCallback<RunChange>(
@@ -369,8 +456,9 @@ export function useNoteOverlayState({
       const token = ++nextToken.current;
       setRaw((prev) => applyChange(prev, change, token));
       void (async () => {
+        let title: string | void;
         try {
-          await action();
+          title = await action();
         } catch (error) {
           setRaw((prev) => dropChange(prev, change, token));
           onError(error);
@@ -378,9 +466,11 @@ export function useNoteOverlayState({
           if (error instanceof NoResponseError) scheduler.wantAfterNoAnswer();
           // A refusal is an answer too.
           else scheduler.answered();
+          // Some of a template's notes may have been made before one was refused.
+          if (change.kind === "create") scheduler.want(true);
           return;
         }
-        setRaw((prev) => confirmChange(prev, change, token, Date.now()));
+        setRaw((prev) => confirmChange(prev, change, token, Date.now(), title ?? undefined));
         scheduler.answered();
         scheduler.want(true);
       })();
@@ -403,7 +493,7 @@ export function useNoteOverlayState({
   const lastLocation = useRef(location);
   useEffect(() => {
     if (navigating) return;
-    if (lastLocation.current !== location && confirmedTimes(latest.current).length > 0) scheduler.want(false);
+    if (lastLocation.current !== location && anyConfirmed(latest.current)) scheduler.want(false);
     lastLocation.current = location;
     scheduler.settled();
   }, [location, navigating, scheduler]);
@@ -424,14 +514,30 @@ export function useNoteOverlayState({
 
   // The fallback for a confirmed entry that server data never shows.
   useEffect(() => {
-    const times = confirmedTimes(overlay);
+    const times = expiringTimes(overlay);
     if (times.length === 0) return;
-    const wait = Math.max(0, Math.min(...times) + CONFIRMED_TTL_MS - Date.now());
-    const timer = setTimeout(() => setRaw((prev) => expireOverlay(prev, Date.now())), wait);
+    const expire = () => {
+      // Not lost, only held back: it will show.
+      if (isNavigating()) timer = setTimeout(expire, REFRESH_WAIT_MS);
+      else setRaw((prev) => expireOverlay(prev, Date.now()));
+    };
+    let timer = setTimeout(expire, Math.max(0, Math.min(...times) + CONFIRMED_TTL_MS - Date.now()));
     return () => clearTimeout(timer);
-  }, [overlay]);
+  }, [overlay, isNavigating]);
 
-  return { overlay, run };
+  const requestRefresh = useCallback(() => scheduler.want(true), [scheduler]);
+
+  return { overlay, run, requestRefresh };
+}
+
+const RefreshContext = createContext<(() => void) | null>(null);
+
+export const VaultRefreshProvider = RefreshContext.Provider;
+
+/** router.refresh() at the next moment it is safe (useNoteOverlayState); at once outside the vault shell. */
+export function useVaultRefresh(): () => void {
+  const router = useRouter();
+  return useContext(RefreshContext) ?? router.refresh;
 }
 
 const NoteOverlayContext = createContext<NoteOverlay>(EMPTY_OVERLAY);
@@ -443,8 +549,8 @@ export function useNoteOverlay(): NoteOverlay {
   return useContext(NoteOverlayContext);
 }
 
-/** Notes or docs from server data, with the vault's pending renames and deletes applied. */
-export function useOverlaidNotes<T extends { id: string; title: string }>(items: T[]): T[] {
+/** Notes or docs from server data, with the vault's new notes and its pending renames and deletes applied. */
+export function useOverlaidNotes<T extends { id: string; title: string }>(items: T[]): (T | AddedNote)[] {
   const overlay = useNoteOverlay();
   return useMemo(() => overlayNotes(items, overlay), [items, overlay]);
 }

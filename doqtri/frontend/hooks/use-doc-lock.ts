@@ -4,11 +4,13 @@ import { useEffect, useState, useSyncExternalStore, type RefObject } from "react
 import {
   createDocLockApi,
   createDocLockController,
+  lockOnceCreated,
   stopAfterLastSave,
   type LastSave,
   type DocLockController,
   type DocLockState,
 } from "@/lib/doc-lock-client";
+import type { NoteCreation } from "@/lib/template-notes";
 
 /**
  * A note's edit lock for the editor (WP-1.6, D-17). Starts on mount, releases
@@ -27,15 +29,22 @@ import {
  * the save to settle (the server releases the lock with that save, so a
  * closing tab loses neither); see stopAfterLastSave(). It returns null when
  * there is nothing to save.
+ *
+ * `creation` is set for a note the server may not have yet (DOQ-95): the
+ * lock waits for it (lockOnceCreated()).
  */
 export function useDocLock(
   docId: string,
   beforeStop?: RefObject<(() => LastSave | null) | null>,
+  creation?: NoteCreation,
 ): { lock: DocLockState; controller: DocLockController } {
   // The page remounts the editor per note, so one controller per mount, and
   // with it one edit session: each tab, and each visit to a note, holds the
   // lock as itself (lib/doc-lock.ts).
-  const [controller] = useState(() => createDocLockController({ api: createDocLockApi(docId) }));
+  const [controller] = useState(() => {
+    const api = createDocLockApi(docId);
+    return createDocLockController({ api: creation ? lockOnceCreated(api, docId, creation) : api });
+  });
 
   useEffect(() => {
     controller.start();

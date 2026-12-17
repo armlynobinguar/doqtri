@@ -47,8 +47,11 @@ export const useSharedVaultExport = () => useContext(VaultExportContext);
 export function useVaultExport(noteCount: number): VaultExportAction {
   const { active } = useActiveWorkspace();
   const { saveState } = useVaultStatus();
-  // Text a closed note's last save could not store (DOQ-43).
-  const keptText = (useNoteStore()?.unsaved.size ?? 0) > 0;
+  const store = useNoteStore();
+  // Text a closed note's last save could not store (DOQ-43), or a new note
+  // the server does not have yet (DOQ-95).
+  const keptText =
+    (store?.unsaved.size ?? 0) > 0 || [...(store?.creations.values() ?? [])].some(({ state }) => state === "pending");
   const latest = useRef({ saveState, keptText });
   useEffect(() => {
     latest.current = { saveState, keptText };
