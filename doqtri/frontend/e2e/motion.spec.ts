@@ -101,6 +101,32 @@ test.describe("motion", () => {
     await expect(menu).toHaveCount(0);
   });
 
+  test("closing a dialog, it and the backdrop only fade out, and never flash back", async ({ page }) => {
+    await page.goto(`/vault/${noteId}`);
+    const dialog = page.getByRole("dialog");
+    await expect(async () => {
+      await page.getByRole("button", { name: "Settings", exact: true }).click({ timeout: 2_000 });
+      await expect(dialog).toBeVisible({ timeout: 2_000 });
+    }).toPass();
+    for (const part of ["overlay", "content"]) {
+      await expect(page.locator(`[data-slot="dialog-${part}"]`)).toHaveCSS("opacity", "1");
+    }
+
+    // Once its exit animation is over, each part must stay invisible until it is removed.
+    const left = await dialog.evaluate(async (el) => {
+      const parts = ["overlay", "content"].map((part) => document.querySelector(`[data-slot="dialog-${part}"]`)!);
+      el.querySelector<HTMLElement>('[data-slot="dialog-close"]')!.click();
+      while (!parts.every((part) => part.hasAttribute("data-closed"))) await new Promise(requestAnimationFrame);
+      return parts.map((part) => {
+        const [exit] = part.getAnimations();
+        exit.pause();
+        exit.currentTime = Number(exit.effect!.getComputedTiming().endTime) + 1;
+        return getComputedStyle(part).opacity;
+      });
+    });
+    expect(left).toEqual(["0", "0"]);
+  });
+
   test("the tab pill's front edge leads, and it stays on the active tab", async ({ page }) => {
     await page.goto("/vault/profile");
     const list = page.locator('[data-slot="tabs-list"]').first();
